@@ -336,6 +336,7 @@
             default = "halogen-flash-next-thinkingcap-abliterated";
             base_url = localBaseUrl;
             context_length = 131072;
+            supports_vision = true;
           };
           platform_toolsets.api_server = [ "hermes-api-server" "kanban" ];
           # The Qwen3-ASR server accepts only RIFF WAV, and the `openai` provider
