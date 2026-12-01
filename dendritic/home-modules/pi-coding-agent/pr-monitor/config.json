@@ -1,0 +1,7 @@
+{
+  "autoMerge": false,
+  "pollIntervalSeconds": 30,
+  "idleReminderMinutes": 25,
+  "flushOnCiFailure": true,
+  "ignoreCommentTag": "<!-- pr-monitor:reply -->"
+}

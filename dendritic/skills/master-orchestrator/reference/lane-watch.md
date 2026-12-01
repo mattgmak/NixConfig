@@ -47,7 +47,7 @@ gh pr view <n> --json mergeable,mergeStateStatus,reviewDecision,headRefOid
 
 ### Config
 
-Config lives at `~/.config/pr-monitor/config.json`. A trusted project can override it in `.pi/pr-monitor.json`.
+Config lives at `~/.config/pr-monitor/config.json`, linked from `dendritic/home-modules/pi-coding-agent/pr-monitor/config.json`. A trusted project can override it in `.pi/pr-monitor.json`.
 
 Keep `autoMerge` false in both files. The user merges.
 

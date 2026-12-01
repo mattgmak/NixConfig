@@ -925,6 +925,10 @@
               // { "app.clipboard.pasteImage" = clipboardPasteImageKeys; }
             ));
         home.file.".pi/agent/agents".source = config.lib.file.mkOutOfStoreSymlink "${piAgentRoot}/agents";
+        # pr-monitor reads the user-global config, not an agent-dir file, so all three
+        # loadouts share this one link. Watch tuning stays in the repo.
+        home.file.".config/pr-monitor/config.json".source =
+          config.lib.file.mkOutOfStoreSymlink "${piAgentRoot}/pr-monitor/config.json";
         # SearXNG needs settings.yml with json in search.formats (else JSON API 403)
         # and use_default_settings: true (else KeyError, zero engines). Written via
         # activation (not home.file): home.file.text is a store symlink; macOS
