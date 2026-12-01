@@ -487,6 +487,8 @@ Every app UI change carries evidence before the review opens. One artifact per c
 
 The lane captures the evidence, not the orchestrator. A UI brief names each changed screen, and the lane publishes one artifact per screen. Before you spawn the review, read the pull request body and confirm the `## Evidence` block holds the artifacts. A pull request without the block waits, and you send the capture steps back to the lane.
 
+A capture that no lane can take never blocks a pull request. When the fleet holds no free target, or two targets fail on the accessibility bridge, the lane skips the still, names the error string in `## Evidence`, and reports the debt. You hold the debt list: pull request number, screen and error. When a target answers later, start one capture lane over the debt list. Read `reference/evidence.md`, section "Evidence debt".
+
 A lane runs `scripts/preflight-evidence.sh` before the first capture, and pastes its four checks. A `FOREIGN` line names another checkout, so the device proves nothing.
 
 `work-mode=direct` is the one exception: the lane captures its own Android still with no ask, and the still serves no review. Read `## Work mode`.

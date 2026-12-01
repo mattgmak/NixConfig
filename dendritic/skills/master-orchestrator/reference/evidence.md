@@ -52,9 +52,22 @@ A fallback to the Android emulator needs four things in the report and in the bo
 
 Name the route in the Evidence block. A reviewer must know which device drew the frame.
 
+### Evidence debt
+
+A capture can fail for a reason no lane can repair: the fleet holds no free target, or one target's accessibility bridge is dead. Do not hold the pull request for it. Take these steps:
+
+1. Try a second target before you call the fleet dead. A bridge fault belongs to one target, not to the host. On 2026-12-01 `slim-1` failed every `manzanas_observe` call while `slim-2` returned a tree.
+2. Skip the capture after two failed targets. Name the error string verbatim in `## Evidence`, and say which screen holds no still.
+3. Report the debt to the orchestrator in one line: pull request number, screen, and the error string.
+4. Open the pull request anyway. A missing still never blocks the review.
+
+A lane started only to capture debt reuses the branch worktree. It leases a target, runs `scripts/preflight-evidence.sh`, captures each named screen, publishes with `scripts/publish-evidence.sh`, and reports. A later push keeps the older attachments, because an attach appends to the body.
+
 | Signal | Action |
 |---|---|
 | `/v0/healthz` answers 200, and `ui_tree` returns a tree | stay on the simulator |
+| `ui_tree` fails with `accessibility bridge not ready`, and a second target returns a tree | use the second target |
+| `ui_tree` fails on two targets with `A required tool is missing on the daemon host` | skip the capture, name the error, record the debt |
 | `ui_tree` fails with `accessibility bridge not ready`, and the screenshot reads black | go to the Android emulator |
 | `ssh mattgmak@macmini 'stat -f%Su /dev/console'` prints `root` | the mini holds no GUI session. Ask the user to log in, then go to the Android emulator |
 
