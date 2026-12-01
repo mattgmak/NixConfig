@@ -2,7 +2,7 @@
 name: scout
 description: Fast codebase recon — explores files, finds patterns, maps architecture
 tools: read, grep, find, ls, bash, todo
-model: opencode-go/hy4-flash-free
+model: commandcode/tencent/hy4-flash
 thinking: low
 session-mode: lineage-only
 permission:
