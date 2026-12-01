@@ -215,6 +215,7 @@
             repo=${repo}
             token=${approvalFile}
             log=/var/log/ramsay-deploy.log
+            result_log=/home/agent/hermes/ramsay-deploy-results.log
             if [ ! -d "$repo/.git" ]; then
               echo "no clone at $repo" >&2
               exit 1
@@ -277,7 +278,13 @@
             # lib.rs:248, "an error occurred when formatting an argument").
             # The crash follows a good activation, and a non-zero exit strands
             # the later deploy steps. ramsay-deploy-diff already shows the change.
-            exec nh os switch -e none --diff never "$repo#Ramsay"
+            rc=0
+            nh os switch -e none --diff never "$repo#Ramsay" || rc=$?
+            { printf '%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "$rev" \
+                "$([ "$rc" -eq 0 ] && echo ok || echo failed)"; } \
+              >> "$result_log" 2>/dev/null || true
+            chown "$(stat -L -c '%U:%G' /home/agent/hermes)" "$result_log" 2>/dev/null || true
+            exit "$rc"
           '')
         ];
       };
