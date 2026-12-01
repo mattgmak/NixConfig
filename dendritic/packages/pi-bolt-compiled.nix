@@ -71,7 +71,6 @@
             "pi-markdown-preview"
             "pi-mcp-adapter"
             "pi-model-pick"
-            "pi-nocd"
             "pi-nvim"
             "pi-nvim-bridge"
             "pi-opencode-go-usage"
