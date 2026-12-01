@@ -268,12 +268,12 @@
           # and assets stay out of the store path.
           (pkgs.stdenv.mkDerivation {
             pname = "hermes-genui";
-            version = "0.3.1";
+            version = "0.4.0";
             src = pkgs.fetchurl {
-              url = "https://github.com/sagarmainkar/hermes-genui/archive/refs/tags/v0.3.1.tar.gz";
-              hash = "sha256-WZ1KFg6cbhluEvgOiqmRQgEph/MBm9Vl69F5Ndrr3HM=";
+              url = "https://github.com/sagarmainkar/hermes-genui/archive/refs/tags/v0.4.0.tar.gz";
+              hash = "sha256-kjIULWTxr8+j0FKN6q12H2RHu5Yqd1kjPSQoyWTJstQ=";
             };
-            sourceRoot = "hermes-genui-0.3.1";
+            sourceRoot = "hermes-genui-0.4.0";
             dontConfigure = true;
             dontBuild = true;
             installPhase = ''
