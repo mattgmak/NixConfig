@@ -194,6 +194,8 @@ Rules to state in every brief:
 - Report the head sha, the changed files, one exit code per gate, and the evidence artifact.
 - Run a long command in the foreground: `bash` with `timeout` 900 or more. Never end a turn to wait for anything.
 - Several long commands at once need one `worker` subagent per command, each with a foreground call. The lane waits for them. `bg_bash` is the master's tool, never a lane tool.
+- A dev service runs in a tmux window, never in `bg_bash`. That covers Metro, `pnpm dev:mock`, the sandbox supervisor, a Convex backend, and the Android emulator. The lane kills the window before it reports. Read `## Dev services in a lane`.
+- A lane leaves no service behind. The teardown check runs before the report, not after.
 - A lane that spawns its own subagents passes no model override. The default model applies at every level.
 - A provider rate limit is not a failure. Wait, retry the same call with a growing pause, and keep the worktree so a retry resumes. Report the exact error string only after a retry fails.
 - Run `scripts/gate-cache.sh` once per head, and read the cache in every later turn. Read `reference/agent-loop.md`.
@@ -421,6 +423,36 @@ A lane runs a long gate in the foreground: `bash` with `timeout` 900 or more. Re
 
 Never poll. Never sleep. Write one line of status per phase change.
 
+## Dev services in a lane
+
+A lane that needs Metro, the sandbox, a Convex backend or the Android emulator keeps each one in its own tmux window. One window per service, named after it, inside the lane's own session.
+
+```bash
+tmux new-window -d -t <lane session> -n metro -c "$PWD" 'pnpm dev:mock'
+tmux new-window -d -t <lane session> -n emu   -c "$PWD" 'emulator -avd <avd> ... 2>&1 | tee /tmp/agent-tmp/tcm/emulator.log'
+```
+
+The lane reads a window with `tmux capture-pane -p -t <lane session>:<window>`. The window holds the process after the command returns, and the log stays readable for the whole lane.
+
+Each service earns its window for three reasons. The window dies with its name, so teardown is one call. The log survives a turn. The user sees the service without a search.
+
+### Teardown before the report
+
+The lane kills every window it opened, then proves the ports are free:
+
+```bash
+tmux kill-window -t <lane session>:metro
+tmux kill-window -t <lane session>:emu
+pnpm sandbox:status
+ps -eo pid,args --no-headers | rg 'expo start|dev-mock\.ts|supervisor\.ts|convex-local-backend|emulator -avd'
+```
+
+A process whose command line names the lane worktree is the lane's own. Kill it with `kill -TERM`. A process that names a live worktree stays.
+
+The lane stops the emulator with `adb -s <serial> emu kill`, never `kill -9`. A hard kill leaves the userdata image dirty, and the next cold boot hangs.
+
+A lane that reports with a window still open fails the completion check. The report names the windows it killed, and the empty port list proves it.
+
 ## 15. Tracker
 
 Set the state at every lane milestone. Do not wait for the GitHub integration, and do not trust it alone.
@@ -482,6 +514,10 @@ The iOS simulator is the default device. It is not the only one.
 | 1 | leased iOS simulator on the mini | always try this first |
 | 2 | Android emulator on this host | the fleet does not answer, or it returns a black frame |
 | 3 | no device | name the gap in the body, and file a ticket |
+
+The fleet call comes first, every time. Run `manzanas_targets` before any other device step. The host on this side is Linux, and `uname` proves nothing about the fleet. A lane that reads `uname`, sees Linux, and stops asking for a simulator is wrong.
+
+A fleet that answers with a booted target ends the search. The Android emulator serves only a fleet error string, and that string goes in the body.
 
 A fallback names four facts in the body: the reason with the fleet error string, the device as
 `android-emulator:<avd>`, the bundle check, and the Metro url. Read `reference/evidence.md` for
@@ -605,6 +641,9 @@ A `direct` lane owns its own sandbox and its own stills.
 
 - The lane starts the sandbox and the dev server for its own worktree, then stops them before it
   reports.
+- Each service sits in its own tmux window inside the lane session, never in `bg_bash`. Read
+  `## Dev services in a lane`.
+- The lane kills every window it opened before it reports, and proves the ports are free.
 - The lane reads its own Metro port from `pnpm sandbox:status`, as the **Metro port** rule says. It
   never stops the Metro of another worktree.
 - The lane boots the AVD it needs and captures the stills itself. It reads each still and fixes a
