@@ -68,6 +68,19 @@ A lane started only to capture debt reuses the branch worktree. It leases a targ
 | `/v0/healthz` answers 200, and `ui_tree` returns a tree | stay on the simulator |
 | `ui_tree` fails with `accessibility bridge not ready`, and a second target returns a tree | use the second target |
 | `ui_tree` fails on two targets with `A required tool is missing on the daemon host` | skip the capture, name the error, record the debt |
+
+### Repair a target
+
+The bridge fault lives inside one simulator's accessibility server, so the host stays healthy. Repair it in this order. Run each command over `ssh mattgmak@macmini` and pass the UDID.
+
+0. Reboot the target before the first capture, every time. A target that sits idle loses its bridge. `xcrun simctl shutdown <udid>`, then `xcrun simctl boot <udid>`, then `xcrun simctl bootstatus <udid> -b`. A fresh target answers on the first `observe` call.
+1. Re-read the tree after the reboot. `slim-1` healed this way on 2026-12-01.
+2. `xcrun simctl erase <udid>` before the boot, when the reboot leaves the fault. Erase drops the installed dev client, so the next lane installs again. `slim-4` needed this step on 2026-12-01.
+3. `xcrun simctl delete <udid>`, then `xcrun simctl create slim-3 com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-26-5`. Take ownership of the new UDID and boot it. `slim-3` needed this step on 2026-12-01.
+
+On 2026-12-01 three of four targets failed with `A required tool is missing on the daemon host` inside two hours. Each healed through the ladder above.
+
+A `bootstatus -b` call can run past ten minutes on a fresh device. Give the command a long timeout and read the tail. Run the erase or the delete through `bg_bash` when the timeout would hold the turn open.
 | `ui_tree` fails with `accessibility bridge not ready`, and the screenshot reads black | go to the Android emulator |
 | `ssh mattgmak@macmini 'stat -f%Su /dev/console'` prints `root` | the mini holds no GUI session. Ask the user to log in, then go to the Android emulator |
 
