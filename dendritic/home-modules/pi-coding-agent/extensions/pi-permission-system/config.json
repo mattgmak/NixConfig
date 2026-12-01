@@ -162,6 +162,11 @@
     },
     "mcp": {
       "*": "ask",
+      "mcp_status": "allow",
+      "mcp_search": "allow",
+      "mcp_describe": "allow",
+      "mcp_list": "allow",
+      "mcp_connect": "allow",
       "Linear": "allow",
       "argent": "allow",
       "bladebro": "allow",
