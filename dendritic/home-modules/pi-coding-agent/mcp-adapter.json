@@ -1,5 +1,6 @@
 {
   "settings": {
+    "allowInstall": false,
     "deferWithMissingMetadata": true,
     "oauthCredentialStore": "encrypted-file"
   }
