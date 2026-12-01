@@ -37,6 +37,7 @@ Maintenance: keep this section short. A stale line goes out during review.
 
 # Running commands
 
+- Run commands in the session cwd. Do not prefix a command with `cd <cwd> &&` or `cd $(pwd) &&`.
 - Shell grep always `rg` over `grep`. Faster.
 - NEVER `find` on `/`, `/nix`, `~` — never completes, may crash terminal.
 - Never prefix a command with `sleep`. `bash` blocks a wait of 3 s or more
