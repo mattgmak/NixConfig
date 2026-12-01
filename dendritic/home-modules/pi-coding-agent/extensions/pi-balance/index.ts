@@ -5,7 +5,8 @@
  * Register `balance/deepseek-v4.1-flash` as a virtual model. `route` picks the
  * least used route on the first request and keeps it for the whole session. A
  * route changes only when it exhausts or fails, because every switch costs a
- * prompt-cache miss.
+ * prompt-cache miss. Between routes of similar usage, `route` prefers the one
+ * whose quota expires soonest.
  *
  * /balanced-usage prints every window of every route plus the route it picks.
  * /balanced-route prints the route the current session uses.
@@ -33,6 +34,9 @@ const CACHE_TTL_MS = 60_000;
 const FIRST_WAIT_MS = 4_000;
 const FALLBACK_COOLDOWN_MS = 600_000;
 const UNKNOWN_PERCENT = 100.5;
+
+/** Within this percentage gap, the route whose quota resets first wins. */
+const RESET_TIE_PCT = 10;
 
 interface Route {
   key: QuotaKey;
@@ -91,6 +95,35 @@ function percentOf(quotas: Quotas, key: QuotaKey): number {
   return quotas[key]?.usedPercent ?? UNKNOWN_PERCENT;
 }
 
+/** Reset time of the window that sets `usedPercent`, or null when unknown. */
+function tightestReset(quota: ProviderQuota | undefined): number | null {
+  let percent = -1;
+  let reset: number | null = null;
+  for (const window of quota?.windows ?? []) {
+    if (window.percent > percent && window.resetAt !== null) {
+      percent = window.percent;
+      reset = window.resetAt;
+    }
+  }
+  return reset;
+}
+
+/**
+ * Order two routes. Usage decides first. Inside a small gap, the route whose
+ * quota expires soonest wins, so its remaining allowance gets used instead of
+ * expiring.
+ */
+function compareRoutes(a: Route, b: Route, quotas: Quotas): number {
+  const pa = percentOf(quotas, a.key);
+  const pb = percentOf(quotas, b.key);
+  const gap = pa - pb;
+  if (Math.abs(gap) > RESET_TIE_PCT) return gap;
+  const ra = tightestReset(quotas[a.key]);
+  const rb = tightestReset(quotas[b.key]);
+  if (ra !== null && rb !== null && ra !== rb) return ra - rb;
+  return gap;
+}
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, ms);
@@ -125,7 +158,7 @@ function rank(
   now: number,
 ): Route[] {
   const open = ROUTES.filter((route) => isOpen(route, quotas, cooldowns, now, failedKey)).sort(
-    (a, b) => percentOf(quotas, a.key) - percentOf(quotas, b.key),
+    (a, b) => compareRoutes(a, b, quotas),
   );
   if (open.length === 0) return ROUTES.filter((route) => route.key !== failedKey);
   if (reason === "retry" || reason === "direct" || !previousKey) return open;
@@ -177,9 +210,7 @@ function plan(values: Quotas, state: BalanceState | undefined, now: number): Pla
     if (values[route.key]?.exhausted) return { route, quota: values[route.key], closed: "closed" };
     return { route, quota: values[route.key] };
   });
-  const ranked = [...entries].sort(
-    (a, b) => percentOf(values, a.route.key) - percentOf(values, b.route.key),
-  );
+  const ranked = [...entries].sort((a, b) => compareRoutes(a.route, b.route, values));
   const pick = entries.find((entry) => entry.closed === undefined)?.route;
   const rows = entries.map((entry) => {
     const rank = ranked.indexOf(entry) + 1;
