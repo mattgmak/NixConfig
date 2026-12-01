@@ -104,7 +104,7 @@ fi
 # shellcheck disable=SC2086
 run_gate tests $TEST_CMD
 
-jq -Rn '[inputs | split(" ") | {(.[0]): (.[1] | tonumber? // .[1])}] | add' <"$TMP" >"$FILE"
+jq -Rn '[inputs | split(" ") | {(.[0]): ((.[1] | tonumber?) // .[1])}] | add' <"$TMP" >"$FILE"
 rm -f "$TMP"
 
 echo "CACHED $HEAD"
