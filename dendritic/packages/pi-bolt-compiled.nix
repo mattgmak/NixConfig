@@ -71,6 +71,7 @@
             "pi-markdown-preview"
             "pi-mcp-adapter"
             "pi-model-pick"
+            "pi-nocd"
             "pi-nvim"
             "pi-nvim-bridge"
             "pi-opencode-go-usage"
@@ -83,6 +84,7 @@
             "pi-token-speed"
             "pi-vim"
             "pi-web-access"
+            "pr-monitor-pi"
             "prompt-snippets"
             "rpiv-ask-user-question"
             "rpiv-todo"
@@ -118,6 +120,7 @@
             "pasky/pi-ssh-image-clipboard"
             "patlux/pi-commandcode-provider"
             "Pringled/pi-extensions"
+            "sesori-ai/pr-monitor-plugin"
             "vndv/pi-codegraph"
           ];
 

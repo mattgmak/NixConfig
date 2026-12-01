@@ -125,3 +125,6 @@
 [submodule "Ronin-CK/HyprQuickFrame"]
 	path = vendor/Ronin-CK/HyprQuickFrame
 	url = https://github.com/Ronin-CK/HyprQuickFrame
+[submodule "sesori-ai/pr-monitor-plugin"]
+	path = vendor/sesori-ai/pr-monitor-plugin
+	url = https://github.com/sesori-ai/pr-monitor-plugin

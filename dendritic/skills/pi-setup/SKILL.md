@@ -117,9 +117,11 @@ Submodule naming in `.gitmodules`: **`owner/repo`** from the git URL, not the ch
 
 **Done when** — item present at its repo path, deps installed, exposed (loader dir, symlink, or `SKILL.md`).
 
-**Tool allowlist.** A new extension that registers tools changes the visible tool set. Deny each new name in `BLOCKED_TOOLS`, or record it in `REVIEWED_TOOLS`. Then run the audit script. Detail: [REFERENCE.md — Tool allowlist](REFERENCE.md#tool-allowlist).
+**Tool allowlist.** A new extension that registers tools changes the visible tool set. Deny each new name in `BLOCKED_TOOLS`, or record it in `REVIEWED_TOOLS`. Then run the audit script and read the loader count. Detail: [REFERENCE.md — Tool allowlist](REFERENCE.md#tool-allowlist).
 
-**Hook-only extension.** An extension that only watches `tool_call` registers no tool, so it needs no allowlist entry. Add it to `SUBAGENT_BASE_EXTENSIONS` when it must guard a child session. A restricted child launches with `--no-extensions`, so it loads the base list only. Detail: [REFERENCE.md — Shell wait guard](REFERENCE.md#shell-wait-guard).
+**Peer-only extension.** An extension that imports only `typebox`, `@earendil-works/pi-*`, and node builtins needs no deps install and no bundle. Add its repo path to the skip case in `pi-coding-agent.nix` (`install_npm_deps` callers), so the walker runs no `npm ci`. Detail: [REFERENCE.md — Install extension deps](REFERENCE.md#install-extension-deps-pi-ext-deps-install).
+
+**Hook-only extension.** An extension that only watches `tool_call` registers no tool, so it needs no allowlist entry. Add it to `SUBAGENT_BASE_EXTENSIONS` when it must guard a child session. A restricted child launches with `--no-extensions`, so it loads the base list only. That list sits in the `mattgmak/pi-interactive-subagents` fork, so the edit needs a fork push and a pointer bump. Detail: [REFERENCE.md — Shell wait guard](REFERENCE.md#shell-wait-guard).
 
 **Shortcut conflicts.** `pi` keeps a reserved list of built-in actions. pi skips an extension shortcut on a reserved key and loads the extension without it. Free the key in `dendritic/home-modules/pi-coding-agent/keybindings.json` by setting the built-in action to `[]`. That file is a live symlink for every loadout, so the edit needs no rebuild. Detail: [REFERENCE.md — Key files to edit](REFERENCE.md#key-files-to-edit).
 

@@ -53,6 +53,7 @@ const REVIEWED_TOOLS: readonly string[] = [
 	"subagents_list",
 	"subagent_message",
 	"subagent_stop",
+	"pr_monitor",
 	"codegraph_search",
 	"codegraph_explore",
 	"codegraph_node",

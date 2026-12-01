@@ -32,7 +32,7 @@ One exception: in `work-mode=direct` the master session grills. Read `## Work mo
 
 ## Lane watch
 
-Never poll, never sleep, never tail a log. The job holds the loop. Read `reference/lane-watch.md`.
+One `pr_monitor` per pull request holds the loop. It polls out of band, so no poll costs a token. Never poll, never sleep, never tail a log. Read `reference/lane-watch.md`.
 
 ## Review threads
 
@@ -129,7 +129,7 @@ Spawn returns at once. Do not poll, do not tail, do not sleep. The result arrive
 
 Pass `cwd` as the lane's own worktree path. Never pass the base worktree path.
 
-A lane spawned in the base tree works by `cd` before every command. One forgotten `cd` then edits the base branch. A lane resumed with `subagent_message` keeps the `cwd` of its first spawn, so the first call decides.
+A lane resumed with `subagent_message` keeps the `cwd` of its first spawn, so the first call decides.
 
 Read the path from the `wt` output, or from `bash ~/.pi/agent/skills/parallel-work/scripts/parse-worktree-path.sh`.
 
@@ -194,6 +194,7 @@ Rules to state in every brief:
 - Report the head sha, the changed files, one exit code per gate, and the evidence artifact.
 - Run a long command in the foreground: `bash` with `timeout` 900 or more. Never end a turn to wait for anything.
 - Several long commands at once need one `worker` subagent per command, each with a foreground call. The lane waits for them. `bg_bash` is the master's tool, never a lane tool.
+- A lane starts no `pr_monitor`. The master owns the watch. A lane that wants a faster signal asks the master in its report.
 - A dev service runs in a tmux window, never in `bg_bash`. That covers Metro, `pnpm dev:mock`, the sandbox supervisor, a Convex backend, and the Android emulator. The lane kills the window before it reports. Read `## Dev services in a lane`.
 - A lane leaves no service behind. The teardown check runs before the report, not after.
 - A lane that spawns its own subagents passes no model override. The default model applies at every level.
@@ -283,6 +284,14 @@ Route 1 steps:
 gh pr create --base $BASE --head <branch> --title "<ticket id>: <title>"
 ```
 
+Then start one monitor for the new number, in the same turn:
+
+```text
+pr_monitor { action: "start", pr: "<owner>/<repo>#<n>", autoMerge: false }
+```
+
+Stop the monitor of a merged request with `pr_monitor { action: "stop", pr: ... }`, and restart a monitor after a reload. Read `reference/lane-watch.md`.
+
 Route 2 steps:
 
 ```bash
@@ -299,7 +308,7 @@ Never take route 2 in `work-mode=standard`. Never take route 2 in `direct` mode 
 
 ## PR checks and conflicts
 
-A lane report is not a gate state. Read the three states by hand after every wake: checks, `mergeable`, unresolved threads. Read `reference/pr-gates.md`.
+A lane report is not a gate state. A monitor report is a trigger, not a verdict. Read the gate by hand after every report: checks, `mergeable`, unresolved threads. Read `reference/pr-gates.md`.
 
 Every pull request targets `mattmak/meal-plan-agent`. Read `reference/pr-base.md` before you open or report one.
 
@@ -328,6 +337,7 @@ In rush `on`, do these steps after each pull request:
 2. Open the pull request against the waiting branch, not the base.
 3. Write the chain in Linear on both tickets, bottom first.
 4. Spawn the next lane at once.
+5. Start one monitor for the new pull request.
 
 After the user merges the lower pull request, retarget and rebase the upper branch in the same turn. Read `reference/stacking.md`.
 
@@ -341,7 +351,7 @@ One dependency level per stack. A three-deep chain waits for a user word. Read `
 
 ## 10. Unblock chain
 
-After each merge, list the tickets that merge unblocks. Start their lanes in the same turn. Unstack every pull request that sat above the merged one.
+After each merge, list the tickets that merge unblocks. Start their lanes in the same turn. Unstack every pull request that sat above the merged one. Restart each monitor of a retargeted request in that turn.
 
 Refresh the frontier board in that same turn. Read it back before you report, so every line matches the tracker.
 

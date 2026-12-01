@@ -1,0 +1,10 @@
+{
+  "name": "pr-monitor-pi",
+  "private": true,
+  "type": "module",
+  "keywords": ["pi-package"],
+  "description": "Pi loader for @sesori/pr-monitor-pi (vendored sesori-ai/pr-monitor-plugin submodule)",
+  "pi": {
+    "extensions": ["./index.ts"]
+  }
+}

@@ -16,7 +16,7 @@ else
 fi
 
 if [ -z "${EXT_DIR:-}" ]; then
-  EXT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)/extensions
+  EXT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)/extensions
 fi
 
 n=0
@@ -30,6 +30,10 @@ if [ "${PI_AUDIT_COMPILED:-0}" != 1 ]; then
     set -- "$@" -e "$d/index.ts"
     n=$((n + 1))
   done
+  if [ "$n" -eq 0 ]; then
+    printf 'tool-audit: no loaders under %s\n' "$EXT_DIR" >&2
+    exit 3
+  fi
 fi
 
 out=$(printf '' | "$PI_BIN" -ne "$@" --mode rpc 2>&1)

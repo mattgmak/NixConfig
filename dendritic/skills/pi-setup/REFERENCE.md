@@ -361,6 +361,14 @@ Extension submodules whose `.gitmodules` URL is **your fork** must be checked ag
 
 Add new rows here when vendoring through a fork.
 
+A submodule checkout sits on a detached `HEAD`. A patch commit there needs the explicit refspec:
+
+```bash
+git push origin HEAD:main
+```
+
+A plain `git push origin main` sends the old `main` ref and reports success. Nix then fails the fetch with `Cannot find Git revision`, because the new commit is on no branch.
+
 #### Detect fork submodules
 
 ```bash
@@ -461,6 +469,8 @@ prefix and the metadata cache, so they need patterns such as `Linear_*` and
    every registered tool that carries no decision.
 3. Repeat until the script exits zero.
 
+The script prints the loader count it audited. A zero in that line means the extension path resolved wrong, so the run proves nothing. The script exits 3 in that case. A compiled host passes `PI_AUDIT_COMPILED=1` and reads the compiled tool set instead.
+
 The audit script fails the compiled build on an unknown name. `pi-bolt-compiled.nix`
 runs it in the build.
 
@@ -507,6 +517,8 @@ Home Manager installs `pi-ext-deps-install`. It walks top-level `extensions/*` l
 `pi-cursor-sdk` (`vendor/fitchmultz/pi-cursor-sdk`) runs `npm ci --ignore-scripts`, then `node scripts/build.mjs`, then `npm prune --omit=dev --ignore-scripts` (skips `prepare`, which can mutate `package-lock.json`). Restores tracked submodule files after install so vendor discard stays clean. Loader needs built `dist/index.js`; `pi-ext-deps-install` fails if missing.
 
 `pi-agent-browser-native` (`vendor/fitchmultz/pi-agent-browser-native`) uses the same build pattern. Loader needs `dist/extensions/agent-browser/index.js`.
+
+**Peer-only extension needs no install.** An extension whose runtime imports stop at `typebox`, `@earendil-works/pi-*`, and node builtins resolves those from the pi host. It needs no `npm ci` and no bundle. Add the repo path to the skip case in `pi-coding-agent.nix` before the `install_npm_deps` loop. That loop treats a `workspaces` key as a monorepo and runs `npm ci --omit=dev`. The run installs every workspace dependency for nothing.
 
 **pi-bolt (compiled bun host) can't resolve extension deps at runtime.** Its extension loader runs jiti in embedded mode (`isBunBinary` → `{ virtualModules, tryNative: false }`), which fails on bare specifiers reached *inside* a package's own dependency tree (`Cannot find package 'X'`), while plain node/bun resolve the same tree fine. Workaround pattern: `pi-ext-deps-install` bundles the extension for that host and the loader picks the bundle when `process.versions.bun` is set — see `install_pi_cursor_sdk` (`bun build … --external '@earendil-works/*' --external 'typebox*' --external '*.node'`) and `extensions/pi-cursor-sdk/index.ts`. Put generated bundles in the loader dir (**not** the submodule): `discard_vendor_changes` runs `git clean -fd` in every vendor submodule at the end of `pi-ext-deps-install`.
 
