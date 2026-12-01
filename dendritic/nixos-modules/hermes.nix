@@ -283,6 +283,26 @@
               runHook postInstall
             '';
           })
+          # kanban-empowered: structured asks, escalation and a Desktop dashboard for the
+          # kanban fleet. Telegram is not configured, so its reminder sends stay dormant.
+          # Runtime files only; docs/ and tests/ stay out of the store path.
+          (pkgs.stdenv.mkDerivation {
+            pname = "kanban-empowered";
+            version = "0.5.0";
+            src = pkgs.fetchurl {
+              url = "https://github.com/dellanio/hermes-kanban-empowered/archive/refs/tags/v0.5.0.tar.gz";
+              hash = "sha256-lh1gAaLDDQTWMGEve92KYVxGgOiDqt0B1HvJR/LzEfY=";
+            };
+            sourceRoot = "hermes-kanban-empowered-0.5.0";
+            dontConfigure = true;
+            dontBuild = true;
+            installPhase = ''
+              runHook preInstall
+              mkdir -p $out
+              cp -r --no-preserve=mode __init__.py plugin.yaml ke dashboard desktop locales patches $out/
+              runHook postInstall
+            '';
+          })
         ];
         # pi, deploy and nixconfig-worktree are runtime artifacts owned by the
         # curator; the repo no longer ships them. Only the HUI+ skill is seeded.
@@ -359,7 +379,7 @@
           # extraPlugins installs the plugin dir, and the webui shows it Disabled
           # until its name joins this list. `hermes plugins enable` writes the same
           # key into config.yaml.
-          plugins.enabled = [ "hermes-vcc-engine" "hermes-ui-plus" "hermes-genui" ];
+          plugins.enabled = [ "hermes-vcc-engine" "hermes-ui-plus" "hermes-genui" "kanban-empowered" ];
           # HUI+ settings. The main gateway keeps port 8646, and the bridge points
           # at the same agenix secret. expose_memory lets paired devices read
           # MEMORY.md and USER.md.
