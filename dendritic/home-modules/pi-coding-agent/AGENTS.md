@@ -54,8 +54,18 @@ Maintenance: keep this section short. A stale line goes out during review.
 
 # Codemode
 
-- Batch independent tool calls → codemode (Promise.allSettled/chain), not many separate calls.
-- Large output → filter in codemode before returning.
+- Use codemode for a stage that chains three or more dependent tool calls. Use it when a result needs filtering or aggregation before you read it.
+- Skip codemode for one call, and for a chain where each result changes your next decision. Direct calls win there.
+- Write one script per stage, not one per tool call. Do not alternate script, read, script for data the script already holds.
+- Return only decisive fields: counts, ids, top rows, diffs. Print intermediate counts so you can check logic without a rerun.
+- Run independent calls with `Promise.all`, capped at eight. Use `Promise.allSettled` so partial failures return results. A failed script keeps the effects of finished calls.
+- Put the `@options` line first. Set `timeout_ms` for long work. The default output cap is 10K tokens, so send bulk data to a file and read a slice.
+- Aggregate as you go. The sandbox VM holds 256 MB.
+- Use `store()`/`load()` for ids, cursors, and summaries across calls. Never store images or file bodies.
+- Find deferred tools with `searchTools()`/`describeTool()`. Never guess a tool name.
+- Keep a script short enough to review in one read. Unreviewed logic is a hidden failure mode.
+- Keep actions that need per-call approval (`git push`, `rm`) outside the script. A script cannot start another codemode script, so spawn a subagent for that.
+- Act on the output in the same turn. Do not re-read a file the script already read.
 
 # Temporary files
 
