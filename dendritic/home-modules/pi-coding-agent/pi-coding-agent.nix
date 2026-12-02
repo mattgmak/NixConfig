@@ -719,6 +719,17 @@
       ];
 
       config = {
+        # podman 6 rootless reads graphroot from /etc/containers/storage.conf, so it
+        # targets the root-owned /var/lib and fails. Pin the per-user store.
+        home.file.".config/containers/storage.conf" = lib.mkIf (!pkgs.stdenv.hostPlatform.isDarwin) {
+          text = ''
+            [storage]
+            driver = "overlay"
+            graphroot = "${config.home.homeDirectory}/.local/share/containers/storage"
+            runroot = "/run/user/${toString config.home.uid}/containers"
+          '';
+        };
+
         # Sealed for every pi host. The wrapper above reads the plaintext.
         # A fixed path keeps the wrapper free of ${XDG_RUNTIME_DIR}, which fails
         # under the wrapper's nounset on hosts that leave it unset. On darwin the
