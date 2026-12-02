@@ -71,6 +71,21 @@ A lane started only to capture debt reuses the branch worktree. It leases a targ
 
 ### Repair a target
 
+#### The simctl trap
+
+Three capture lanes died at the 2 h cap on 2026-12-02 with one still between them. Each sat inside a long `simctl` or `find` call. Six rules carry the fix.
+
+| Do | Not |
+|---|---|
+| read the bundle id from `app.config.ts:16`, `net.drpom.easy-tcm` | a `find` for `*.app` |
+| `xcrun simctl get_app_container <udid> net.drpom.easy-tcm` | `simctl listapps`, which wedges |
+| `ssh macmini 'perl -e "alarm 120; exec @ARGV" xcrun simctl ...'` | an unbounded call, since macOS ships no `timeout` |
+| read Metro's port from the `pnpm dev:mock` log | a `ps` sweep for the port |
+| `manzanas_type_text` on a tapped field, or a deep-link value | `simctl pbcopy`, which segfaults on `slim-3` |
+| `xcrun simctl io <udid> screenshot` as the first fallback | a still that waits on the accessibility tree |
+
+A capture finishes inside 45 minutes. Past that, record the debt and report.
+
 The bridge fault lives inside one simulator's accessibility server, so the host stays healthy. Repair it in this order. Run each command over `ssh mattgmak@macmini` and pass the UDID.
 
 0. Reboot the target before the first capture, every time. A target that sits idle loses its bridge. `xcrun simctl shutdown <udid>`, then `xcrun simctl boot <udid>`, then `xcrun simctl bootstatus <udid> -b`. A fresh target answers on the first `observe` call.

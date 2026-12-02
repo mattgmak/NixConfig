@@ -4,24 +4,27 @@
 
 Steps:
 
-1. Spawn one `peer` on this repo. Give it the files to read: the most recent subagent sessions that this skill spawned. Default is 10 sessions. The user can name a count, a ticket or a date range.
-2. Ask the peer for waste and for traps:
+1. Read `.agents/skills/writing-for-agents/SKILL.md` first. Every proposed line follows it.
+2. Spawn one `peer` on this repo. Give it the files to read: the most recent subagent sessions that this skill spawned. Default is 10 sessions. The user can name a count, a ticket or a date range.
+3. Ask the peer for waste and for traps:
    - a lane that rebuilt a dev client
    - a lane that reported a gate it never ran
    - a brief that left a fact to guess
    - a watch that lapsed
+   - a long command that wedged, and the wait it cost
    - a retry after a provider error
    - a proof no reviewer could read
    - a reviewer that mirrored the code under test
-3. Ask for a table: finding, example, proposed change, target file, section. One example per finding, and it names the session file, the ticket and one short quote.
-4. Send the user the table, one row per change. Wait for the word.
-5. Apply only the approved rows. Write no line before that word.
-6. Report each section you changed and each row you dropped, with its reason.
+4. Ask for a table: finding, example, proposed change, target file, section. One example per finding, and it names the session file, the ticket and one short quote.
+5. Send the user the table, one row per change. Wait for the word.
+6. Apply only the approved rows, in the writing-for-agents shape: a table for flat reference, the positive form of a rule, one home per meaning, a completion bound per step. Write no line before that word.
+7. Report each section you changed and each row you dropped, with its reason.
 
 Rules:
 
 - One finding needs one example. A change with no example stays a guess.
 - A draft may touch `SKILL.md` and `reference/`. It touches no ticket and no code.
+- Every drafted line passes `.agents/skills/writing-for-agents/SKILL.md`. A row that needs prose where a table holds, or a prohibition where a positive rule fits, goes back to the peer.
 - The approval rule holds in every loop: `reflect`, `update`, and the fold of a single correction. Never write this skill before the user agrees.
 
 ## Sub-command: update

@@ -32,7 +32,25 @@ One exception: in `work-mode=direct` the master session grills. Read `## Work mo
 
 ## Lane watch
 
-One `pr_monitor` per pull request holds the loop. It polls out of band, so no poll costs a token. Never poll, never sleep, never tail a log. Read `reference/lane-watch.md`.
+One `pr_monitor` per pull request holds the loop. It polls out of band, so no poll costs a token. Read `reference/lane-watch.md`.
+
+While any spawned lane runs, keep one three minute timer alive:
+
+```bash
+bg_bash { action: "start", name: "lane-health-tick", command: "bash ~/.pi/agent/skills/master-orchestrator/scripts/lane-health-tick.sh" }
+```
+
+The tick wakes you, prints one line per pane, and exits. Start the next tick in the same turn. Stop when the last lane reports.
+
+One tick runs at a time. Before you start one, check `bg_bash { action: "list" }` for a running `lane-health-tick`, and cancel every extra.
+
+| Flag | Act |
+|---|---|
+| `busy`, `ok` | none |
+| `IDLE_PROMPT` | the lane ended its turn with work left: message it |
+| `STUCK` | read the pane with `scripts/lane-stall.sh <session> <worktree>`, then steer the fix |
+
+Steer a stalled lane. The worktree holds its work, so a respawn loses it.
 
 ## Review threads
 
@@ -373,6 +391,17 @@ Run install, types, and tests on the fresh base before you trust it.
 ## 13. Cleanup
 
 After a merge, remove the worktree, delete the branch, and kill the lane session.
+
+### Audit a lane's long commands before you close it
+A report hides its waits. `scripts/lane-stall.sh <session> <worktree>` prints the recent commands and every process under that worktree, oldest first.
+
+| Ask | Fault | Fix in the next brief |
+|---|---|---|
+| Does a command pass 2 minutes? | a wedged `simctl`, `xcodebuild` or Metro attach | a bounded call, plus the fallback |
+| Does the wait buy the work? | an unbounded `sleep`, `tail -f`, or a lease poll | a bound, or no wait |
+| Does the lane end a turn with work left? | the pane sits at the prompt | state the stop condition |
+
+On 2026-12-02 three capture lanes each held a worktree for 2 hours this way. Read `reference/evidence.md`, "The simctl trap".
 
 ```bash
 tmux kill-session -t lane-1424
