@@ -33,6 +33,23 @@
         {
           version = hermesVersion;
         };
+      kanbanEmpoweredPlugin = pkgs.stdenv.mkDerivation {
+        pname = "kanban-empowered";
+        version = "0.5.0";
+        src = pkgs.fetchurl {
+          url = "https://github.com/dellanio/hermes-kanban-empowered/archive/refs/tags/v0.5.0.tar.gz";
+          hash = "sha256-lh1gAaLDDQTWMGEve92KYVxGgOiDqt0B1HvJR/LzEfY=";
+        };
+        sourceRoot = "hermes-kanban-empowered-0.5.0";
+        dontConfigure = true;
+        dontBuild = true;
+        installPhase = ''
+          runHook preInstall
+          mkdir -p $out
+          cp -r --no-preserve=mode __init__.py plugin.yaml ke dashboard desktop locales patches $out/
+          runHook postInstall
+        '';
+      };
 
       # The npm package ships the HUI+ skill next to the CLI. hermesHomeFiles takes
       # one entry per file, so list every regular file of the skill dir: SKILL.md
@@ -286,23 +303,7 @@
           # kanban-empowered: structured asks, escalation and a Desktop dashboard for the
           # kanban fleet. Telegram is not configured, so its reminder sends stay dormant.
           # Runtime files only; docs/ and tests/ stay out of the store path.
-          (pkgs.stdenv.mkDerivation {
-            pname = "kanban-empowered";
-            version = "0.5.0";
-            src = pkgs.fetchurl {
-              url = "https://github.com/dellanio/hermes-kanban-empowered/archive/refs/tags/v0.5.0.tar.gz";
-              hash = "sha256-lh1gAaLDDQTWMGEve92KYVxGgOiDqt0B1HvJR/LzEfY=";
-            };
-            sourceRoot = "hermes-kanban-empowered-0.5.0";
-            dontConfigure = true;
-            dontBuild = true;
-            installPhase = ''
-              runHook preInstall
-              mkdir -p $out
-              cp -r --no-preserve=mode __init__.py plugin.yaml ke dashboard desktop locales patches $out/
-              runHook postInstall
-            '';
-          })
+          kanbanEmpoweredPlugin
         ];
         # pi, deploy and nixconfig-worktree are runtime artifacts owned by the
         # curator; the repo no longer ships them. Only the HUI+ skill is seeded.
@@ -484,6 +485,33 @@
         script = ''
           mkdir -p /home/agent/hermes/.hermes/skills
           ln -sfn ${../skills/writing-for-agents} /home/agent/hermes/.hermes/skills/writing-for-agents
+        '';
+      };
+
+      # The webapp's desktop-half reconcile (hermes_cli/desktop_plugin_halves.py)
+      # cannot publish a nix-store desktop half: shutil.copytree preserves the
+      # store's 0555 dir mode on the staging copy, so writing the
+      # .hermes-package.json marker fails EACCES (upstream bug). Stage the half
+      # ourselves — plugin.js plus the marker from Electron's on-disk contract —
+      # so the kanban tab serves and the reconcile pass adopts and skips it.
+      systemd.services.hermes-main-desktop-plugins = {
+        description = "Stage the kanban-empowered desktop half for the webapp";
+        wantedBy = [ "multi-user.target" ];
+        before = [ "hermes-webui.service" ];
+        path = [ pkgs.coreutils ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+        };
+        restartTriggers = [ kanbanEmpoweredPlugin ];
+        script = ''
+          dst=/home/agent/hermes/.hermes/desktop-plugins/nix-managed-kanban-empowered
+          src=${kanbanEmpoweredPlugin}/desktop/plugin.js
+          mkdir -p "$dst"
+          install -m 0644 "$src" "$dst/plugin.js"
+          printf '{\n  "package": "nix-managed-kanban-empowered",\n  "source": "/home/agent/hermes/.hermes/plugins/nix-managed-kanban-empowered/desktop",\n  "sourceMtimeMs": %s,\n  "linked": true\n}\n' \
+            "$(( $(stat -c %Y "$src") * 1000 ))" > "$dst/.hermes-package.json"
+          chown agent:agent "$dst" "$dst/plugin.js" "$dst/.hermes-package.json"
         '';
       };
 
