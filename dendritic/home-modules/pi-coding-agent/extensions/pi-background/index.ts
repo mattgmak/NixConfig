@@ -180,30 +180,59 @@ function widgetRow(theme: any, name: string, meta: JobMeta, line: string): strin
   return fields.join(" ") + "  " + theme.fg("muted", detail);
 }
 
+// Pi re-adds a widget at the map end on every setWidget call, so above-editor
+// widgets reorder by update recency: the latest call renders on top. Re-emitting
+// ours after every foreign setWidget keeps our key last, so these rows stay above
+// all other widgets. queueMicrotask batches our re-emit after the caller's frame.
+let reemitQueued = false;
+
+function orderTopmost(ctx: ExtensionContext): void {
+  const ui = ctx.ui as Record<string, any>;
+  const original = ui.setWidget;
+  if (typeof original !== "function" || original.__piBackgroundOrdered) return;
+  const patched = function (key: string, content: unknown, options?: unknown) {
+    original.call(ui, key, content, options);
+    if (key === WIDGET_KEY || reemitQueued || ctxRef !== ctx) return;
+    reemitQueued = true;
+    queueMicrotask(() => {
+      reemitQueued = false;
+      if (ctxRef === ctx) tick();
+    });
+  };
+  patched.__piBackgroundOrdered = true;
+  ui.setWidget = patched;
+}
+
 function setUi(ctx: ExtensionContext): void {
   ctxRef = ctx;
   if (ctx.mode !== "tui") return;
   try {
     widgetState.theme = ctx.ui.theme;
+    orderTopmost(ctx);
     updateWidget([]);
   } catch (error) {
     ctx.ui.notify(`pi-background setUi: ${error instanceof Error ? error.message : String(error)}`, "error");
   }
 }
 
-function updateWidget(running: JobMeta[]): void {
+function setWidget(content: string[] | undefined): void {
   const ctx = ctxRef;
+  if (!ctx) return;
+  ctx.ui.setWidget(WIDGET_KEY, content as never, { placement: "aboveEditor" });
+}
+
+function updateWidget(running: JobMeta[]): void {
   const theme = widgetState.theme;
-  if (!ctx || !theme) return;
+  if (!theme) return;
   if (running.length === 0) {
-    ctx.ui.setWidget(WIDGET_KEY, undefined);
+    setWidget(undefined);
     return;
   }
   const shown = running.slice(0, MAX_ROWS);
   const overflow = Math.max(0, running.length - MAX_ROWS);
   const lines = shown.map((meta) => widgetRow(theme, meta.name || meta.id, meta, lastMeaningfulLine(tail(meta.id))));
   if (overflow > 0) lines.push(theme.fg("muted", `+${overflow} more`));
-  ctx.ui.setWidget(WIDGET_KEY, lines, { placement: "aboveEditor" });
+  setWidget(lines);
 }
 
 function wake(meta: JobMeta): void {
@@ -341,7 +370,7 @@ export default function (pi: ExtensionAPI) {
       clearInterval(ticker);
       ticker = undefined;
     }
-    ctxRef?.ui.setWidget(WIDGET_KEY, undefined);
+    setWidget(undefined);
     widgetState.theme = undefined;
     ctxRef = undefined;
   });
