@@ -10,6 +10,8 @@
     multiverse = {
       url = "github:fzakaria/nixpkgs-multiverse";
     };
+    # TODO: drop once multiverse indexes podman 6.2.1; used by podmanOverlay.
+    podman-pkgs.url = "github:NixOS/nixpkgs/478c8314389ef60a6286b825d8ab363ab62f73bd";
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake";
       # url = "github:SoumyabrataBanik/flake-zen-browser";

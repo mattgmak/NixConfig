@@ -111,6 +111,13 @@
         croc = self.legacyPackages.${system}.mv.croc.croc;
       };
 
+      # TODO: drop once multiverse indexes podman 6.2.1. podman 5.8.9 fails with
+      # EOVERFLOW when it writes /etc/mtab into images whose paths carry gid 65534,
+      # so the searxng and halogen units never start.
+      podmanOverlay = _final: _prev: {
+        podman = inputs.podman-pkgs.legacyPackages.${_final.system}.podman;
+      };
+
       # Shared overlay stack: Hyprland packages (gcc16Stdenv).
       hyprlandBaseOverlays = [inputs.hyprland.overlays.hyprland-packages];
 
@@ -157,6 +164,7 @@
         iosevkaCharonOverlay
         vesktopOverlay
         crocOverlay
+        podmanOverlay
         self.tmuxMasterOverlay
         (_final: super: {
           direnv = super.direnv.overrideAttrs (_: {
