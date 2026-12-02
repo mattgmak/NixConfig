@@ -468,6 +468,25 @@
         (builtins.hashString "sha256" (builtins.toJSON config.services.hermes-agent.settings))
       ];
 
+      # Link the vendored writing-for-agents skill into the main profile's
+      # skill store. Its description triggers on skill creation/editing, so
+      # the self-improvement review loads it whenever it writes a skill; the
+      # vendored copy stays the single source of truth across deploys.
+      systemd.services.hermes-main-skills = {
+        description = "Link vendored skills into the main Hermes profile";
+        wantedBy = [ "multi-user.target" ];
+        before = [ "hermes-agent.service" ];
+        path = [ pkgs.coreutils ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+        };
+        script = ''
+          mkdir -p /home/agent/hermes/.hermes/skills
+          ln -sfn ${../skills/writing-for-agents} /home/agent/hermes/.hermes/skills/writing-for-agents
+        '';
+      };
+
       # The agent account runs these wrappers directly, so the fixed-argv sudo
       # rules for user hermes are gone. The agent's own rules in
       # hosts/Ramsay.nix still cover `ramsay-deploy-approve` and
