@@ -69,9 +69,11 @@ export TMPDIR=/tmp HOME_MANAGER_BACKUP_EXT=hm-backup
 bash /nix/store/<hash>-home-manager-generation/activate
 TMPDIR=/tmp bash /nix/store/<hash>-setup-etc.sh /etc <gen-etc-path> .bak
 
-# /etc/passwd survived setup-etc with only nix-on-droid:x:1000 — proot runs as
-# Android uid 10839, ssh needs the entry. Append a uid-10839 passwd line.
-# Without it: ssh aborts pre-auth with 'No user exists for uid 10839'.
+# /etc/passwd needs an entry for the Android app uid. Set `user.uid` and
+# `user.gid` in `Droid.nix` to the app uid. Query it with `id` inside the app
+# shell. The value varies per install, for example 10839 or 10468. The module
+# default reads `id -u` on the build host, which yields 1000 and makes ssh abort
+# pre-auth with 'No user exists for uid <uid>'.
 
 # 6. Point both profiles at the new generation.
 nix-env --profile "$HOME/.nix-profile" --set "$GEN/nix-on-droid-path"
@@ -96,7 +98,7 @@ time zsh -i -c exit                  # ~3 s, not ~25 s
 
 ## Redeploying a new generation (no reset)
 
-Same as steps 3–7, but skip the keygen unless the identity changed. Reliable loop: build host → `nix-store --realise` on phone → HM activate + setup-etc (+ passwd uid-10839 line) → `nix-env --set` both profiles → force-stop + reopen. Once the phone is on a master gen, repeat switches can run fully on-device (`nix-on-droid switch --flake .`) with no nix-serve beyond the bootstrap-gen realise.
+Same as steps 3–7, but skip the keygen unless the identity changed. Reliable loop: build host → `nix-store --realise` on phone → HM activate + setup-etc → `nix-env --set` both profiles → force-stop + reopen. Realising the gen alone is a no-op when the phone store lacks its `nix-on-droid-path` dependency, because the DB marks that path valid, so run `nix-store --realise --repair <path>`. Point `~/.nix-profile` at `$GEN/nix-on-droid-path` with `ln -sfn`. Using `nix-env --set` there points at the gen dir, which has no `etc/profile.d`, so `login-inner` fails at line 13. Once the phone is on a master gen, repeat switches can run fully on-device (`nix-on-droid switch --flake .`) with no nix-serve beyond the bootstrap-gen realise.
 
 ## SSH from phone to hosts
 
@@ -135,8 +137,8 @@ RULES=./secrets.nix agenix -r -i ~/.ssh/id_ed25519   # host-side; decryptor iden
 9. **Terminal font / DRAWER / colors as real files**: HM `home.file` makes *store symlinks*, but the Android app process runs OUTSIDE proot with no `/nix` mount — so `~/.termux/font.ttf`, `termux.properties`, `colors.properties` never resolve for the app and it silently falls back to built-in defaults (wrong font, no DRAWER key, wrong colors). The store paths aren't GC'd — /nix itself is invisible to the app. Fix: materialise **real files** via a `home.activation` copy step (like `agenixMount`). Beware HM activation moves real files to `*.hm-backup*` and re-creates symlinks — the activation step must run AFTER `writeBoundary` on every gen.
 10. **proot-termux-static substitution**: upstream hardcodes aarch64 proot store paths (#545); only `https://nix-on-droid.cachix.org` carries them. Already in `Droid.nix` substituters + host `nix-config.nix`. Removing it breaks aarch64 eval/build.
 11. **Remote builders**: `ssh-ng` builders in `nix.extraOptions` break HM activation on Termux (same PTY error). Keep disabled.
-12. **`setup-etc` order**: must run AFTER HM activate; verify `ls /etc` shows a real directory (passwd, hosts, resolv.conf, static, …), NOT `lrw-r--r-- … /etc -> /system/etc`. Wrong body → `/etc/passwd` missing → ssh `No user exists for uid 10839`, DNS dead.
-13. **`/etc/passwd` Android uid**: setup-etc ships only `nix-on-droid:x:1000`; proot runs as uid 10839, so ssh aborts pre-auth until a 10839 entry is appended (post-setup-etc, replace the store symlink with a real file first).
+12. **`setup-etc` order**: must run AFTER HM activate. Verify `ls /etc` shows a real directory (passwd, hosts, resolv.conf, static, …), NOT `lrw-r--r-- … /etc -> /system/etc`. Wrong body → `/etc/passwd` missing → ssh `No user exists for uid <uid>`, DNS dead.
+13. **`/etc/passwd` Android uid**: the module default reads `id -u` on the build host (1000), so the entry never matches the app uid and ssh aborts pre-auth. Set `user.uid` and `user.gid` in `Droid.nix` to the app uid instead of appending a line by hand.
 14. **yazi cross-build flakiness**: aarch64 yazi (mlua-sys) can ICE under qemu-binfmt (`Illegal instruction` in gcc). Auto-retry the build — transient.
 15. **adb cannot touch app data**: no root, app not debuggable. File access from host goes through the exported DocumentsProvider: `content://com.termux.nix.documents/document/<%2F-encoded abs path>` (root = `/data/data/com.termux.nix/files/home`, no path validation). `content write` overwrites at offset 0 **without truncate** — empty the file first or write whole files.
 16. **login-inner is read-only** (`r--r--r--`): run as `sh <path>`, never exec directly. If patching the `login` wrapper for recon payloads, always restore it byte-identical (md5 `f0073d67fbc36cc278adf3c7c8653967`, 2036 B).

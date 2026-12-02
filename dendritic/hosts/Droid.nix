@@ -169,6 +169,10 @@
       # user.userName = self.constants.username;
       # user.shell = "${pkgs.nushell}/bin/nu";
       user.shell = "${pkgs.zsh}/bin/zsh";
+      # The module default reads `id -u` on the build host (1000). Proot runs as
+      # the Android app uid, so ssh aborts pre-auth on the missing entry.
+      user.uid = 10468;
+      user.gid = 10468;
 
       # Backup etc files instead of failing to activate generation if a file already exists in /etc
       environment.etcBackupExtension = ".bak";
