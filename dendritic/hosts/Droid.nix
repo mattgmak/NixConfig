@@ -21,6 +21,8 @@
       termuxProperties = pkgs.writeText "termux.properties" (lib.generators.toKeyValue { } {
         extra-keys = "[['ESC','/','-','HOME','UP','END','PGUP',{'macro':'ESC [ 5 9 ; 5 u','display':'C-;'}],['TAB','CTRL','ALT','LEFT','DOWN','RIGHT','PGDN','DRAWER','KEYBOARD']]";
       });
+      # Nerd font from the mv overlay, used by terminal.font and installed as ~/.termux/font.ttf.
+      fontTtf = "${pkgs.nerd-fonts.iosevka-term}/share/fonts/truetype/NerdFonts/IosevkaTerm/IosevkaTermNerdFont-Regular.ttf";
       # One command into the tmux session "agents" on Ramsay. mosh keeps the
       # link across a network switch; ssh -4 -t is the fallback when mosh is absent.
       # Rename this attribute and the shellAliases entry together.
@@ -133,6 +135,8 @@
         # lib.hm is home-manager's lib; the outer lib here is nixpkgs'. Pass the dag
         # entry attrs directly. hm.dag.isEntry requires data, after, AND before; a
         # missing field makes HM wrap the whole attrs as the entry's data string.
+        # font.ttf needs the same real-file treatment: the app runs outside proot
+        # and cannot read a store symlink.
         home.activation.termuxRealFiles = {
           after = [ "writeBoundary" ];
           before = [ ];
@@ -141,6 +145,9 @@
           rm -f "$HOME/.termux/termux.properties"
           cp "${termuxProperties}" "$HOME/.termux/termux.properties"
           chmod u+w "$HOME/.termux/termux.properties"
+          rm -f "$HOME/.termux/font.ttf"
+          cp "${fontTtf}" "$HOME/.termux/font.ttf"
+          chmod u+w "$HOME/.termux/font.ttf"
         '';
         };
         # Root-owned store dirs in fpath fail compaudit under the non-root
@@ -165,6 +172,14 @@
 
       # Backup etc files instead of failing to activate generation if a file already exists in /etc
       environment.etcBackupExtension = ".bak";
+
+      environment.etc."ssh/sshd_config".source = pkgs.writeText "droid-sshd-config" ''
+        Port 8022
+        HostKey /etc/ssh/ssh_host_ed25519_key
+        PermitRootLogin yes
+        PasswordAuthentication no
+        UsePAM no
+      '';
 
       # Read the changelog before changing this value
       system.stateVersion = "24.05";
@@ -201,8 +216,7 @@
         ++ self.builderPublicKeys;
       };
 
-      # ${pkgs.nerd-fonts.iosevka-term} available at eval time via mv overlay; types.path, activated as ~/.termux/font.ttf.
-      terminal.font = lib.mkForce "${pkgs.nerd-fonts.iosevka-term}/share/fonts/truetype/NerdFonts/IosevkaTerm/IosevkaTermNerdFont-Regular.ttf";
+      terminal.font = lib.mkForce fontTtf;
       # Set your time zone
       time.timeZone = "Asia/Hong_Kong";
     };

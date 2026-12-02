@@ -165,6 +165,12 @@
         profileExtra = ''
           if [[ -e "$HOME/.nix-profile/etc/profile.d/nix-on-droid-session-init.sh" && ! -o interactive && "$(readlink /proc/$$/fd/0)" == /dev/pts/* && -z "$_NOD_REEXEC" ]]; then
             export _NOD_REEXEC=1
+            # Android has no service manager, so the first login shell starts sshd once.
+            if ! pgrep -x sshd >/dev/null 2>&1; then
+              [ -e /etc/ssh/ssh_host_ed25519_key ] || ssh-keygen -q -t ed25519 -f /etc/ssh/ssh_host_ed25519_key -N "" >/dev/null 2>&1
+              # The Termux sshd wrapper rejects a relative argv[0], so name the absolute path.
+              "$HOME/.nix-profile/bin/sshd" >/dev/null 2>&1 || true
+            fi
             exec zsh -l -i
           fi
         '';
