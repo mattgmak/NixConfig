@@ -359,6 +359,12 @@
             context_length = 131072;
             supports_vision = true;
           };
+          # `hermes tools` and the webapp Capabilities toggle both write
+          # `platform_toolsets.cli`; `tui_gateway/agent_factory.py::_load_enabled_toolsets`
+          # reads that key for every desktop and TUI session. `kanban` sits in
+          # `_DEFAULT_OFF_TOOLSETS`, so an absent `cli` row reads it off and a UI
+          # toggle lands in config.yaml, which this module rewrites on each switch.
+          platform_toolsets.cli = [ "hermes-cli" "kanban" ];
           platform_toolsets.api_server = [ "hermes-api-server" "kanban" ];
           # The Qwen3-ASR server accepts only RIFF WAV, and the `openai` provider
           # uploads the webui's webm blob untouched — its m4a recovery is rejected too.
