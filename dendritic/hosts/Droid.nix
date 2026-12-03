@@ -78,6 +78,7 @@
         mosh
         tmux
         ramsay
+        cowsay
         curlMinimal
         busybox
         dnsutils
