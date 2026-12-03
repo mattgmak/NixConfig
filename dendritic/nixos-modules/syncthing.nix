@@ -11,9 +11,15 @@
       services.syncthing = {
         enable = true;
         openDefaultPorts = true;
-        user = username;
+        # On Ramsay the module's username is root, but Hermes runs as agent and
+        # needs rw on the synced Music tree, so run syncthing as agent there.
+        user = if hostname == self.constants.ramsayName then "agent" else username;
         group = "users";
-        configDir = "/home/${username}/.config/syncthing";
+        configDir =
+          if hostname == self.constants.ramsayName then
+            "/home/agent/.config/syncthing"
+          else
+            "/home/${username}/.config/syncthing";
         overrideDevices = true;
         settings =
           let
@@ -51,23 +57,41 @@
                   addresses = [ "tcp://goofeus:22000" ];
                   autoAcceptFolders = true;
                 };
+                # Placeholder ID: generated on Ramsay's first syncthing run and
+                # corrected before the Goofeus deploy. Both hosts must carry the
+                # same ID for the shared Music folder to validate.
+                "${ramsayName}" = {
+                  id = "REPLACE-WITH-RAMSAYS-SYNCTHING-DEVICE-ID";
+                  addresses = [ "tcp://ramsay.dab-octatonic.ts.net:22000" ];
+                  autoAcceptFolders = true;
+                };
               } [ hostname ]
             );
             folders =
               let
                 basePath =
-                  if hostname != self.constants.serverName then
+                  if hostname == self.constants.ramsayName then
+                    "/home/agent"
+                  else if hostname != self.constants.serverName then
                     "/home/${username}"
                   else
                     "/mnt/2TBSeagateHDD/syncthing";
                 devices =
                   with self.constants;
+                  # Ramsay mirrors Music only; every other host shares all folders
+                  # with every peer.
+                  if hostname == ramsayName then [ serverName ] else
                   builtins.filter (d: d != hostname) [
                     phoneName
                     laptopName
                     desktopName
                     serverName
                   ];
+                # Ramsay is a peer only for Music, so it never joins the other
+                # folders' device lists.
+                musicDevices =
+                  with self.constants;
+                  if hostname == ramsayName then devices else devices ++ [ ramsayName ];
                 versioning = {
                   type = "trashcan";
                   params.cleanoutDays = "30";
@@ -76,7 +100,8 @@
               {
                 Music = {
                   path = "${basePath}/Music";
-                  inherit devices versioning;
+                  devices = musicDevices;
+                  inherit versioning;
                 };
                 Obsidian = {
                   path = "${basePath}/GoofyObsidian";
@@ -104,6 +129,9 @@
       // lib.optionalAttrs (hostname == self.constants.serverName) {
         dataDir = "/mnt/2TBSeagateHDD/syncthing/default";
         configDir = "/root/.config/syncthing";
+      }
+      // lib.optionalAttrs (hostname == self.constants.ramsayName) {
+        dataDir = "/home/agent/.local/share/syncthing";
       };
 
     };

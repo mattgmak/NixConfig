@@ -63,6 +63,7 @@ in
           cpuIdlePower
           hermes
           copyparty-client
+          syncthing
           ({
             config,
             ...
