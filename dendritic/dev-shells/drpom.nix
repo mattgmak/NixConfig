@@ -191,13 +191,10 @@
             with pkgs;
             [
               nodeBin
-              deno
               pnpmPinned
               jdk17
               kotlin
               kotlin-language-server
-              # Formerly a separate `biome-pin` input; the pin was just an older
-              # nixos-unstable, so track the flake's own nixpkgs instead.
               biome
               jq
               rclone
@@ -207,7 +204,6 @@
               droast
               yaml-language-server
               act
-              railway
             ]
             ++ (if pkgs.stdenv.hostPlatform.isDarwin then [ ] else [ ])
             ++ (
