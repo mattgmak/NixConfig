@@ -46,8 +46,7 @@ Pi itself is pinned via the `coding-agents` flake input (`flake.nix` → `github
 **Extension submodule** — vendored under `vendor/<owner>/<repo>/`, exposed via loader dir `extensions/<name>/`:
 
 ```
-vendor/fitchmultz/pi-cursor-sdk/
-extensions/pi-cursor-sdk/index.ts     → ../vendor/fitchmultz/pi-cursor-sdk/dist/index.js (built by pi-ext-deps-install)
+vendor/carderne/pi-nvim/
 extensions/pi-nvim/index.ts          → ../vendor/carderne/pi-nvim/extension.ts
 ```
 
@@ -162,7 +161,6 @@ The compile needs no network. Each staged repo that imports npm packages gets it
 |------|-----------|
 | `mattgmak/agent-sesh/extensions/pi-agent-sesh`, `nicobailon/pi-mcp-adapter`, `nicobailon/pi-web-access`, `omaclaren/pi-markdown-preview` | `npmDepRepos`: `pkgs.importNpmLock.buildNodeModules` per repo |
 | `gotgenes/pi-packages` | `fetchPnpmDeps` for the workspace, `fetcherVersion = 4`, plus `pnpmConfigHook` |
-| `fitchmultz/pi-cursor-sdk` | lockfile install, then `bun build` as one extra kit entry |
 | `fitchmultz/pi-agent-browser-native` | dev lockfile install, then `node scripts/build.mjs` |
 | `mattgmak/agent-ste` | gleam build, plus four hex tarballs in `$HOME/.cache/gleam/hex/hexpm/packages`, named by manifest checksum |
 | `Gentleman-Programming/engram` | manifest cut to `dependencies`, then `npm install --omit=dev --offline`. Bare imports reach the staged `vendor/node_modules` |
@@ -350,7 +348,6 @@ Extension submodules whose `.gitmodules` URL is **your fork** must be checked ag
 
 | Loader / vendor dir | Submodule URL (fork) | Upstream | Upstream branch |
 |---------------------|----------------------|----------|-----------------|
-| `pi-cursor-sdk` (`vendor/fitchmultz/pi-cursor-sdk`) | *(direct upstream)* | `https://github.com/fitchmultz/pi-cursor-sdk.git` | default — active loader `extensions/pi-cursor-sdk/`; provider `cursor` |
 | `pi-interactive-subagents` (`vendor/mattgmak/pi-interactive-subagents`) | `mattgmak/pi-interactive-subagents` | `https://github.com/amosblomqvist/pi-interactive-subagents.git` | `main` |
 | `pi-nvim-bridge` (`vendor/mattgmak/pi-nvim-bridge`) | `mattgmak/pi-nvim-bridge` | `https://github.com/dabstractor/pi-nvim-bridge.git` | `main` |
 | `pi-autoname` (`vendor/mattgmak/pi-autoname`) | `mattgmak/pi-autoname` | `https://github.com/ssdiwu/pi-autoname.git` | `main` |
@@ -481,7 +478,6 @@ Nothing hides by silence.
 
 ### Two pairings
 
-- Denying `read` or `bash` also denies the pi-cursor-sdk replay wrappers. They share those names.
 - agent-ste lints only `write`, `edit`, `say`, and `bash`. A write through `ctx_patch` skips the hard-fault gate.
 
 ## Shell wait guard
@@ -512,15 +508,15 @@ host. `pi-stock` reads the repo loader and takes the edit at once.
 
 ## Install extension deps (`pi-ext-deps-install`)
 
-Home Manager installs `pi-ext-deps-install`. It walks top-level `extensions/*` loaders and `vendor/<owner>/*` submodules, running `npm i --omit=dev` where `package.json` has deps (skipping themes/skills/zen/tools repos and the special-case installers for `pi-packages`, `fgladisch/pi-extensions`, `engram`, `pi-cursor-sdk`).
-
-`pi-cursor-sdk` (`vendor/fitchmultz/pi-cursor-sdk`) runs `npm ci --ignore-scripts`, then `node scripts/build.mjs`, then `npm prune --omit=dev --ignore-scripts` (skips `prepare`, which can mutate `package-lock.json`). Restores tracked submodule files after install so vendor discard stays clean. Loader needs built `dist/index.js`; `pi-ext-deps-install` fails if missing.
+Home Manager installs `pi-ext-deps-install`. It walks top-level `extensions/*` loaders and `vendor/<owner>/*` submodules, running `npm i --omit=dev` where `package.json` has deps (skipping themes/skills/zen/tools repos and the special-case installers for `pi-packages`, `fgladisch/pi-extensions`, `engram`).
 
 `pi-agent-browser-native` (`vendor/fitchmultz/pi-agent-browser-native`) uses the same build pattern. Loader needs `dist/extensions/agent-browser/index.js`.
 
 **Peer-only extension needs no install.** An extension whose runtime imports stop at `typebox`, `@earendil-works/pi-*`, and node builtins resolves those from the pi host. It needs no `npm ci` and no bundle. Add the repo path to the skip case in `pi-coding-agent.nix` before the `install_npm_deps` loop. That loop treats a `workspaces` key as a monorepo and runs `npm ci --omit=dev`. The run installs every workspace dependency for nothing.
 
-**pi-bolt (compiled bun host) can't resolve extension deps at runtime.** Its extension loader runs jiti in embedded mode (`isBunBinary` → `{ virtualModules, tryNative: false }`), which fails on bare specifiers reached *inside* a package's own dependency tree (`Cannot find package 'X'`), while plain node/bun resolve the same tree fine. Workaround pattern: `pi-ext-deps-install` bundles the extension for that host and the loader picks the bundle when `process.versions.bun` is set — see `install_pi_cursor_sdk` (`bun build … --external '@earendil-works/*' --external 'typebox*' --external '*.node'`) and `extensions/pi-cursor-sdk/index.ts`. Put generated bundles in the loader dir (**not** the submodule): `discard_vendor_changes` runs `git clean -fd` in every vendor submodule at the end of `pi-ext-deps-install`.
+**pi-bolt (compiled bun host) cannot resolve extension deps at runtime.**
+Its jiti loader in embedded mode fails on bare specifiers inside a package's dependency tree.
+Workaround: bundle the extension and make the loader pick the bundle when `process.versions.bun` is set.
 
 Run after submodule add/update when an extension has runtime deps.
 
@@ -679,7 +675,6 @@ Restricted subagents (`tools:` in agent frontmatter) launch with `--no-extension
 | Loader | Role |
 |--------|------|
 | `pi-permission-system` | permission gates on bash |
-| `pi-cursor-sdk` | cursor provider models |
 | `pi-web-access` | web_search / fetch_content |
 | `pi-powerline-footer` | footer in tmux panes |
 | `chisle` | chisle mode in subagents |
@@ -739,7 +734,6 @@ Restricted subagents (`tools:` in agent frontmatter) launch with `--no-extension
 | Bump engram binary (keep in sync with ext) | `dendritic/packages/engram.nix` (see Engram ext/bin version sync) |
 | pi package overlay | `dendritic/overlays.nix` (pi-coding-agent = pi-bolt swap, `piCompiled` on x86_64-linux and aarch64-darwin) |
 | Compiled host: extension list, deps, patches | `dendritic/packages/pi-bolt-compiled.nix` (see [Compiled host](#compiled-host-picompiled)) |
-| Extension bundle for compiled bun hosts | `pi-ext-deps-install` → `install_pi_cursor_sdk` → `extensions/pi-cursor-sdk/pi-bolt-bundle.js` + bun branch in that loader's `index.ts` |
 | Tool deny list | `dendritic/home-modules/pi-coding-agent/extensions/tool-allowlist/index.ts` |
 | Foreground shell wait guard | `dendritic/home-modules/pi-coding-agent/extensions/shell-wait-guard/index.ts` (3 s floor) |
 

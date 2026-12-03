@@ -509,38 +509,6 @@
             fi
           }
 
-          install_pi_cursor_sdk() {
-            local dir="$VENDOR_ROOT/fitchmultz/pi-cursor-sdk"
-            [ -f "$dir/package.json" ] || return 0
-            echo "pi-ext-deps-install: vendor/fitchmultz/pi-cursor-sdk (npm ci --ignore-scripts; build dist/)"
-            # prepare runs npm install --include=dev when dev deps are absent, which
-            # mutates package-lock.json; build explicitly instead (same as prepare.mjs).
-            if [ -f "$dir/package-lock.json" ]; then
-              (cd "$dir" && npm ci --ignore-scripts)
-            else
-              (cd "$dir" && npm install --omit=dev --no-package-lock --ignore-scripts)
-            fi
-            (cd "$dir" && node scripts/build.mjs)
-            (cd "$dir" && npm prune --omit=dev --ignore-scripts)
-            if [ ! -f "$dir/dist/index.js" ]; then
-              echo "pi-ext-deps-install: pi-cursor-sdk dist/index.js missing after build" >&2
-              exit 1
-            fi
-            # pi-bolt is a compiled bun binary; its extension loader resolves extension
-            # deps itself and fails on this package's bare node_modules deps
-            # (@cursor/sdk, @bufbuild/protobuf) at runtime. Inline them for that host;
-            # node hosts keep using dist/.
-            (cd "$dir" && bun build dist/index.js \
-              --target=bun --format=esm \
-              --outfile="$EXTENSIONS/pi-cursor-sdk/pi-bolt-bundle.js" \
-              --external '@earendil-works/*' \
-              --external '@mariozechner/*' \
-              --external 'typebox*' \
-              --external '@sinclair/typebox*' \
-              --external '*.node')
-            restore_vendor_tracked_changes "$dir" "pi-cursor-sdk"
-          }
-
           install_agent_ste() {
             local dir="$VENDOR_ROOT/mattgmak/agent-ste"
             [ -f "$dir/scripts/build-dist.sh" ] || return 0
@@ -613,7 +581,7 @@
           for vendor in "$VENDOR_ROOT"/*/*; do
             [ -d "$vendor" ] || continue
             case "$vendor" in
-              "$VENDOR_ROOT/gotgenes/pi-packages"|"$VENDOR_ROOT/fgladisch/pi-extensions"|"$VENDOR_ROOT/Gentleman-Programming/engram"|"$VENDOR_ROOT/fitchmultz/pi-cursor-sdk"|"$VENDOR_ROOT/mattgmak/agent-ste"|"$VENDOR_ROOT/sesori-ai/pr-monitor-plugin") continue ;;
+              "$VENDOR_ROOT/gotgenes/pi-packages"|"$VENDOR_ROOT/fgladisch/pi-extensions"|"$VENDOR_ROOT/Gentleman-Programming/engram"|"$VENDOR_ROOT/mattgmak/agent-ste"|"$VENDOR_ROOT/sesori-ai/pr-monitor-plugin") continue ;;
             esac
             case "$(basename "$vendor")" in
               pi-coding-agent|pi-ansi-themes|pi-coding-agent-catppuccin) continue ;;
@@ -624,7 +592,6 @@
 
           queue_parallel gated_install "$VENDOR_ROOT/gotgenes/pi-packages" "vendor/gotgenes/pi-packages" install_pi_packages
           queue_parallel gated_install "$VENDOR_ROOT/fgladisch/pi-extensions" "vendor/fgladisch/pi-extensions" install_fgladisch_pi
-          queue_parallel gated_install "$VENDOR_ROOT/fitchmultz/pi-cursor-sdk" "vendor/fitchmultz/pi-cursor-sdk" install_pi_cursor_sdk
           queue_parallel gated_install "$VENDOR_ROOT/Gentleman-Programming/engram" "gentle-engram" install_engram_deps
           queue_parallel gated_install "$VENDOR_ROOT/mattgmak/agent-ste" "vendor/mattgmak/agent-ste" install_agent_ste
 
@@ -988,7 +955,6 @@
         };
 
         home.sessionVariables = {
-          PI_CURSOR_ASK_QUESTION = "0";
           # ssh forwards TERM but never COLORTERM or TERM_PROGRAM, so pi's truecolor
           # hint (COLORTERM=truecolor|24bit, TERM=*-direct) and the powerline
           # extension's Nerd Font heuristic both fail and fall back remotely.

@@ -65,9 +65,6 @@
 [submodule "mattgmak/whisper-dictation"]
 	path = vendor/mattgmak/whisper-dictation
 	url = https://github.com/mattgmak/whisper-dictation.git
-[submodule "fitchmultz/pi-cursor-sdk"]
-	path = vendor/fitchmultz/pi-cursor-sdk
-	url = https://github.com/fitchmultz/pi-cursor-sdk.git
 [submodule "mattgmak/pi-interactive-subagents"]
 	path = vendor/mattgmak/pi-interactive-subagents
 	url = https://github.com/mattgmak/pi-interactive-subagents.git

@@ -65,8 +65,6 @@
             "pi-clinepass-usage"
             "pi-commandcode-provider"
             "pi-copy"
-            "pi-cursor-sdk"
-            "pi-cursor-usage"
             "pi-interactive-subagents"
             "pi-markdown-preview"
             "pi-mcp-adapter"
@@ -96,7 +94,6 @@
             "arpagon/pi-rewind"
             "carderne/pi-nvim"
             "fgladisch/pi-extensions"
-            "fitchmultz/pi-cursor-sdk"
             "gotgenes/pi-packages"
             "JayPokale/Chisle"
             "jellydn/pi-clinepass-provider"
@@ -245,77 +242,6 @@
                 npmRebuildFlags = [ "--ignore-scripts" ];
               };
             };
-
-          # pi-cursor-sdk ships TypeScript, and its loader picks the specifier at run time,
-          # so the bundler cannot follow that import. Bundle the package here and give the
-          # kit the bundle as one extra entry; the compile then embeds it at
-          # $bunfs/root/pi-bolt-bundle.js, where the loader's dynamic import lands. bun
-          # reads the TypeScript directly, so the package's tsc build is not needed.
-          cursorSdkBundle = pkgs.stdenv.mkDerivation {
-            pname = "pi-cursor-sdk-bundle";
-            version = "0";
-            src = srcOf "vendor/fitchmultz/pi-cursor-sdk";
-            nativeBuildInputs = [
-              pkgs.nodejs
-              # bunBin, not pkgs.bun: the global bun overlay used to poison every
-              # derivation that takes bun, gleam included.
-              self.packages.${system}.bunBin
-            ];
-            buildPhase = ''
-              runHook preBuild
-              cp -a ${npmNodeModules {
-                repo = "fitchmultz/pi-cursor-sdk";
-                extraFlags = [ "--legacy-peer-deps" ];
-                # Three packages are peers here, so the lock records them without a
-                # tarball and npm would look for a packument. Name the tarballs npm picks.
-                lockPatch =
-                  name: entry:
-                  let
-                    tarballs = {
-                      "node_modules/zod" = {
-                        pkg = "zod";
-                        version = "3.25.76";
-                        integrity = "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==";
-                      };
-                      "node_modules/@statsig/client-core" = {
-                        pkg = "@statsig/client-core";
-                        version = "3.31.0";
-                        integrity = "sha512-SuxQD6TmVszPG7FoMKwTk/uyBuVFk7XnxI3T/E0uyb7PL7GNjONtfsoh+NqBBVUJVse0CUeSFfgJPoZy1ZOslQ==";
-                      };
-                      "node_modules/@statsig/js-client" = {
-                        pkg = "@statsig/js-client";
-                        version = "3.31.0";
-                        integrity = "sha512-LFa5E0LjT6sTfZv3sNGoyRLSZ1078+agdgOA+Vm1ecjG+KbSOfBLTW7hMwimrJ29slRwbYDzbtKaPJo/R37N2g==";
-                      };
-                    };
-                    t = tarballs.${name} or null;
-                  in
-                  if t == null then
-                    entry
-                  else
-                    entry
-                    // {
-                      resolved =
-                        "https://registry.npmjs.org/${t.pkg}/-/"
-                        + "${builtins.baseNameOf t.pkg}-${t.version}.tgz";
-                      inherit (t) integrity;
-                    };
-              }}/node_modules node_modules
-              bun build src/index.ts \
-                --target=bun --format=esm --outfile=pi-bolt-bundle.js \
-                --external '@earendil-works/*' \
-                --external '@mariozechner/*' \
-                --external 'typebox*' \
-                --external '@sinclair/typebox*' \
-                --external '*.node'
-              runHook postBuild
-            '';
-            installPhase = ''
-              mkdir -p $out
-              cp pi-bolt-bundle.js $out/
-            '';
-          };
-
           # agent-ste compiles Gleam to JavaScript. The compiler reads its hex packages
           # from the cache, so the manifest's four tarballs are fetched here, named by
           # the manifest checksum.
@@ -558,19 +484,8 @@
               cp -a ${rpivRoot}/packages/rpiv-config ${rpivRoot}/packages/rpiv-i18n \
                 ${kitTree}/node_modules/@juicesharp/
 
-              # Git ignores the prebuilt bundle in the repo loader folder, so the flake source
-              # lacks it. Ship the compiled bundle here. Both hosts then find it beside
-              # index.ts, and the run-time fingerprint stays stable.
-              chmod u+w $stage/pi-cursor-sdk
-              cp ${cursorSdkBundle}/pi-bolt-bundle.js \
-                $stage/pi-cursor-sdk/pi-bolt-bundle.js
-
-              # The bundle entry needs a writable kit, so this copy is the one patched.
               cp -a unpack/kit kit
               chmod -R u+w kit
-              cp ${cursorSdkBundle}/pi-bolt-bundle.js kit/tree/packages/coding-agent/pi-bolt-bundle.js
-              jq '.entries += ["./pi-bolt-bundle.js"]' kit/kit.json > kit.json.new
-              mv kit.json.new kit/kit.json
 
               runHook postBuild
             '';

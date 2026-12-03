@@ -169,7 +169,7 @@ Upgrade pi or vendored extension submodules.
 | `<extension-name>` | that extension's vendor submodule (match loader dir name or `.gitmodules` path) |
 | `all` or nothing specified | **pi + every extension** under `vendor/` |
 
-Also accept comma-separated lists (e.g. `pi, cursor-provider`).
+Also accept comma-separated lists (e.g. `pi, pi-web-access`).
 
 **Fork upstream sync (default, every fork in scope)**: merge upstream → push fork → bump submodule. Applies even when user names targets explicitly. Opt out only when user explicitly says skip fork sync. Registry + commands: [REFERENCE.md — Fork vendored extensions](REFERENCE.md#fork-vendored-extensions).
 

@@ -57,8 +57,6 @@
     "balance/deepseek-v4.1-flash",
     "ramsay/halogen-flash-next-signal-abliterated",
     "ramsay/halogen-flash-next-thinkingcap-abliterated",
-    "cursor/composer-2.5:fast",
-    "cursor/composer-2.5:slow",
     "opencode-go/glm-5.3-flash",
     "openrouter/z-ai/glm-5.3-flash",
     "opencode-go/deepseek-v4.1-flash",
@@ -69,8 +67,6 @@
     "commandcode/xiaomi/mimo-v2.6-flash",
     "commandcode/stealth/glyph-cluster:free",
     "commandcode/inclusionai/ling-3.1-flash",
-    "cursor/grok-4.7@256k:slow",
-    "cursor/grok-4.7@256k:fast",
     "openrouter/deepseek/deepseek-v4.1-flash-1017"
   ],
   "showHardwareCursor": false,
