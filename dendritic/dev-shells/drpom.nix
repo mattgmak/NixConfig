@@ -37,9 +37,11 @@
         node22Bin = pkgs.nodejs_22;
 
         androidComp = pkgs.androidenv.composeAndroidPackages {
+          # Pin the patch: "latest" moved 37.0 -> 37.1, and AGP resolves compileSdk 37
+          # to platforms/android-37.0, so a floating pin breaks local gradle builds.
           platformVersions = [
             "36"
-            "latest"
+            "37.0"
           ];
           systemImageTypes = [ "google_apis_playstore" ];
           abiVersions = [
