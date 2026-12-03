@@ -57,11 +57,8 @@
                   addresses = [ "tcp://goofeus:22000" ];
                   autoAcceptFolders = true;
                 };
-                # Placeholder ID: generated on Ramsay's first syncthing run and
-                # corrected before the Goofeus deploy. Both hosts must carry the
-                # same ID for the shared Music folder to validate.
                 "${ramsayName}" = {
-                  id = "REPLACE-WITH-RAMSAYS-SYNCTHING-DEVICE-ID";
+                  id = "VABUHY5-J7HQDPI-HRXWSFA-PSR33FM-UQLYGFU-27HPWKD-PRITW7B-7KHMBQU";
                   addresses = [ "tcp://ramsay.dab-octatonic.ts.net:22000" ];
                   autoAcceptFolders = true;
                 };
