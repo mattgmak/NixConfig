@@ -29,9 +29,37 @@
       # The flake input pins the release tag. Pass the tag into the install stamp,
       # which the CLI and Electron read, via the parameter override, not overrideAttrs.
       hermesVersion = "0.23.1";
+      # The plugin imports hindsight_client and hindsight_embed at provider
+      # init. Neither ships in the sealed Hermes venv, so both join
+      # extraPythonPackages. Declared deps stay unlisted: each one already
+      # lives in that venv, and the module collision check rejects a duplicate.
+      # dontCheckRuntimeDeps suppresses the nixpkgs check that demands them.
+      hindsightClientPy = pkgs.python3.pkgs.buildPythonPackage {
+        pname = "hindsight-client";
+        version = "0.10.3";
+        format = "wheel";
+        src = pkgs.fetchurl {
+          url = "https://files.pythonhosted.org/packages/54/31/5157bd9f73dca7ef2516470ff85818e03d6167f031cfcc96ff1c263ebc12/hindsight_client-0.10.3-py3-none-any.whl";
+          hash = "sha256-tNDRu8KdzU7yWkojoIpIBG1TN7cEva+rsC0AENKZoGg=";
+        };
+        doCheck = false;
+        dontCheckRuntimeDeps = true;
+      };
+      hindsightEmbedPy = pkgs.python3.pkgs.buildPythonPackage {
+        pname = "hindsight-embed";
+        version = "0.10.3";
+        format = "wheel";
+        src = pkgs.fetchurl {
+          url = "https://files.pythonhosted.org/packages/f3/c4/4854a2e245937026dcdf3291506dc51b16dc9dcb9e673c8f6c4668d76632/hindsight_embed-0.10.3-py3-none-any.whl";
+          hash = "sha256-KQuB2DY+mW8Wb1M9MsYec0r10QRpWiUrDg9ynPNuzPE=";
+        };
+        doCheck = false;
+        dontCheckRuntimeDeps = true;
+      };
       agentPackage = inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.default.override
         {
           version = hermesVersion;
+          extraPythonPackages = [ hindsightClientPy hindsightEmbedPy ];
         };
       kanbanEmpoweredPlugin = pkgs.stdenv.mkDerivation {
         pname = "kanban-empowered";
@@ -47,6 +75,30 @@
           runHook preInstall
           mkdir -p $out
           cp -r --no-preserve=mode __init__.py plugin.yaml ke dashboard desktop locales patches $out/
+          runHook postInstall
+        '';
+      };
+
+      # hindsightPlugin ships the Hermes memory provider from vectorize-io.
+      # config_schema.py goes along: the generic desktop panel imports it to
+      # render the settings form.
+      hindsightPlugin = pkgs.stdenv.mkDerivation {
+        pname = "hindsight";
+        version = "1.2.3";
+        src = pkgs.fetchFromGitHub {
+          owner = "vectorize-io";
+          repo = "hindsight";
+          rev = "d952b6e655fccab4581ee0722b51c5f103873d12";
+          hash = "sha256-qEjN1JRGLH7iGDkCEEeIG5ciFRpggvMbjjmrQP+ThCo=";
+        };
+        dontUnpack = true;
+        dontConfigure = true;
+        dontBuild = true;
+        installPhase = ''
+          runHook preInstall
+          mkdir -p $out
+          cp -r --no-preserve=mode $src/hindsight-integrations/hermes/{__init__.py,plugin.yaml,config_schema.py,embedded.py,settings.py,templates.py,setup.py} $out/
+          sed -i '/requires_hermes/d' $out/plugin.yaml
           runHook postInstall
         '';
       };
@@ -304,6 +356,10 @@
           # kanban fleet. Telegram is not configured, so its reminder sends stay dormant.
           # Runtime files only; docs/ and tests/ stay out of the store path.
           kanbanEmpoweredPlugin
+          # hindsight: long-term memory provider (knowledge graph, entity
+          # resolution). Only the Hermes integration files ship. The repo server,
+          # docs and tests stay out of the store path.
+          hindsightPlugin
         ];
         # pi, deploy and nixconfig-worktree are runtime artifacts owned by the
         # curator; the repo no longer ships them. Only the HUI+ skill is seeded.
@@ -386,7 +442,7 @@
           # extraPlugins installs the plugin dir, and the webui shows it Disabled
           # until its name joins this list. `hermes plugins enable` writes the same
           # key into config.yaml.
-          plugins.enabled = [ "hermes-vcc-engine" "hermes-ui-plus" "hermes-genui" "kanban-empowered" ];
+          plugins.enabled = [ "hermes-vcc-engine" "hermes-ui-plus" "hermes-genui" "kanban-empowered" "hindsight" ];
           # HUI+ settings. The main gateway keeps port 8646, and the bridge points
           # at the same agenix secret. expose_memory lets paired devices read
           # MEMORY.md and USER.md.
@@ -394,6 +450,14 @@
             server.port = 8646;
             server.secret_file = config.age.secrets."hui-plugin-secret".path;
             library.expose_memory = true;
+          };
+          # Hindsight pilot. mode local_external points at the loopback
+          # container, and bank hermes-main holds this tenant's memories.
+          memory.provider = "hindsight";
+          plugins.entries.hindsight.settings = {
+            mode = "local_external";
+            api_url = "http://127.0.0.1:18888";
+            bank_id = "hermes-main";
           };
           # Built-in compressor tuning. A sub-512K window floors threshold at
           # 0.75, so compaction fires at 98304 tokens here. protect_first_n = 0
@@ -466,6 +530,22 @@
           host = "0.0.0.0";
           port = 9119;
         };
+      };
+
+      # Hindsight pilot engine. The plugin talks to 127.0.0.1:18888, and a named
+      # volume holds the embedded Postgres cluster. A host bind mount fails the
+      # image rootless UID check, so the volume stays named.
+      virtualisation.oci-containers.containers.hindsight-pilot = {
+        image = "images.hindsight.ai/hindsight:latest";
+        autoStart = true;
+        ports = [ "127.0.0.1:18888:8888" "127.0.0.1:19999:9999" ];
+        environment = {
+          HINDSIGHT_API_LLM_PROVIDER = "openai";
+          HINDSIGHT_API_LLM_API_KEY = "not-needed";
+          HINDSIGHT_API_LLM_MODEL = "halogen-thinkingcap/halogen-flash-next-thinkingcap-abliterated";
+          HINDSIGHT_API_LLM_BASE_URL = "https://inference.dab-octatonic.ts.net/v1";
+        };
+        volumes = [ "hindsight-pilot-data:/home/hindsight/.pg0" ];
       };
 
       # The gateway reads config.yaml once at start. The module writes that file
