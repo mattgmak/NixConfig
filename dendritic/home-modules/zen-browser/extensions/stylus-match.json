@@ -4,8 +4,12 @@
   "urls": [],
   "regexps": [],
   "exclusions": [
+    "https://developer.android.com/*",
+    "https://drive.google.com/*",
+    "https://fonts.google.com/*",
     "https://liquipedia.net/*",
     "https://www.hltv.org/*",
+    "https://www.nerdfonts.com/*",
     "https://www.printables.com/*",
     "https://xdaforums.com/*"
   ],
