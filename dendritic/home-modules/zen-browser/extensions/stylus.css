@@ -1,41 +1,82 @@
 /* Global web font override: Iosevka Charon for proportional text, IosevkaTerm Nerd Font for monospace.
-   The universal rule beats every site rule, so a site with glyph icons needs an exclusion in
-   stylus-match.json. Run scripts/sync-stylus.sh to refresh that list from a Stylus export. */
-* {
+   Both rules skip icon-font classes, so each icon keeps the family its site declares. A family
+   written here replaces that name, so a glyph renders as its own name. Run scripts/sync-stylus.sh
+   to refresh stylus-match.json from a Stylus export. */
+
+/* Icon-font matchers. CSS holds no selector variable, so both rules repeat this list. */
+*:not(
+  .MaterialIcons,
+  .material-icons,
+  .material-icons-outlined,
+  .material-icons-round,
+  .material-icons-sharp,
+  .material-symbols-outlined,
+  .material-symbols-rounded,
+  .material-symbols-sharp,
+  .codicon,
+  .fa,
+  .fab,
+  .far,
+  .fas,
+  .fal,
+  .fad,
+  [class*="fa-" i],
+  [class*="emoji" i]
+) {
   font-family: "Iosevka Charon", sans-serif !important;
 }
 
-code,
-pre,
-kbd,
-samp,
-tt,
-var,
-output,
-a[href*="/commit/"],
-a[href*="/blob/"],
-code *,
-pre *,
-kbd *,
-samp *,
-var *,
-output *,
 /* GitHub names layout wrappers after these words (.branch-action, commitHeaderRow__), so
    each matcher stays on anchors. */
-[class*="code" i],
-[class*="diff" i],
-[class*="mono" i],
-a[class*="branch" i],
-a[class*="commit" i],
-.commit-hash,
-.sha,
-.hash,
-.commit-ref,
-[class*="code" i] *,
-[class*="diff" i] *,
-[class*="mono" i] *,
-a[class*="branch" i] *,
-a[class*="commit" i] * {
+:is(
+  code,
+  pre,
+  kbd,
+  samp,
+  tt,
+  var,
+  output,
+  a[href*="/commit/"],
+  a[href*="/blob/"],
+  code *,
+  pre *,
+  kbd *,
+  samp *,
+  var *,
+  output *,
+  [class*="code" i],
+  [class*="diff" i],
+  [class*="mono" i],
+  a[class*="branch" i],
+  a[class*="commit" i],
+  .commit-hash,
+  .sha,
+  .hash,
+  .commit-ref,
+  [class*="code" i] *,
+  [class*="diff" i] *,
+  [class*="mono" i] *,
+  a[class*="branch" i] *,
+  a[class*="commit" i] *
+):not(
+  .MaterialIcons,
+  .material-icons,
+  .material-icons-outlined,
+  .material-icons-round,
+  .material-icons-sharp,
+  .material-symbols-outlined,
+  .material-symbols-rounded,
+  .material-symbols-sharp,
+  .codicon,
+  .fa,
+  .fab,
+  .far,
+  .fas,
+  .fal,
+  .fad,
+  [class*="fa-" i],
+  [class*="emoji" i]
+) {
   font-family: "IosevkaTerm Nerd Font", monospace !important;
 }
 
@@ -43,28 +84,4 @@ a[class*="commit" i] * {
 .aui-md :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, strong, em):not(code, code *),
 .preview-markdown :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, strong, em):not(code, code *) {
   font-family: "Iosevka Charon", sans-serif !important;
-}
-
-/* Icon fonts keep their own family, otherwise glyphs render as boxes. */
-.MaterialIcons,
-.material-icons,
-.material-icons-outlined,
-.material-symbols-outlined {
-  font-family: "Material Symbols Outlined", "Material Icons" !important;
-}
-
-.codicon {
-  font-family: codicon !important;
-}
-
-.fa,
-.fas,
-.far,
-.fab,
-[class*="fa-" i]::before {
-  font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands" !important;
-}
-
-[class*="emoji" i] {
-  font-family: "Noto Color Emoji" !important;
 }
