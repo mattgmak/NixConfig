@@ -111,6 +111,12 @@
         croc = self.legacyPackages.${system}.mv.croc.croc;
       };
 
+      # bun 1.4.4 from the mv.bun pin: 1.4.2 embeds the revoked emSign ECC Root
+      # CA - G3. TODO: drop once the nixpkgs pin ships bun 1.4.4.
+      bunOverlay = _final: _prev: {
+        bun = self.legacyPackages.${system}.mv.bun.bun;
+      };
+
       # TODO: drop once multiverse indexes podman 6.2.1. podman 5.8.9 fails with
       # EOVERFLOW when it writes /etc/mtab into images whose paths carry gid 65534,
       # so the searxng and halogen units never start.
@@ -164,6 +170,7 @@
         iosevkaCharonOverlay
         vesktopOverlay
         crocOverlay
+        bunOverlay
         podmanOverlay
         self.tmuxMasterOverlay
         (_final: super: {
