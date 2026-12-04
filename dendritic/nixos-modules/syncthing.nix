@@ -25,18 +25,19 @@
           let
             phoneName = "phone";
             newPhoneName = "nothing";
+            autoAccept = hostname != self.constants.ramsayName;
           in
           {
             devices = {
               "${phoneName}" = {
                 id = "LRGIDSH-W6NIW7U-SV62HMC-EMHYALK-RSK7Y5K-OOZK7WI-IEQR6ZU-CGWRWQT";
                 addresses = [ "tcp://goofypixiepro:22000" ];
-                autoAcceptFolders = true;
+                autoAcceptFolders = autoAccept;
               };
               "${newPhoneName}" = {
                 id = "M2AD4LO-2NGIORW-VNCEI7E-JL422PI-3UUQIIG-YQBKEV7-LF7SWBQ-ELMI6Q7";
                 addresses = [ "tcp://nothingoofy:22000" ];
-                autoAcceptFolders = true;
+                autoAcceptFolders = autoAccept;
               };
             }
             // (
@@ -45,22 +46,22 @@
                 "${laptopName}" = {
                   id = "DD7OGGM-7JBLUOS-IKEJPZC-FU53EP7-SYGKUOC-5MFNMTI-MESKECM-N4HSVQB";
                   addresses = [ "tcp://goofyenvy:22000" ];
-                  autoAcceptFolders = true;
+                  autoAcceptFolders = autoAccept;
                 };
                 "${desktopName}" = {
                   id = "WV4SN2U-47SFFUI-SCDA7UK-MKYM6LO-63S5Y6B-SSXQNXB-PCM427Z-ICFFHAH";
                   addresses = [ "tcp://goofydesky:22000" ];
-                  autoAcceptFolders = true;
+                  autoAcceptFolders = autoAccept;
                 };
                 "${serverName}" = {
                   id = "KRZBZS4-FQ3LM4O-JCVDEE7-E7S2QM2-3HWIQYM-NXEH2FK-V5YGJ3H-FOSHOQV";
                   addresses = [ "tcp://goofeus:22000" ];
-                  autoAcceptFolders = true;
+                  autoAcceptFolders = autoAccept;
                 };
                 "${ramsayName}" = {
                   id = "VABUHY5-J7HQDPI-HRXWSFA-PSR33FM-UQLYGFU-27HPWKD-PRITW7B-7KHMBQU";
                   addresses = [ "tcp://ramsay.dab-octatonic.ts.net:22000" ];
-                  autoAcceptFolders = true;
+                  autoAcceptFolders = autoAccept;
                 };
               } [ hostname ]
             );
