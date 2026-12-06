@@ -147,7 +147,7 @@ Never add a second window, and never kill the pi pane. `spawn-approval-session` 
 ### Change workflow
 
 No PRs. `wt merge` squashes the branch and fast-forwards `main`, so `main` moves
-only in step 9. The script passes `--no-remove`, so the worktree survives and the
+only in step 10. The script passes `--no-remove`, so the worktree survives and the
 caller session keeps a live cwd.
 
 | Step | Owner | Command |
@@ -155,17 +155,18 @@ caller session keeps a live cwd.
 | 1. Create worktree | agent | `wt switch --create <branch>` |
 | 2. Edit the config | agent | — |
 | 3. Track new files | agent | `git add -N <file>` |
-| 4. Commit | agent | `git commit -m "<subject>"` |
-| 5. Verify | agent | `bash scripts/host-sandbox.sh <host> --tier build` |
-| 6. Fix and repeat | agent | commit each fix, then rerun until exit 0 |
-| 7. Open the approval panes | agent | split the pi pane per [Pane layout](#pane-layout), then `send-keys` the command with no Enter |
-| 8. Approve | user | press Enter in the pane |
-| 9. Merge and push | script | `wt -C <worktree> merge main --no-remove`, then `git push origin main` |
-| 10. Deploy | script | the `deploy_action()` table in `scripts/approve-and-deploy.sh`: Ramsay runs the sudo gate, Goofeus deploys over ssh, GoofyDesky and GoofyEnvy run `nh` through their own NOPASSWD rule, MacMini prints its switch command |
-| 11. Verify, then clean up | agent | pi gets the prompt the script sends into its pane. On a good deploy, run `wt remove -f -D <branch>` last: it deletes the worktree dir and the branch ref. On a bad one, rebase the worktree onto main, fix, and repeat from step 5 |
-| 12. Close | script | `tmux kill-pane` on its own pane |
+| 4. Lint | agent | `nix run nixpkgs#nixfmt -- --check <file>`, `nix run nixpkgs#deadnix -- <file>`, `nix run nixpkgs#statix -- check <file>` on every changed `.nix` file; fix findings before commit |
+| 5. Commit | agent | `git commit -m "<subject>"` |
+| 6. Verify | agent | `bash scripts/host-sandbox.sh <host> --tier build` |
+| 7. Fix and repeat | agent | commit each fix, then rerun until exit 0 |
+| 8. Open the approval panes | agent | split the pi pane per [Pane layout](#pane-layout), then `send-keys` the command with no Enter |
+| 9. Approve | user | press Enter in the pane |
+| 10. Merge and push | script | `wt -C <worktree> merge main --no-remove`, then `git push origin main` |
+| 11. Deploy | script | the `deploy_action()` table in `scripts/approve-and-deploy.sh`: Ramsay runs the sudo gate, Goofeus deploys over ssh, GoofyDesky and GoofyEnvy run `nh` through their own NOPASSWD rule, MacMini prints its switch command |
+| 12. Verify, then clean up | agent | pi gets the prompt the script sends into its pane. On a good deploy, run `wt remove -f -D <branch>` last: it deletes the worktree dir and the branch ref. On a bad one, rebase the worktree onto main, fix, and repeat from step 6 |
+| 13. Close | script | `tmux kill-pane` on its own pane |
 
-`scripts/approve-and-deploy.sh <branch> --caller <pane-id>` runs steps 9-12. The host defaults to `hostname -s`, so each host runs its own deploy action and `--hosts` names another. A failed step stops the run and keeps the pane open. The handoff text carries the cleanup and the rebase instruction, so the caller never needs to change its own cwd. Test it with `--dry-run`.
+`scripts/approve-and-deploy.sh <branch> --caller <pane-id>` runs steps 10-13. The host defaults to `hostname -s`, so each host runs its own deploy action, `--hosts` names another, and `--no-deploy` picks 0 (merge and push only). A failed step stops the run and keeps the pane open. The handoff text carries the cleanup and the rebase instruction, so the caller never needs to change its own cwd. Test it with `--dry-run`.
 
 ## Direct workflow
 
