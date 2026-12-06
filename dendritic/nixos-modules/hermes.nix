@@ -362,8 +362,12 @@
           hindsightPlugin
         ];
         # pi, deploy and nixconfig-worktree are runtime artifacts owned by the
-        # curator; the repo no longer ships them. Only the HUI+ skill is seeded.
-        hermesHomeFiles = hermesUiSkillFiles;
+        # curator; the repo no longer ships them. The HUI+ skill and the
+        # writing-for-agents skill are seeded.
+        hermesHomeFiles = hermesUiSkillFiles // {
+          "skills/writing-for-agents/SKILL.md" = ./hermes-skills/writing-for-agents/SKILL.md;
+          "skills/writing-for-agents/SKILL-MECHANICS.md" = ./hermes-skills/writing-for-agents/SKILL-MECHANICS.md;
+        };
         # bladebro MCP browser driver; merged into config.yaml's mcp_servers.
         # See dendritic/packages/bladebro.nix.
         mcpServers.bladebro = {
@@ -554,25 +558,6 @@
       systemd.services.hermes-agent.restartTriggers = [
         (builtins.hashString "sha256" (builtins.toJSON config.services.hermes-agent.settings))
       ];
-
-      # Link the vendored writing-for-agents skill into the main profile's
-      # skill store. Its description triggers on skill creation/editing, so
-      # the self-improvement review loads it whenever it writes a skill; the
-      # vendored copy stays the single source of truth across deploys.
-      systemd.services.hermes-main-skills = {
-        description = "Link vendored skills into the main Hermes profile";
-        wantedBy = [ "multi-user.target" ];
-        before = [ "hermes-agent.service" ];
-        path = [ pkgs.coreutils ];
-        serviceConfig = {
-          Type = "oneshot";
-          RemainAfterExit = true;
-        };
-        script = ''
-          mkdir -p /home/agent/hermes/.hermes/skills
-          ln -sfn ${../skills/writing-for-agents} /home/agent/hermes/.hermes/skills/writing-for-agents
-        '';
-      };
 
       # The webapp's desktop-half reconcile (hermes_cli/desktop_plugin_halves.py)
       # cannot publish a nix-store desktop half: shutil.copytree preserves the
