@@ -38,7 +38,7 @@ Orchestrator mode. Pure orchestrator session. Delegate mechanical work to subage
    - "read spec-context.md, return the decision set"
    Read the diff hunks yourself. Never delegate the judgement.
 4. Apply the documented standards first. Then apply the smell baseline.
-5. Write `code-review.md` in the worktree root.
+5. Write the report to `$TMPDIR/agent-tmp/<project>/code-review/<branch>.md`. Resolve `<project>` from the repo directory name, and `<branch>` from `git rev-parse --abbrev-ref HEAD` with `/` replaced by `-`. Create the directory with `mkdir -p`. Never write the report into the worktree, so no untracked file sits in the tree the reviewer reads.
 
 ## Report format
 Put `## Standards` first, with findings per hunk. Then put `## Spec` with missing or
@@ -64,4 +64,4 @@ A documented repo standard overrides the baseline. Each smell is a judgement cal
 - **Middle Man**: a type mostly delegates. Cut it.
 - **Refused Bequest**: a subtype ignores most inherited members. Use composition.
 
-Final message = 5-line digest: worst finding per axis, plus the `code-review.md` path.
+Final message = 5-line digest: worst finding per axis, plus the report path.
