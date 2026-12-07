@@ -259,7 +259,7 @@ in
             stack,
           }:
           {
-            image = "ghcr.io/peonist-ai/halogen-flash-server:0.20.7";
+            image = "ghcr.io/peonist-ai/halogen-flash-server:0.22.2";
             # Host networking shares the host stack, so the API answers the
             # tailnet. The engine keeps its loopback bind, because the engine
             # protocol has no authentication.
@@ -960,6 +960,9 @@ SEED
         # resident model and widens the host buffer to 16.9 GiB.
         boot.kernelParams = [
           "ttm.pages_limit=28311552"
+          # Without this, a lost page mapping faults instead of retrying. The
+          # fault shows up as the silent engine wedge in halogen #85.
+          "amdgpu.noretry=0"
           # Passthrough domain keeps device translation for the NPU driver
           # while dropping the per-map IOMMU work on the GPU path.
           "iommu=pt"
