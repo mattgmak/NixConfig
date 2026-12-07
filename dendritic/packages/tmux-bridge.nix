@@ -4,15 +4,15 @@
 # A headless host has no opener and no live clipboard provider, so `open` and
 # `copy` have to run on the ssh client instead. Every client ssh host block
 # publishes its name with SetEnv LC_PI_CLIP, and the zsh login hook links
-# ~/.pi-clip/by-tty/<tty>.sock to that client's socket. The link names the
-# machine for any shell, including tmux panes that never see SSH_TTY.
+# ~/.pi-clip/by-tty/<tty>.sock to that client's socket.
 #
 #   tmux-bridge open <target>   open a file or URL
 #   tmux-bridge copy            read a selection from stdin
 #   tmux-bridge client          print the resolved client, for debugging
 #
-# Precedence: PI_OPEN / PI_COPY / PI_CLIENT override, then the by-tty link,
-# then this host's own open, xdg-open, pbcopy, wl-copy, xsel or xclip.
+# Precedence: PI_OPEN / PI_COPY / PI_CLIENT override, then the live tmux
+# client, then SSH_TTY, then this host's own open, xdg-open, pbcopy, wl-copy,
+# xsel or xclip.
 #
 # A plain ssh login shell on a Linux client carries no display, so its entries
 # name the Wayland socket of the running compositor. Without it, the
@@ -32,18 +32,19 @@
       # under the current directory and no call ever reused a connection.
       sshOpts = "-o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new -o ControlMaster=auto -o \"ControlPath=$HOME/.ssh/cm-%r@%h:%p\" -o ControlPersist=yes";
 
-      # The Wayland socket of a Linux client as one `env` argument. The quotes
-      # and the backslashes keep the substitution away from the local shell, so
-      # only the client shell runs it.
-      waylandEnv = "\"WAYLAND_DISPLAY=\\$(cd /run/user/\\$UID 2>/dev/null && ls -1t | grep -m1 ^wayland-)\"";
+      # The Wayland socket of a Linux client as one `env` argument. The client
+      # shell runs the substitution; the arm quotes the entry so the local shell
+      # never sees it. A backslash before `$` would reach the client shell too and
+      # leave the variable set to the literal text.
+      waylandEnv = "\"WAYLAND_DISPLAY=$(cd /run/user/$UID 2>/dev/null && ls -1t | grep -m1 ^wayland-)\"";
 
       # name -> the ssh target plus the opener and the copier on that machine.
-      # Entries are complete argument lists, so a value with spaces needs its own
-      # quotes. macmini is verified live; desky and envy take their user from
-      # dendritic/constants.nix. The wl-copy entries quote their redirect so it
-      # survives the join into one remote command line: wl-copy forks a child that
-      # holds the ssh channel open, so ssh waits forever unless the remote output
-      # is not a pipe.
+      # The arm wraps each value in single quotes, so bash keeps the spaces, the
+      # `$(...)` and the redirect away from the local shell and passes them to the
+      # client shell. macmini is verified live; desky and envy take their user
+      # from dendritic/constants.nix. The wl-copy entries redirect on the client:
+      # wl-copy forks a child that holds the ssh channel open while its stdout
+      # stays a pipe, so ssh waits forever without the redirect.
       clients = {
         macmini = {
           target = "mattgmak@macmini.dab-octatonic.ts.net";
@@ -53,12 +54,12 @@
         desky = {
           target = "goofy@goofydesky.dab-octatonic.ts.net";
           open = "env ${waylandEnv} xdg-open";
-          copy = "env ${waylandEnv} wl-copy '>' '/dev/null' '2>&1'";
+          copy = "env ${waylandEnv} wl-copy > /dev/null 2>&1";
         };
         envy = {
           target = "goofy@goofyenvy.dab-octatonic.ts.net";
           open = "env ${waylandEnv} xdg-open";
-          copy = "env ${waylandEnv} wl-copy '>' '/dev/null' '2>&1'";
+          copy = "env ${waylandEnv} wl-copy > /dev/null 2>&1";
         };
       };
 
@@ -67,7 +68,7 @@
       # from an expansion, where they would turn into literal characters.
       arm =
         verb: name: client:
-        "    ${verb}:${name}) CMD=(ssh ${sshOpts} ${client.target} ${client.${verb}}) ;;";
+        "    ${verb}:${name}) CMD=(ssh ${sshOpts} '${client.target}' '${client.${verb}}') ;;";
 
       arms = concatStringsSep "\n" (
         mapAttrsToList (
@@ -85,6 +86,8 @@
           # An unknown name leaves CMD empty.
           set_client() {
             CMD=()
+            # shellcheck disable=SC2016  # The arm quotes hold the client-side
+            # substitution and redirect away from this shell on purpose.
             case "$1:$2" in
           ${arms}
             esac
@@ -117,10 +120,13 @@
               printf '%s\n' "$PI_CLIENT"
               return 0
             fi
-            tty="''${SSH_TTY:-}"
-            if [ -z "$tty" ] && [ -n "''${TMUX:-}" ]; then
+            # A pane inherits SSH_TTY from the login shell that started the tmux
+            # server, so the value names a dead connection. Ask tmux for the live
+            # client first and keep SSH_TTY for plain ssh shells.
+            if [ -n "''${TMUX:-}" ]; then
               tty="$(tmux display-message -p '#{client_tty}' 2>/dev/null || true)"
             fi
+            [ -n "$tty" ] || tty="''${SSH_TTY:-}"
             [ -n "$tty" ] || return 0
             link="''${HOME}/.pi-clip/by-tty/''${tty##*/}.sock"
             [ -e "$link" ] || return 0
