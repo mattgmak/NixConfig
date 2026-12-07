@@ -1,6 +1,6 @@
 # Pull request base rule
 
-Every pull request in this repo targets `mattmak/staging`. Never `staging`, never `main`.
+Every pull request in this repo targets `mattmak/staging`. Never plain `staging`, never `main`.
 
 The base is a user ruling. It holds even when a PR was opened against another branch earlier.
 A wrong base hides work in the diff and changes the merge order, so fix the base at open time.
