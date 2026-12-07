@@ -122,7 +122,7 @@
               set -eu
               port="$1"
               case "$port" in
-                ''''|*[!0-9]*|0) echo "set-transmission-port: refusing invalid peer port: $port" >&2; exit 1 ;;
+                ""|*[!0-9]*|0) echo "set-transmission-port: refusing invalid peer port: $port" >&2; exit 1 ;;
               esac
               rpc="http://127.0.0.1:${toString cfg.rpcPort}/transmission/rpc"
               for attempt in $(seq 1 40); do
