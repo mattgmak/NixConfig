@@ -24,6 +24,7 @@ A report covers a new head, a failed check, a conflict, a review, a comment, the
 ### Rules
 
 - One monitor per pull request. Never two for one.
+- The master starts the monitor in the same turn the lane starts work, so a long wait wakes the master.
 - The master starts every monitor. A lane starts none, because the wake steers
   the session that owns the monitor.
 - A monitor lives in memory. A `/reload`, a session new, resume, or fork clears

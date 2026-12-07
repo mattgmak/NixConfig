@@ -205,7 +205,7 @@ Every brief carries these fields:
 | Rulings | decisions the user already made |
 | Gates | the commands to run, in order |
 | Evidence | the artifacts a UI or logic change needs, with the screen name |
-| Report | head sha, changed files, exit code per gate, evidence artifact |
+| Report | head sha, changed files, exit code per gate, evidence artifacts, blockers, next step |
 
 Say the gate list once. A steer that resumes a lane names only the step that changed, and no lane re-reads a list it already holds.
 
@@ -225,8 +225,9 @@ Rules to state in every brief:
 - A lane drives the iOS simulator itself through the manzanas MCP tools. It asks nothing. Read `reference/evidence.md`.
 - A lane asks the user before an emulator fallback, because that device differs from the shipped platform.
 - A diff with no screen and no visible value carries no simulator evidence. Say so in the report.
-- Report the head sha, the changed files, one exit code per gate, and the evidence artifact.
-- Run a long command in the foreground: `bash` with `timeout` 900 or more. Never end a turn to wait for anything.
+- Report in the shape of the Report row.
+- Run a long command in the foreground with a bound: `bash` with `perl -e "alarm 900; exec @ARGV" <command>`. The host policy denies `timeout`. Never end a turn to wait for anything.
+- A lane that waits names the blocked step, the elapsed time and the next wake.
 - Several long commands at once need one `worker` subagent per command, each with a foreground call. The lane waits for them. `bg_bash` is the master's tool, never a lane tool.
 - A lane starts no `pr_monitor`. The master owns the watch. A lane that wants a faster signal asks the master in its report.
 - A dev service runs in a tmux window, never in `bg_bash`. That covers Metro, `pnpm dev:mock`, the sandbox supervisor, a Convex backend, and the Android emulator. The lane kills the window before it reports. Read `## Dev services in a lane`.
@@ -237,7 +238,7 @@ Rules to state in every brief:
 - Run the warm-cache gate from the profile before the push. A mono lane reads `TURBO_TOKEN` from the environment. It never writes a secret value to a log.
 - Reply once per phase in three lines, and put the six report fields in the file from `scripts/lane-report.sh`. A command result inside a phase earns no reply.
 
-Completion criterion: the lane reports a head sha, a changed file list, one exit code per gate, and each evidence artifact the change needs.
+Completion criterion: the lane fills all six Report fields.
 
 ## 5. Check the lane
 
@@ -475,7 +476,7 @@ A Convex backend names its store under `/tmp`, so read its parent path instead. 
 
 `bg_bash` is the master's tool only. The master runs it, ends the turn, and messages the lane the result. A lane that runs `bg_bash` ends its turn, the pane closes, and the job dies.
 
-A lane runs a long gate in the foreground: `bash` with `timeout` 900 or more. Read `reference/agent-loop.md`.
+A lane runs a long gate in the foreground, under the bound in section 4. Read `reference/agent-loop.md`.
 
 Never poll. Never sleep. Write one line of status per phase change.
 

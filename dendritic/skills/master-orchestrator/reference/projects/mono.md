@@ -12,7 +12,7 @@ This profile wins over any value in `SKILL.md` or a shared reference.
 | `<package>` | `drpom-mobile-app`, `@repo/backend`, `dashboard` |
 | App folder | `apps/mobile-app` |
 | Bundle id | `net.drpom.smartcare` |
-| iOS scheme | `drpom-mobile-app` |
+| iOS scheme | `app` (workspace `ios/app.xcworkspace`) |
 | Device profile | `fleet-lease` |
 | Tracker owner | `automation` |
 | Mac build tree | `/Volumes/Kingston480GB/mono-build/` |

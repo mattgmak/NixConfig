@@ -9,8 +9,8 @@ The iOS app builds on the remote Mac mini. This Linux host holds no Xcode. Both
 |---|---|---|
 | Build tree | `/Volumes/Kingston480GB/tcm-build/` | `/Volumes/Kingston480GB/mono-build/` |
 | App folder | `apps/tcm-app` | `apps/mobile-app` |
-| Scheme | `app` | `drpom-mobile-app` |
-| Workspace | `app.xcworkspace` | `drpom-mobile-app.xcworkspace` |
+| Scheme | `app` | `app` |
+| Workspace | `app.xcworkspace` | `ios/app.xcworkspace` |
 | Bundle id | `net.drpom.easy-tcm` | `net.drpom.smartcare` |
 | `ios/` in the repo | yes | no, `expo prebuild` makes it |
 
@@ -70,14 +70,19 @@ tar czf - -C node_modules/.pnpm/<uniwind-pro path> . \
   | ssh mattgmak@macmini 'tar xzf - -C /Volumes/Kingston480GB/tcm-build/repo/node_modules/.pnpm/<uniwind-pro path>'
 ```
 
-Skia 2.14.0 needs no manual step. Its xcframeworks ship in `react-native-skia-apple-ios`. `pod install` copies them into `libs/ios`. The package has no `scripts/install-libs.js`.
+Skia needs a check by version. Below 2.14 the package runs a postinstall that `--ignore-scripts` skips, so `pod install` dies with `Skia prebuilt binaries not found`. Run the download by hand:
+
+```bash
+node node_modules/@shopify/react-native-skia/scripts/install-libs.js
+```
+
+Skia 2.14.0 and later needs no manual step, since its xcframeworks ship in `react-native-skia-apple-ios` and `pod install` copies them into `libs/ios`. `mono` pins 2.6.2 and takes the manual step.
 
 ## Scheme and workspace
 
 The scheme is `app`. The workspace is `app.xcworkspace`. The scheme is not `tcm-app`.
 
-For `mono` the scheme is `drpom-mobile-app`, and the workspace is
-`drpom-mobile-app.xcworkspace`. The repo holds no `ios/` folder, so build it once first:
+For `mono` the scheme is `app`, and the workspace is `ios/app.xcworkspace`. Expo names the project after the ASCII app slug, so it is not `drpom-mobile-app`. Check `ls ios/*.xcodeproj ios/*.xcworkspace` after the prebuild. The repo holds no `ios/` folder, so build it once first:
 
 ```bash
 cd /Volumes/Kingston480GB/mono-build/repo/apps/mobile-app
@@ -100,7 +105,7 @@ For `mono` read the mono row of the table above, and take the paths from the mon
 
 ```bash
 cd /Volumes/Kingston480GB/mono-build/repo/apps/mobile-app/ios
-xcodebuild -workspace drpom-mobile-app.xcworkspace -scheme drpom-mobile-app \
+xcodebuild -workspace ios/app.xcworkspace -scheme app \
   -sdk iphonesimulator -configuration Debug \
   -derivedDataPath /Volumes/Kingston480GB/mono-build/DerivedData build
 ```
@@ -171,9 +176,14 @@ Report the fingerprint and the build sha in the evidence block. A later run then
 The bundle id is `net.drpom.easy-tcm`. For `mono` it is `net.drpom.smartcare`.
 
 ```bash
+xcrun simctl boot <device>
+xcrun simctl bootstatus <device> -b
 xcrun simctl install <device> <app>
+xcrun simctl get_app_container <device> net.drpom.easy-tcm app
 xcrun simctl launch <device> net.drpom.easy-tcm
 ```
+
+Install needs a booted target. iOS 26.5 refuses a Shutdown target with `Unable to lookup in current state: Shutdown`, code 149. Run the boot first, then the install, then the container check to prove the app path.
 
 ## Screenshot
 

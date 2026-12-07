@@ -80,6 +80,7 @@ Three capture lanes died at the 2 h cap on 2026-12-02 with one still between the
 | read the bundle id from the project profile, for example `net.drpom.easy-tcm` | a `find` for `*.app` |
 | `xcrun simctl get_app_container <udid> <bundle id>` | `simctl listapps`, which wedges |
 | `ssh macmini 'perl -e "alarm 120; exec @ARGV" xcrun simctl ...'` | an unbounded call, since macOS ships no `timeout` |
+| kill the wrapper script, then read the log tail | killing a `simctl` call inside boot or install, which leaves stale `Booted` state |
 | read Metro's port from the `pnpm dev:mock` log | a `ps` sweep for the port |
 | `manzanas_type_text` on a tapped field, or a deep-link value | `simctl pbcopy`, which segfaults on `slim-3` |
 | `xcrun simctl io <udid> screenshot` as the first fallback | a still that waits on the accessibility tree |
@@ -88,10 +89,20 @@ A capture finishes inside 45 minutes. Past that, record the debt and report.
 
 The bridge fault lives inside one simulator's accessibility server, so the host stays healthy. Repair it in this order. Run each command over `ssh mattgmak@macmini` and pass the UDID.
 
-0. Reboot the target before the first capture, every time. A target that sits idle loses its bridge. `xcrun simctl shutdown <udid>`, then `xcrun simctl boot <udid>`, then `xcrun simctl bootstatus <udid> -b`. A fresh target answers on the first `observe` call.
+0. Read `state` in `~/Library/Developer/CoreSimulator/Devices/<udid>/device.plist` first: `1` reads Shutdown and `3` reads Booted. A stale `3` makes boot, erase and install refuse, and every later call queues. Correct it with `/usr/libexec/PlistBuddy -c "Set :state 1" <plist>` while the service is stopped.
+
+   Then reboot the target before the first capture, every time. A target that sits idle loses its bridge. `xcrun simctl shutdown <udid>`, then `xcrun simctl boot <udid>`, then `xcrun simctl bootstatus <udid> -b`. A fresh target answers on the first `observe` call.
 1. Re-read the tree after the reboot. `slim-1` healed this way on 2026-12-01.
 2. `xcrun simctl erase <udid>` before the boot, when the reboot leaves the fault. Erase drops the installed dev client, so the next lane installs again. `slim-4` needed this step on 2026-12-01.
 3. `xcrun simctl delete <udid>`, then `xcrun simctl create slim-3 com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-26-5`. Take ownership of the new UDID and boot it. `slim-3` needed this step on 2026-12-01.
+4. Stop the orphan sim-internal daemons. Each failed boot leaves one copy of `runningboardd`, `syslogd` and `notifyd`. A stale `runningboardd` owns the job registry, so SpringBoard never starts and the boot waits forever. 17 copies cost 40 minutes on 2026-12-07.
+
+```bash
+ps -eo args | grep -c "/CoreSimulator/Volumes/iOS_[0-9]*/"
+pkill -9 -f "/CoreSimulator/Volumes/iOS_"
+pkill -9 -f launchd_sim
+killall -9 com.apple.CoreSimulator.CoreSimulatorService
+```
 
 On 2026-12-01 three of four targets failed with `A required tool is missing on the daemon host` inside two hours. Each healed through the ladder above.
 
