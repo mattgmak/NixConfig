@@ -300,6 +300,7 @@
             ];
             environment = {
               VPN_SERVICE_PROVIDER = "private internet access";
+              UPDATER_PERIOD = "24h";
               VPN_TYPE = "openvpn";
               SERVER_REGIONS = cfg.serverRegions;
               PORT_FORWARD_ONLY = "on";
