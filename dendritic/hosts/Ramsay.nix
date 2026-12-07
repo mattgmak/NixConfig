@@ -278,9 +278,12 @@ in
               "--ipc=host"
               "--ulimit=memlock=-1:-1"
               # Cap the engine so a runaway KV pool dies inside its own cgroup
-              # instead of pushing the whole host into a stall. Weights are 62 GiB
-              # and the running container measured 67 GiB, so 96 GiB leaves room.
-              "--memory=96g"
+              # instead of pushing the whole host into a stall. The server locks
+              # 66 GiB of weights, so reclaim cannot take them. High water was
+              # 72.7 GiB, so 80 GiB leaves room. An equal swap cap disables swap:
+              # the server dies inside its cgroup and the host avoids reclaim.
+              "--memory=80g"
+              "--memory-swap=80g"
             ];
             environment = {
               HALOGEN_PORT = toString enginePort;
