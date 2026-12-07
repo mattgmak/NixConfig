@@ -34,7 +34,7 @@
         # Overlay-provided: plain `import inputs.nixpkgs` above carries no
         # common-overlays, so reach the pinned build through the flake self.
         nodeBin = self.packages.${system}.node-bin;
-        node22Bin = pkgs.nodejs_22;
+        node24Bin = pkgs.nodejs_24;
 
         androidComp = pkgs.androidenv.composeAndroidPackages {
           # Pin the patch: "latest" moved 37.0 -> 37.1, and AGP resolves compileSdk 37
@@ -84,7 +84,7 @@
 
           npmDepsHash = "sha256-fl2wPhCwevLmuNenCPXTbCNF1vNV3Zs9PB2I1qJxsHI=";
 
-          nodejs = pkgs.nodejs_22;
+          nodejs = node24Bin;
 
           npmFlags = [
             "--legacy-peer-deps"
@@ -129,7 +129,7 @@
           nativeBuildInputs = [
             pkgs.bashNonInteractive
             pkgs.makeWrapper
-            node22Bin
+            node24Bin
           ];
 
           # Prebuilt .node blobs that only enable the reflink fast path; dropping them
@@ -143,16 +143,16 @@
 
             install -d $out/{bin,libexec}
             cp -R . $out/libexec/pnpm
-            makeWrapper ${node22Bin}/bin/node $out/bin/pnpm \
+            makeWrapper ${node24Bin}/bin/node $out/bin/pnpm \
               --add-flags "$out/libexec/pnpm/bin/pnpm.cjs"
-            makeWrapper ${node22Bin}/bin/node $out/bin/pnpx \
+            makeWrapper ${node24Bin}/bin/node $out/bin/pnpx \
               --add-flags "$out/libexec/pnpm/bin/pnpx.cjs"
 
             runHook postInstall
           '';
 
           passthru = {
-            inherit (node22Bin) nodejs;
+            inherit (node24Bin) nodejs;
           };
 
           meta = {
