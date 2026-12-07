@@ -11,7 +11,7 @@
 #   gate-cache.sh --test "<cmd>"  use another test command (default: app tests)
 #
 # Set BASE_REF to the pull request base, for example:
-#   BASE_REF=origin/mattmak/meal-plan-agent gate-cache.sh
+#   BASE_REF=origin/mattmak/staging gate-cache.sh
 # A wrong base gives a wide file set, and the biome step then skips.
 #
 # Cache: /tmp/agent-tmp/<project>/gates/<head>.json
