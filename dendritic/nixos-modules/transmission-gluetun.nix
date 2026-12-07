@@ -301,6 +301,9 @@
             environment = {
               VPN_SERVICE_PROVIDER = "private internet access";
               UPDATER_PERIOD = "24h";
+              # Gluetun 3.40+ requires auth on every control-server route. The port-sync
+              # unit runs podman exec inside the container netns, so keep the route open.
+              HTTP_CONTROL_SERVER_AUTH_DEFAULT_ROLE = "{\"auth\":\"none\"}";
               VPN_TYPE = "openvpn";
               SERVER_REGIONS = cfg.serverRegions;
               PORT_FORWARD_ONLY = "on";
