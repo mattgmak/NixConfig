@@ -3,7 +3,7 @@ name: code-reviewer
 description: Two-axis code reviewer — Standards plus Spec. Delegates context gathering to scout. Reads specs from Linear MCP or a spec file.
 tools: read, grep, find, bash, todo, Linear_get_issue, Linear_list_issues
 subagent_agents: scout
-model: balance/deepseek-v4.1-flash
+model: commandcode/minimax/minimax-m4
 thinking: high
 surfaces: window
 system-prompt: append
