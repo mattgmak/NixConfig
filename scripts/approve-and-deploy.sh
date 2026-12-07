@@ -22,7 +22,8 @@
 # deploy_action() maps a host to its deploy action. Ramsay runs the sudo gate
 # from dendritic/hosts/Ramsay.nix and works only there. Goofeus deploys over
 # ssh. GoofyDesky, GoofyEnvy and MacMini print the switch command, because the
-# user runs nh for the current machine.
+# user runs nh for the current machine. A host that needs another machine
+# prints manual:, and the run still names it in the output.
 # A failed step stops the run and leaves the pane open with the log on screen.
 set -euo pipefail
 
@@ -49,24 +50,33 @@ run() {
   "$@"
 }
 
-# deploy_action <host> prints run: lines to execute and print: lines to show.
-# Ramsay's sudo gate needs the NOPASSWD rules in dendritic/hosts/Ramsay.nix, so
-# it runs only on Ramsay. A print: host never runs nh from here.
+# deploy_action <host> prints run: lines to execute, print: lines to show, and
+# manual: lines for a host that needs another machine. Ramsay's sudo gate needs
+# the NOPASSWD rules in dendritic/hosts/Ramsay.nix, so it runs only on Ramsay.
 deploy_action() {
   local h=${1,,}
   case "$h" in
     ramsay)
-      [ "$(hostname -s)" = Ramsay ] || { printf 'deploy ramsay only on ramsay\n' >&2; return 1; }
-      printf 'run:sudo /run/current-system/sw/bin/ramsay-deploy-approve\n'
-      printf 'run:sudo /run/current-system/sw/bin/ramsay-deploy-switch\n' ;;
+      if [ "$(hostname -s)" != Ramsay ]; then
+        printf 'manual:%s deploy needs a session on Ramsay\n' "$h"
+      else
+        printf 'run:sudo /run/current-system/sw/bin/ramsay-deploy-approve\n'
+        printf 'run:sudo /run/current-system/sw/bin/ramsay-deploy-switch\n'
+      fi ;;
     goofeus)
       printf 'run:bash %s/scripts/deploy-goofeus.sh\n' "$main_path" ;;
     goofydesky)
-      [ "$(hostname -s)" = GoofyDesky ] || { printf 'deploy goofydesky only on goofydesky\n' >&2; return 1; }
-      printf 'run:sudo /run/current-system/sw/bin/nh os switch -e none --diff never %s#GoofyDesky\n' "$main_path" ;;
+      if [ "$(hostname -s)" != GoofyDesky ]; then
+        printf 'manual:%s deploy needs a session on GoofyDesky\n' "$h"
+      else
+        printf 'run:sudo /run/current-system/sw/bin/nh os switch -e none --diff never %s#GoofyDesky\n' "$main_path"
+      fi ;;
     goofyenvy)
-      [ "$(hostname -s)" = GoofyEnvy ] || { printf 'deploy goofyenvy only on goofyenvy\n' >&2; return 1; }
-      printf 'run:sudo /run/current-system/sw/bin/nh os switch -e none --diff never %s#GoofyEnvy\n' "$main_path" ;;
+      if [ "$(hostname -s)" != GoofyEnvy ]; then
+        printf 'manual:%s deploy needs a session on GoofyEnvy\n' "$h"
+      else
+        printf 'run:sudo /run/current-system/sw/bin/nh os switch -e none --diff never %s#GoofyEnvy\n' "$main_path"
+      fi ;;
     macmini)    printf 'print:nh darwin switch --flake %s#MacMini\n' "$main_path" ;;
     *) printf 'no deploy action for host: %s\n' "$h" >&2; return 1 ;;
   esac
@@ -79,6 +89,7 @@ no_deploy=0
 no_kill=0
 allow_dirty=0
 deploy_ran=0
+skipped_hosts=''
 main_path=''
 caller=${APPROVE_CALLER:-}
 msg=${APPROVE_MSG:-}
@@ -173,7 +184,14 @@ main() {
             deploy_ran=1
             run ${line#run:}
             ;;
-          print:*) printf '  %smanual: %s%s\n' "$c_warn" "${line#print:}" "$c_r" ;;
+          print:*)
+            printf '  %smanual: %s%s\n' "$c_warn" "${line#print:}" "$c_r"
+            skipped_hosts="${skipped_hosts:+$skipped_hosts, }$h"
+            ;;
+          manual:*)
+            printf '  %s%s%s\n' "$c_warn" "${line#manual:}" "$c_r"
+            skipped_hosts="${skipped_hosts:+$skipped_hosts, }$h"
+            ;;
         esac
       done < <(deploy_action "$h")
     done
@@ -196,6 +214,7 @@ main() {
   # The worktree survives the merge, so the caller owns its cleanup. Remove comes
   # last: deleting the worktree deletes the cwd of the session running it.
   msg="$msg If the deploy is good, run 'wt remove -f -D $branch' as your last action. If it is bad, rebase the worktree onto main, fix on top, and run the approval flow again."
+  [ -z "$skipped_hosts" ] || msg="$msg Not deployed from this host: $skipped_hosts."
   send_to_caller "$msg"
 
   if [ "$no_kill" = 1 ] || [ "$dry" = 1 ]; then

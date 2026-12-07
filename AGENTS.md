@@ -133,13 +133,14 @@ From the pi pane, build the layout with two splits. Check the id first. Set `wt_
 
 ```sh
 branch=<branch>
+hosts=<hosts in the blast radius>
 pi_pane=$TMUX_PANE
 case "$(tmux display-message -p -t "$pi_pane" '#{pane_current_command}')" in pi*) ;; *) exit 1 ;; esac
 wt_path=$(wt list --format json | jq -r "if type == \"object\" then (.items // [])[] else .[] end | select(.branch==\"$branch\") | (.path // .worktree.path)")
 lg=$(tmux split-window -h -t "$pi_pane" -P -F '#{pane_id}')
 ap=$(tmux split-window -v -P -F '#{pane_id}' -t "$lg")
 tmux send-keys -t "$lg" "cd \"$wt_path\" && l"
-tmux send-keys -t "$ap" "cd \"$wt_path\" && scripts/approve-and-deploy.sh $branch --caller $pi_pane"
+tmux send-keys -t "$ap" "cd \"$wt_path\" && scripts/approve-and-deploy.sh $branch --hosts \"$hosts\" --caller $pi_pane"
 ```
 
 Never add a second window, and never kill the pi pane. `spawn-approval-session` builds the same layout for hermes.
@@ -159,14 +160,16 @@ caller session keeps a live cwd.
 | 5. Commit | agent | `git commit -m "<subject>"` |
 | 6. Verify | agent | `bash scripts/host-sandbox.sh <host> --tier build` |
 | 7. Fix and repeat | agent | commit each fix, then rerun until exit 0 |
-| 8. Open the approval panes | agent | split the pi pane per [Pane layout](#pane-layout), then `send-keys` the command with no Enter |
+| 8. Open the approval panes | agent | set `hosts`, then build the panes per [Pane layout](#pane-layout) and `send-keys` the command |
 | 9. Approve | user | press Enter in the pane |
 | 10. Merge and push | script | `wt -C <worktree> merge main --no-remove`, then `git push origin main` |
 | 11. Deploy | script | the `deploy_action()` table in `scripts/approve-and-deploy.sh`: Ramsay runs the sudo gate, Goofeus deploys over ssh, GoofyDesky and GoofyEnvy run `nh` through their own NOPASSWD rule, MacMini prints its switch command |
 | 12. Verify, then clean up | agent | pi gets the prompt the script sends into its pane. On a good deploy, run `wt remove -f -D <branch>` last: it deletes the worktree dir and the branch ref. On a bad one, rebase the worktree onto main, fix, and repeat from step 6 |
 | 13. Close | script | `tmux kill-pane` on its own pane |
 
-`scripts/approve-and-deploy.sh <branch> --caller <pane-id>` runs steps 10-13. The host defaults to `hostname -s`, so each host runs its own deploy action, `--hosts` names another, and `--no-deploy` picks 0 (merge and push only). A failed step stops the run and keeps the pane open. The handoff text carries the cleanup and the rebase instruction, so the caller never needs to change its own cwd. Test it with `--dry-run`.
+`scripts/approve-and-deploy.sh <branch> --caller <pane-id>` runs steps 10-13. Pass every host in the change's blast radius to `--hosts`. The script deploys what the running machine can reach, and names the rest in its output and in the handoff. Pass `--no-deploy` to merge and push only. A failed step stops the run and keeps the pane open. The handoff text carries the cleanup and the rebase instruction, so the caller never needs to change its own cwd.
+
+Test it with `--dry-run`.
 
 ## Direct workflow
 
