@@ -110,7 +110,7 @@ A ticket that leaves the frontier for a blocker carries `Backlog` on the board a
 
 Path: `/home/agent/drpom/tcm/tech-XXXX`. Branch: `gitBranchName` from Linear.
 
-The wave names its base branch. Read it from the wave first. This repo uses `mattmak/meal-plan-agent`.
+The wave names its base branch. Read it from the wave first. This repo uses `mattmak/staging`.
 
 ```bash
 BASE=<base branch from the wave>
@@ -328,7 +328,7 @@ Never take route 2 in `work-mode=standard`. Never take route 2 in `direct` mode 
 
 A lane report is not a gate state. A monitor report is a trigger, not a verdict. Read the gate by hand after every report: checks, `mergeable`, unresolved threads. Read `reference/pr-gates.md`.
 
-Every pull request targets `mattmak/meal-plan-agent`. Read `reference/pr-base.md` before you open or report one.
+Every pull request targets `mattmak/staging`. Read `reference/pr-base.md` before you open or report one.
 
 ## 9. Keep moving
 
@@ -424,9 +424,9 @@ A merged branch still holds a session and its dev processes. Run three checks fi
 1. Which branches merged. Test each local branch against both deployed branches, since a squash merge hides the ancestry.
 
 ```bash
-git merge-base --is-ancestor <branch> origin/mattmak/meal-plan-agent && echo base
+git merge-base --is-ancestor <branch> origin/mattmak/staging && echo base
 git merge-base --is-ancestor <branch> origin/main && echo main
-git rev-list --count origin/mattmak/meal-plan-agent..<branch>
+git rev-list --count origin/mattmak/staging..<branch>
 ```
 
 A count of 0 means the branch sits inside the base.
@@ -644,7 +644,7 @@ The `work-mode` flag picks the flow for each change. The default is `standard`.
 ### standard
 
 Unchanged from today. Read sections 1 to 15. Plan a Linear ticket per change, cut a worktree, and
-spawn a lane. Push the branch and open a pull request against `mattmak/meal-plan-agent`. The user
+spawn a lane. Push the branch and open a pull request against `mattmak/staging`. The user
 merges.
 
 ### direct
