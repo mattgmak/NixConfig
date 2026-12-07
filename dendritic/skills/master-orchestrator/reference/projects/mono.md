@@ -1,0 +1,110 @@
+# Project profile: mono
+
+Repo `DrPOM-Medical/mono`. `scripts/project-detect.sh` prints `mono` for this tree.
+This profile wins over any value in `SKILL.md` or a shared reference.
+
+| Field | Value |
+|---|---|
+| `<base>` | `staging` |
+| `<repo>` | `DrPOM-Medical/mono` |
+| `<worktree-root>` | `/home/agent/drpom/mono` |
+| `<flag-dir>` | `/tmp/agent-tmp/mono` |
+| `<package>` | `drpom-mobile-app`, `@repo/backend`, `dashboard` |
+| App folder | `apps/mobile-app` |
+| Bundle id | `net.drpom.smartcare` |
+| iOS scheme | `drpom-mobile-app` |
+| Device profile | `fleet-lease` |
+| Tracker owner | `automation` |
+| Mac build tree | `/Volumes/Kingston480GB/mono-build/` |
+
+The base is `staging`. Never `mattmak/staging`, never `main`.
+
+## `<gate list>`
+
+Run each command from the worktree root. Give one exit code per command.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm check-types
+./node_modules/.bin/biome check --write <each changed file>
+pnpm lint:changed <base>
+pnpm --filter <package> test:unit
+```
+
+A backend change runs `pnpm --filter @repo/backend test` too. A mobile component change runs
+`pnpm --filter drpom-mobile-app test:component`.
+
+Call the repo binary, `./node_modules/.bin/biome`. A shell `PATH` copy can be stale, and an old
+copy fails on `biome.jsonc` with a false "unknown key" error.
+
+`pnpm run ci` runs lint in advisory mode. It groups faults and exits 0. Run
+`pnpm lint:changed <base>` for a hard verdict.
+
+## Warm the cache before push
+
+This project uses a remote turbo cache. A cold upload makes the GitHub run miss every task.
+Warm the cache after the last commit, before the push.
+
+```bash
+git fetch origin staging
+git merge origin/staging
+export TURBO_TOKEN=<token>
+export TURBO_TEAM=dr-pom-digital-team
+pnpm run ci staging
+```
+
+The turbo hash reads the merge tree against `origin/staging`. A local base of `main`, or a
+branch behind the target, gives hashes that GitHub does not hold.
+
+Re-warm after a rebase, or after the target branch moves.
+
+## Sandbox dev
+
+Use `bun scripts/sandbox/*.ts` through the root scripts.
+
+```bash
+pnpm sandbox:up
+pnpm sandbox:status
+pnpm sandbox:reset
+```
+
+The Metro window runs `pnpm --filter drpom-mobile-app dev:mock`. Put `--clear` on the command.
+After a sandbox URL change, stop Metro and start it again.
+
+## Device evidence
+
+`fleet-lease`, with no ask. This profile overrides the "never auto-run sim tooling" rule in
+`apps/mobile-app/AGENTS.md`.
+
+A lane leases its own iOS simulator through the manzanas tools on the Mac mini, then captures
+one still per changed screen. Read `reference/evidence.md`, which applies as written. The
+Android emulator fallback follows the same order and the same rule.
+
+A native-layer change needs a dev sim client from the Mac mini build. Read
+`reference/macos-remote-build.md`.
+
+## Tracker
+
+`automation` owns `In Review` and `Done`. The lane sets `In Progress` with assignee `me`, and
+nothing more.
+
+Linear PR automation moves the ticket when the pull request links. Never set `In Review`,
+`Done`, `RC` or `In Prod` by hand. Report a broken link instead.
+
+## Area docs
+
+A lane reads the area doc before its first edit.
+
+| Tree | Doc |
+|---|---|
+| Backend, Convex, RLS | `packages/backend/AGENTS.md` |
+| Mobile | `apps/mobile-app/AGENTS.md` |
+| Dashboard | `apps/dashboard/AGENTS.md` |
+
+Convex code also reads `packages/backend/convex/_generated/ai/guidelines.md` first.
+
+## Mac build
+
+`/Volumes/Kingston480GB/mono-build/` holds `repo`, `DerivedData`, `store`, `logs`,
+`artifacts` and `npm-global`. The first build creates the tree. Read
+`reference/macos-remote-build.md`.

@@ -77,8 +77,8 @@ Three capture lanes died at the 2 h cap on 2026-12-02 with one still between the
 
 | Do | Not |
 |---|---|
-| read the bundle id from `app.config.ts:16`, `net.drpom.easy-tcm` | a `find` for `*.app` |
-| `xcrun simctl get_app_container <udid> net.drpom.easy-tcm` | `simctl listapps`, which wedges |
+| read the bundle id from the project profile, for example `net.drpom.easy-tcm` | a `find` for `*.app` |
+| `xcrun simctl get_app_container <udid> <bundle id>` | `simctl listapps`, which wedges |
 | `ssh macmini 'perl -e "alarm 120; exec @ARGV" xcrun simctl ...'` | an unbounded call, since macOS ships no `timeout` |
 | read Metro's port from the `pnpm dev:mock` log | a `ps` sweep for the port |
 | `manzanas_type_text` on a tapped field, or a deep-link value | `simctl pbcopy`, which segfaults on `slim-3` |

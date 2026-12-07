@@ -1,6 +1,20 @@
 # macOS remote iOS build
 
-The iOS app builds on the remote Mac mini. This Linux host runs no Xcode.
+The iOS app builds on the remote Mac mini. This Linux host holds no Xcode. Both
+`tcm` and `mono` build a dev sim client.
+
+## Per-project values
+
+| Value | tcm | mono |
+|---|---|---|
+| Build tree | `/Volumes/Kingston480GB/tcm-build/` | `/Volumes/Kingston480GB/mono-build/` |
+| App folder | `apps/tcm-app` | `apps/mobile-app` |
+| Scheme | `app` | `drpom-mobile-app` |
+| Workspace | `app.xcworkspace` | `drpom-mobile-app.xcworkspace` |
+| Bundle id | `net.drpom.easy-tcm` | `net.drpom.smartcare` |
+| `ios/` in the repo | yes | no, `expo prebuild` makes it |
+
+Where this file names a tcm path, scheme or bundle id, read the mono value from this table.
 
 ## Host
 
@@ -11,7 +25,9 @@ The iOS app builds on the remote Mac mini. This Linux host runs no Xcode.
 
 ## Build tree
 
-All build state sits on the external drive, under `/Volumes/Kingston480GB/tcm-build/`.
+All build state sits on the external drive, under the build tree of the project. The tree holds
+the same six folders for both projects: `/Volumes/Kingston480GB/tcm-build/` for `tcm`, and
+`/Volumes/Kingston480GB/mono-build/` for `mono`.
 
 | Path | Holds |
 |---|---|
@@ -45,7 +61,7 @@ Run the install with no scripts:
 pnpm install --ignore-scripts --store-dir /Volumes/Kingston480GB/tcm-build/store
 ```
 
-The `uniwind-pro` package (`npm:uniwind@npm:uniwind-pro@1.9.0`) runs a postinstall that needs a token. The token guards a download, so a scripted install fails.
+The `uniwind-pro` package (`npm:uniwind@npm:uniwind-pro@1.9.0`) runs a postinstall that needs a token. The token guards a download, so a scripted install fails. `mono` lists `uniwind-pro` in `onlyBuiltDependencies` (`pnpm-workspace.yaml`), so the same rule applies there.
 
 Copy the payload from a host that already holds it into the same `.pnpm` path on the mini:
 
@@ -60,6 +76,16 @@ Skia 2.14.0 needs no manual step. Its xcframeworks ship in `react-native-skia-ap
 
 The scheme is `app`. The workspace is `app.xcworkspace`. The scheme is not `tcm-app`.
 
+For `mono` the scheme is `drpom-mobile-app`, and the workspace is
+`drpom-mobile-app.xcworkspace`. The repo holds no `ios/` folder, so build it once first:
+
+```bash
+cd /Volumes/Kingston480GB/mono-build/repo/apps/mobile-app
+npx expo prebuild --platform ios
+```
+
+`prebuild` writes `ios/` and runs `pod install`. Do not commit that folder.
+
 ## Build
 
 Run from the workspace folder:
@@ -68,6 +94,15 @@ Run from the workspace folder:
 cd /Volumes/Kingston480GB/tcm-build/repo/apps/tcm-app/ios
 xcodebuild -workspace app.xcworkspace -scheme app -sdk iphonesimulator \
   -configuration Debug -derivedDataPath /Volumes/Kingston480GB/tcm-build/DerivedData build
+```
+
+For `mono` read the mono row of the table above, and take the paths from the mono tree:
+
+```bash
+cd /Volumes/Kingston480GB/mono-build/repo/apps/mobile-app/ios
+xcodebuild -workspace drpom-mobile-app.xcworkspace -scheme drpom-mobile-app \
+  -sdk iphonesimulator -configuration Debug \
+  -derivedDataPath /Volumes/Kingston480GB/mono-build/DerivedData build
 ```
 
 For a Release build, run the same command with `-configuration Release`. A Release build embeds `main.jsbundle`, so the app runs with no Metro.
@@ -108,6 +143,18 @@ native_fingerprint() {
 | yes | no | build, install, write the ledger |
 | yes | yes | install nothing, start Metro, launch |
 
+A `mono` fingerprint reads the prebuild output and its config:
+
+```bash
+native_fingerprint() {
+  cd /Volumes/Kingston480GB/mono-build/repo/apps/mobile-app
+  { shasum -a 256 ios/Podfile.lock ios/drpom-mobile-app.xcodeproj/project.pbxproj \
+      app.config.js expo-app.config.ts
+    sed -n '/"dependencies"/,/^  }/p' package.json | shasum -a 256
+  } | shasum -a 256 | cut -c1-16
+}
+```
+
 Write the ledger after each build, for the simulator that holds the new app:
 
 ```bash
@@ -121,7 +168,7 @@ Report the fingerprint and the build sha in the evidence block. A later run then
 
 ## Install and launch
 
-The bundle id is `net.drpom.easy-tcm`.
+The bundle id is `net.drpom.easy-tcm`. For `mono` it is `net.drpom.smartcare`.
 
 ```bash
 xcrun simctl install <device> <app>
@@ -163,4 +210,5 @@ The app builds on the Mac mini, never on this Linux host. Read `reference/macos-
 A lane needs two facts before it starts:
 
 - Run `pnpm install --ignore-scripts`. The `uniwind-pro` postinstall needs a token, so the scripted install fails.
-- Every path sits under `/Volumes/Kingston480GB/tcm-build/`: `repo`, `DerivedData`, `store`, `logs`, `artifacts`, `npm-global`.
+- Every path sits under the build tree of the project: `repo`, `DerivedData`, `store`, `logs`, `artifacts`, `npm-global`.
+- A mono native change runs `npx expo prebuild --platform ios` once after the checkout and after a native dependency change.

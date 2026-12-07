@@ -1,9 +1,16 @@
 # Pull request base rule
 
-Every pull request in this repo targets `mattmak/staging`. Never plain `staging`, never `main`.
+Read `<base>` from the project profile. `scripts/project-detect.sh --profile` prints the file.
 
 The base is a user ruling. It holds even when a PR was opened against another branch earlier.
 A wrong base hides work in the diff and changes the merge order, so fix the base at open time.
+
+| Project | `<base>` |
+|---|---|
+| tcm | `mattmak/staging` |
+| mono | `staging` |
+
+Never target `main`.
 
 ## Check before you report a gate
 
@@ -11,8 +18,8 @@ A wrong base hides work in the diff and changes the merge order, so fix the base
 gh pr view <n> --json baseRefName --jq .baseRefName
 ```
 
-A base other than `mattmak/staging` is a fault. Retarget it with
-`gh pr edit <n> --base mattmak/staging`, then read the base back.
+A base other than `<base>` is a fault. Retarget it with
+`gh pr edit <n> --base <base>`, then read the base back.
 
 ## Stacking
 

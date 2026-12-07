@@ -14,7 +14,8 @@ PHASE="${2:?phase: plan, code, gate, evidence or pr}"
 SUMMARY="${3:-}"
 
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
-PROJECT=$(basename "$ROOT")
+SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PROJECT=$("$SKILL_DIR/scripts/project-detect.sh") || exit 1
 HEAD=$(git rev-parse --short HEAD 2>/dev/null || echo none)
 DIR="/tmp/agent-tmp/$PROJECT/reports"
 FILE="$DIR/$LANE-$PHASE.md"

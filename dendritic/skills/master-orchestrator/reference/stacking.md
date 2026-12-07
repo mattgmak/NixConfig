@@ -14,7 +14,7 @@ Rules:
 
 - One dependency level per stack. A three-deep chain waits for a user word.
 - A reviewer reads the diff against the lower branch. Call that verdict provisional.
-- Only the bottom pull request names `mattmak/staging` as its base.
+- Only the bottom pull request names `<base>` as its base.
 
 ### Unstack after a merge
 
@@ -24,9 +24,9 @@ The `MERGED` line from the lane watch starts this step. Do not wait for a lane r
 
 ```bash
 git fetch origin
-git -C <worktree> rebase origin/mattmak/staging
+git -C <worktree> rebase origin/<base>
 git -C <worktree> push --force-with-lease
-gh pr edit <pr> --base mattmak/staging
+gh pr edit <pr> --base <base>
 ```
 
 Then run the lane gates, spawn a fresh review on the new diff, and read all three gate states. A provisional verdict does not carry.

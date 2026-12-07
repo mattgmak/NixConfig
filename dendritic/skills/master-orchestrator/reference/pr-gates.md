@@ -5,7 +5,13 @@ A pull request at the gate holds three states. Read all three. A lane report is 
 ```bash
 gh pr checks <pr>
 gh pr view <pr> --json mergeable,mergeStateStatus
-gh api graphql -f query='{repository(owner:"DrPOM-Medical",name:"tcm"){pullRequest(number:<pr>){reviewThreads(first:50){nodes{isResolved}}}}}' --jq '[.data.repository.pullRequest.reviewThreads.nodes[]|select(.isResolved==false)]|length'
+gh api graphql -f query='{repository(owner:"DrPOM-Medical",name:"<repo-name>"){pullRequest(number:<pr>){reviewThreads(first:50){nodes{isResolved}}}}}' --jq '[.data.repository.pullRequest.reviewThreads.nodes[]|select(.isResolved==false)]|length'
+```
+
+`<repo-name>` is the second half of `<repo>`, for example `tcm` or `mono`.
+
+```bash
+gh repo view <repo> --json name -q .name
 ```
 
 | Result | Action |
@@ -20,7 +26,7 @@ Rules for a red check:
 
 - A green local gate with a red CI run is a failed lane. Say so in the message.
 - Send the failing job, the test name, and the run url. Never send the whole log.
-- The `ci` check runs the turbo pipeline. Its error names a task, for example `tcm-app#test:unit`. Pass the task name to the lane.
+- The `ci` check runs the turbo pipeline. Its error names a task, for example `tcm-app#test:unit` or `drpom-mobile-app#test:unit`. Pass the task name to the lane.
 
 Rules for a stale artifact or a moved base:
 

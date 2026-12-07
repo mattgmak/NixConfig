@@ -7,9 +7,14 @@
 #
 # The file holds one NAME=value line per flag. A missing file means `rush`
 # and `code-review` read off, and `work-mode` reads standard.
+#
+# One file per project: /tmp/agent-tmp/<project>/master-orchestrator-state-flag
+# The project key comes from project-detect.sh (tcm or mono).
 set -uo pipefail
 
-FLAG_FILE="${MASTER_ORCHESTRATOR_FLAG:-/tmp/agent-tmp/tcm/master-orchestrator-state-flag}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT=$("$SCRIPT_DIR/project-detect.sh") || exit 1
+FLAG_FILE="${MASTER_ORCHESTRATOR_FLAG:-/tmp/agent-tmp/$PROJECT/master-orchestrator-state-flag}"
 KNOWN="rush code-review work-mode"
 
 usage() {

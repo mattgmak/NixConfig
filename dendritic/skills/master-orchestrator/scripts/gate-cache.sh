@@ -11,7 +11,8 @@
 #   gate-cache.sh --test "<cmd>"  use another test command (default: app tests)
 #
 # Set BASE_REF to the pull request base, for example:
-#   BASE_REF=origin/mattmak/staging gate-cache.sh
+#   BASE_REF=origin/staging gate-cache.sh
+# The default base comes from the project profile. Read reference/projects/<key>.md.
 # A wrong base gives a wide file set, and the biome step then skips.
 #
 # Cache: /tmp/agent-tmp/<project>/gates/<head>.json
@@ -23,11 +24,17 @@ ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
   exit 1
 }
 
-PROJECT=$(basename "$ROOT")
+SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PROJECT=$("$SKILL_DIR/scripts/project-detect.sh") || exit 1
+case "$PROJECT" in
+  mono) DEFAULT_BASE=origin/staging; DEFAULT_TEST="pnpm test" ;;
+  *)    DEFAULT_BASE=origin/mattmak/staging; DEFAULT_TEST="pnpm --filter tcm-app test" ;;
+esac
+BASE_REF="${BASE_REF:-$DEFAULT_BASE}"
 HEAD=$(git -C "$ROOT" rev-parse --short HEAD)
 DIR="/tmp/agent-tmp/$PROJECT/gates"
 FILE="$DIR/$HEAD.json"
-TEST_CMD="pnpm --filter tcm-app test"
+TEST_CMD="${GATE_TEST_CMD:-$DEFAULT_TEST}"
 
 MODE="run"
 case "${1:-}" in
@@ -86,7 +93,7 @@ run_gate() {
 echo "RUN $HEAD"
 run_gate check-types pnpm check-types
 
-changed=$(git -C "$ROOT" diff --name-only "$(git -C "$ROOT" merge-base HEAD "${BASE_REF:-origin/HEAD}" 2>/dev/null || echo HEAD~1)" -- 2>/dev/null)
+changed=$(git -C "$ROOT" diff --name-only "$(git -C "$ROOT" merge-base HEAD "$BASE_REF" 2>/dev/null || echo HEAD~1)" -- 2>/dev/null)
 count=$(printf '%s\n' "$changed" | grep -c . || true)
 if [ "$count" -eq 0 ]; then
   printf 'biome skip-empty\n' >>"$TMP"
@@ -98,7 +105,7 @@ elif [ "$count" -gt 50 ]; then
 else
   # Read-only: this script never rewrites a file. The lane runs --write itself.
   # shellcheck disable=SC2086
-  run_gate biome pnpm biome check $changed
+  run_gate biome "$ROOT/node_modules/.bin/biome" check $changed
 fi
 
 # shellcheck disable=SC2086

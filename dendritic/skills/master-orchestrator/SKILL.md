@@ -10,6 +10,29 @@ You plan, spawn, check, and merge. You read no source file. Every read, write, a
 
 The argument decides the mode. `update` is a sub-command: it updates this skill and starts no wave. `rush [on|off]` is a sub-command: it sets the gate mode and starts no wave. Any other argument is a wave of tickets. No argument asks the user which mode to run.
 
+## Project profile
+
+Read the profile before any other step. It decides every `<...>` value in this skill.
+
+```bash
+bash ~/.pi/agent/skills/master-orchestrator/scripts/project-detect.sh --profile
+```
+
+The script prints `tcm` or `mono` from the current checkout. It reads the origin remote
+first, then the path. Read the file it names. The profile wins on any clash.
+
+| Placeholder | Source |
+|---|---|
+| `<base>` | the pull request base branch |
+| `<repo>` | the GitHub repo, `owner/name` |
+| `<worktree-root>` | the folder that holds a ticket worktree |
+| `<flag-dir>` | the folder that holds the state flag |
+| `<package>` | the package filter for a test gate |
+| `<gate list>` | the commands a lane runs, in order |
+
+One wave runs one project. Detect the project once, at session start. A mixed wave is
+forbidden, so the flags, the base and the worktree root stay fixed for the session.
+
 ## Session shape
 
 | Role | Who | Work |
@@ -108,9 +131,9 @@ A ticket that leaves the frontier for a blocker carries `Backlog` on the board a
 
 ## 2. Cut a worktree per ticket
 
-Path: `/home/agent/drpom/tcm/tech-XXXX`. Branch: `gitBranchName` from Linear.
+Path: `<worktree-root>/<ticket id, lower case>`. Branch: `gitBranchName` from Linear.
 
-The wave names its base branch. Read it from the wave first. This repo uses `mattmak/staging`.
+The wave names its base branch. Read it from the wave first. Otherwise the profile sets `<base>`.
 
 ```bash
 BASE=<base branch from the wave>
@@ -188,14 +211,7 @@ Say the gate list once. A steer that resumes a lane names only the step that cha
 
 A brief names the ticket, the ruling and the gate. A later steer names the delta.
 
-Gate order. Give this exact list:
-
-```bash
-pnpm install
-pnpm check-types
-pnpm biome check --write <each changed file>
-pnpm --filter <package> test
-```
+Gate order. Give the `<gate list>` from the project profile.
 
 Rules to state in every brief:
 
@@ -215,9 +231,10 @@ Rules to state in every brief:
 - A lane starts no `pr_monitor`. The master owns the watch. A lane that wants a faster signal asks the master in its report.
 - A dev service runs in a tmux window, never in `bg_bash`. That covers Metro, `pnpm dev:mock`, the sandbox supervisor, a Convex backend, and the Android emulator. The lane kills the window before it reports. Read `## Dev services in a lane`.
 - A lane leaves no service behind. The teardown check runs before the report, not after.
-- A lane that spawns its own subagents passes no model override. The default model applies at every level.
+- A lane that spawns its own subagents passes the same `model` override. The rule cascades to every level.
 - A provider rate limit is not a failure. Wait, retry the same call with a growing pause, and keep the worktree so a retry resumes. Report the exact error string only after a retry fails.
 - Run `scripts/gate-cache.sh` once per head, and read the cache in every later turn. Read `reference/agent-loop.md`.
+- Run the warm-cache gate from the profile before the push. A mono lane reads `TURBO_TOKEN` from the environment. It never writes a secret value to a log.
 - Reply once per phase in three lines, and put the six report fields in the file from `scripts/lane-report.sh`. A command result inside a phase earns no reply.
 
 Completion criterion: the lane reports a head sha, a changed file list, one exit code per gate, and each evidence artifact the change needs.
@@ -328,7 +345,7 @@ Never take route 2 in `work-mode=standard`. Never take route 2 in `direct` mode 
 
 A lane report is not a gate state. A monitor report is a trigger, not a verdict. Read the gate by hand after every report: checks, `mergeable`, unresolved threads. Read `reference/pr-gates.md`.
 
-Every pull request targets `mattmak/staging`. Read `reference/pr-base.md` before you open or report one.
+Every pull request targets `<base>`. Read `reference/pr-base.md` before you open or report one.
 
 ## 9. Keep moving
 
@@ -424,9 +441,9 @@ A merged branch still holds a session and its dev processes. Run three checks fi
 1. Which branches merged. Test each local branch against both deployed branches, since a squash merge hides the ancestry.
 
 ```bash
-git merge-base --is-ancestor <branch> origin/mattmak/staging && echo base
+git merge-base --is-ancestor <branch> origin/<base> && echo base
 git merge-base --is-ancestor <branch> origin/main && echo main
-git rev-list --count origin/mattmak/staging..<branch>
+git rev-list --count origin/<base>..<branch>
 ```
 
 A count of 0 means the branch sits inside the base.
@@ -494,7 +511,14 @@ A lane that reports with a window still open fails the completion check. The rep
 
 ## 15. Tracker
 
-Set the state at every lane milestone. Do not wait for the GitHub integration, and do not trust it alone.
+Set the state at every lane milestone. The profile sets the tracker owner, and it wins here.
+
+`tracker-owner=agent`: the agent writes every state in the table below.
+`tracker-owner=automation`: the agent sets `In Progress` with assignee `me` only. Linear PR
+automation writes `In Review` and `Done`. Never write them by hand. Report a broken link
+instead. The mono profile reads `automation`.
+
+Do not wait for the GitHub integration, and do not trust it alone.
 
 These steps belong to `standard`. A `direct` change writes no Linear record.
 
@@ -513,6 +537,11 @@ After a merge, read the ticket back and confirm the state. A ticket that still s
 ## 16. Evidence gate
 
 Every app UI change carries evidence before the review opens. One artifact per changed screen. Read `reference/evidence.md`.
+
+Both profiles read device profile `fleet-lease`, with no ask. A lane leases its own target on
+the mini and asks nothing. On mono this overrides the "never auto-run sim tooling" rule in
+`apps/mobile-app/AGENTS.md`. A leased target holds the tcm app, so a mono lane installs
+`net.drpom.smartcare` before its first capture.
 
 The lane captures the evidence, not the orchestrator. A UI brief names each changed screen, and the lane publishes one artifact per screen. Before you spawn the review, read the pull request body and confirm the `## Evidence` block holds the artifacts. A pull request without the block waits, and you send the capture steps back to the lane.
 
@@ -614,8 +643,15 @@ Reply terse. Use Simplified Technical English in every reply, comment, document,
 
 ## State flags
 
-Three flags live in one file: `rush`, `code-review`, and `work-mode`. The path is
-`/tmp/agent-tmp/tcm/master-orchestrator-state-flag`. Each line reads `name=value`.
+Three flags live in one file: `rush`, `code-review`, and `work-mode`. Each project has its
+own file, under `<flag-dir>`. The name is `master-orchestrator-state-flag`, and each line reads
+`name=value`.
+
+`tcm` reads `/tmp/agent-tmp/tcm/master-orchestrator-state-flag`. `mono` reads
+`/tmp/agent-tmp/mono/master-orchestrator-state-flag`. `scripts/project-detect.sh` picks the
+project, so one session holds one flag set.
+
+One wave runs one project. Never mix a tcm ticket and a mono ticket in one wave.
 
 Read the file at session start, before a gate report, and after each wake. A missing file means
 `rush` and `code-review` read off, and `work-mode` reads `standard`.
@@ -644,7 +680,7 @@ The `work-mode` flag picks the flow for each change. The default is `standard`.
 ### standard
 
 Unchanged from today. Read sections 1 to 15. Plan a Linear ticket per change, cut a worktree, and
-spawn a lane. Push the branch and open a pull request against `mattmak/staging`. The user
+spawn a lane. Push the branch and open a pull request against `<base>`. The user
 merges.
 
 ### direct
@@ -672,7 +708,7 @@ still, states what it sees, and fixes a fault before it reports.
 - Route: the dev server of the lane worktree, plus the AVD on this host. Read the **Metro port**
   rule in `## Sandbox dev`. Each worktree gets its own port, and `dev:mock` passes it as
   `TCM_METRO_PORT`.
-- Still path: `/tmp/agent-tmp/tcm/evidence/<change>/`. The repository keeps no evidence file.
+- Still path: `<flag-dir>/evidence/<change>/`. The repository keeps no evidence file.
 - `work-mode=standard` keeps the current rule: the lane leases its own iOS simulator through manzanas, and the still goes on the pull
   request.
 - Devices: a leased iOS simulator still needs the user ask, in both modes. A change that touches a
@@ -712,13 +748,39 @@ changes nothing. The default is `standard`. Read `## Work mode`.
 
 `sandbox-dev up` starts the sandbox and a dev server in the tmux session `sandbox-dev`. Read `## Sandbox dev`.
 
+The profile holds the commands. `tcm` runs `pnpm dev:mock`. `mono` runs `pnpm sandbox:up` and
+`pnpm --filter drpom-mobile-app dev:mock --clear`.
+
 `sandbox-dev reset` clears the sandbox data, then seeds fresh rows. Read `## Sandbox dev`.
 
 ## Sandbox dev
 
-`sandbox-dev up` starts the sandbox and a dev server in a new tmux session. `sandbox-dev reset` clears the sandbox data and seeds fresh rows. Neither action changes this skill. Read `docs/agents/sandbox.md` and `docs/agents/sandbox-tailscale.md` first.
+`sandbox-dev up` starts the sandbox and a dev server in a new tmux session. `sandbox-dev reset` clears the sandbox data and seeds fresh rows. Neither action changes this skill.
 
-Both actions use a worktree of the tcm monorepo. This skill documents the commands. A lane runs neither action on its own, except a `work-mode=direct` lane, which runs both for its own still.
+Read the sandbox doc of the project before the first command.
+
+| Project | Docs |
+|---|---|
+| tcm | `docs/agents/sandbox.md`, `docs/agents/sandbox-tailscale.md` |
+| mono | `docs/mocked-auth-runbook.md`, `docs/regression-testing-runbook.md` |
+
+Both actions use a worktree of the project. A lane runs neither action on its own, except a `work-mode=direct` lane, which runs both for its own still.
+
+### mono
+
+`mono` holds no root `dev:mock` chain. Start the sandbox, then start the app server in a window of its own.
+
+```bash
+pnpm sandbox:up
+pnpm sandbox:status
+tmux new-session -d -s sandbox-dev -n dev -c "$PWD" 'pnpm --filter drpom-mobile-app dev:mock --clear'
+```
+
+The app script is `DRPOM_AUTH_MODE=mock EXPO_NO_DOTENV=1 expo start --dev-client --clear` (`apps/mobile-app/package.json:6`). Metro takes the default port. `sandbox:status` prints `RESTART METRO` after the sandbox allocates new URLs, so start Metro again with `--clear` after that line.
+
+A reset runs `pnpm sandbox:reset`. It reads `.secrets` on the tech-1060 branch. Run `direnv allow` in the worktree when the environment reads empty.
+
+### tcm
 
 ### `sandbox-dev up`
 
