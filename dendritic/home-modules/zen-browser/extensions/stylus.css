@@ -27,7 +27,8 @@
 }
 
 /* GitHub names layout wrappers after these words (.branch-action, commitHeaderRow__), so
-   each matcher stays on anchors. */
+   each matcher stays on anchors. :where() keeps the icon list out of the specificity math. The
+   Hermes rule below therefore wins on prose inside a font-mono container. */
 :is(
   code,
   pre,
@@ -58,7 +59,7 @@
   [class*="mono" i] *,
   a[class*="branch" i] *,
   a[class*="commit" i] *
-):not(
+):where(:not(
   .MaterialIcons,
   .material-icons,
   .material-icons-outlined,
@@ -76,12 +77,19 @@
   .fad,
   [class*="fa-" i],
   [class*="emoji" i]
-) {
+)) {
   font-family: "IosevkaTerm Nerd Font", monospace !important;
 }
 
-/* Hermes webapp: conversation prose in Charon; code and fences stay monospace. */
-.aui-md :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, strong, em):not(code, code *),
-.preview-markdown :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, strong, em):not(code, code *) {
+/* Hermes webapp: conversation prose in Charon. Code and fences stay monospace. */
+:is(
+  [data-slot="aui_message-content"],
+  [data-slot="aui_user-message-content"],
+  [data-slot="aui_assistant-message-content"],
+  [data-slot="aui_system-message-content"],
+  [data-selectable-text="true"],
+  .aui-md,
+  .preview-markdown
+) :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, strong, em):not(code, code *) {
   font-family: "Iosevka Charon", sans-serif !important;
 }
