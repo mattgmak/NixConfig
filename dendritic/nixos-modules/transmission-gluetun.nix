@@ -56,7 +56,7 @@
 
         gluetunImage = lib.mkOption {
           type = lib.types.str;
-          default = "docker.io/qmcgaw/gluetun:v3.41.1";
+          default = "docker.io/qmcgaw/gluetun@sha256:80faf355d0449c1074db78fdde44601cacf177f00e00f200cc315d0a9fcebd83";
           description = "Gluetun OCI image.";
         };
 
