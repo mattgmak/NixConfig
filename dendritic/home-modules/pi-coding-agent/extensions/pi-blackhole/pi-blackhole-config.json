@@ -8,10 +8,22 @@
   "compactAfterPreset": "optimized",
   "compactAfterPresets": {
     "optimized": [
-      { "window": 32768, "ratio": 0.9 },
-      { "window": 131072, "ratio": 0.8 },
-      { "window": 262144, "ratio": 0.4 },
-      { "window": 1048576, "ratio": 0.15 }
+      {
+        "window": 32768,
+        "ratio": 0.9
+      },
+      {
+        "window": 131072,
+        "ratio": 0.8
+      },
+      {
+        "window": 262144,
+        "ratio": 0.4
+      },
+      {
+        "window": 1048576,
+        "ratio": 0.15
+      }
     ]
   },
   "retainedToolOutputMaxTokens": 20000,
@@ -32,77 +44,74 @@
   "fullFoldAlways": true,
   "debug": false,
   "debugLog": false,
-
   "model": {
-    "_comment": "Base model. Ernie 5.5 Flash preview free: newest verified free id, 1M window, mandatory reasoning.",
+    "_comment": "Base model: newest verified free id, 6458ms probe, mandatory reasoning, 262k window.",
     "provider": "openrouter",
-    "id": "baidu/ernie-5.5-flash-preview:free",
+    "id": "recursive/flint-v1.1:free",
     "thinking": "high",
     "cooldownHours": 2,
-    "contextWindow": 1024000
+    "contextWindow": 262144
   },
-
   "observerModel": {
-    "_comment": "Observer 1: Nemotron 3.5 Lightning free. Fastest valid tool call at 679ms, 1M window.",
+    "_comment": "Observer 1: 515ms probe, fastest valid tool call, 1M window.",
     "provider": "openrouter",
-    "id": "nvidia/nemotron-3.5-lightning:free",
+    "id": "scaledown/toolcall:free",
     "thinking": "off",
     "cooldownHours": 2,
     "contextWindow": 1000000
   },
   "observerFallbackModels": [
     {
-      "_comment": "Observer 2: Particle 1 free. 1270ms probe, thinking off, 1M window.",
+      "_comment": "Observer 2: 1150ms probe, 1M window.",
       "provider": "openrouter",
-      "id": "particle-ai/particle-1:free",
+      "id": "baidu/ernie-5.5-flash-preview:free",
+      "thinking": "off",
+      "cooldownHours": 2,
+      "contextWindow": 1024000
+    },
+    {
+      "_comment": "Observer 3: 1282ms probe, 1M window.",
+      "provider": "openrouter",
+      "id": "nvidia/nemotron-3.5-super-vl:free",
+      "thinking": "off",
+      "cooldownHours": 2,
+      "contextWindow": 1000000
+    },
+    {
+      "_comment": "Observer 4: 1485ms probe on commandcode, 1M window.",
+      "provider": "commandcode",
+      "id": "reflection/beam-contributor:free",
       "thinking": "off",
       "cooldownHours": 2,
       "contextWindow": 1048576
     },
     {
-      "_comment": "Observer 3: Flint v1.0 free. 1367ms probe, reasoning mandatory, 262k window.",
+      "_comment": "Observer 5: 1758ms probe, 1M window.",
       "provider": "openrouter",
-      "id": "recursive/flint-v1.0:free",
-      "thinking": "low",
+      "id": "nvidia/nemotron-3.5-lightning:free",
+      "thinking": "off",
       "cooldownHours": 2,
-      "contextWindow": 262144
+      "contextWindow": 1000000
     },
     {
-      "_comment": "Observer 4: LFM 3 1.7B free. 1526ms probe, reasoning mandatory, 262k window.",
-      "provider": "openrouter",
-      "id": "liquid/lfm-3-1.7b:free",
-      "thinking": "low",
-      "cooldownHours": 2,
-      "contextWindow": 262144
-    },
-    {
-      "_comment": "Observer 5: Glyph Cluster free on commandcode. 1786ms probe, 256k window.",
-      "provider": "commandcode",
-      "id": "stealth/glyph-cluster:free",
-      "thinking": "low",
-      "cooldownHours": 2,
-      "contextWindow": 256000
-    },
-    {
-      "_comment": "Observer 6: Iceman Contributor free on opencode-go. 2516ms probe, 262k window.",
+      "_comment": "Observer 6: 2744ms probe on opencode-go, 262k window.",
       "provider": "opencode-go",
       "id": "iceman-contributor-free",
-      "thinking": "low",
+      "thinking": "off",
       "cooldownHours": 2,
       "contextWindow": 262144
     },
     {
-      "_comment": "Observer 7: Ernie 5.5 Flash preview free. 1779ms probe, mandatory high reasoning.",
+      "_comment": "Observer 7: 2834ms probe, 256k window.",
       "provider": "openrouter",
-      "id": "baidu/ernie-5.5-flash-preview:free",
-      "thinking": "high",
+      "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "thinking": "off",
       "cooldownHours": 2,
-      "contextWindow": 1024000
+      "contextWindow": 256000
     }
   ],
-
   "reflectorModel": {
-    "_comment": "Reflector 1: Nemotron 3 Ultra 550B free. Strongest free reasoning, 1M window.",
+    "_comment": "Reflector 1: strongest free reasoning, 1M window, 5487ms probe.",
     "provider": "openrouter",
     "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
     "thinking": "high",
@@ -111,7 +120,23 @@
   },
   "reflectorFallbackModels": [
     {
-      "_comment": "Reflector 2: Ernie 5.5 Flash preview free. 1779ms probe, mandatory high reasoning.",
+      "_comment": "Reflector 2: 6458ms probe, mandatory reasoning, 262k window.",
+      "provider": "openrouter",
+      "id": "recursive/flint-v1.1:free",
+      "thinking": "high",
+      "cooldownHours": 2,
+      "contextWindow": 262144
+    },
+    {
+      "_comment": "Reflector 3: 5053ms probe, 1M window.",
+      "provider": "openrouter",
+      "id": "particle-ai/particle-1:free",
+      "thinking": "high",
+      "cooldownHours": 2,
+      "contextWindow": 1048576
+    },
+    {
+      "_comment": "Reflector 4: 1150ms probe, 1M window.",
       "provider": "openrouter",
       "id": "baidu/ernie-5.5-flash-preview:free",
       "thinking": "high",
@@ -119,103 +144,86 @@
       "contextWindow": 1024000
     },
     {
-      "_comment": "Reflector 3: Particle 1 free. 1270ms probe, high reasoning, 1M window.",
-      "provider": "openrouter",
-      "id": "particle-ai/particle-1:free",
-      "thinking": "high",
-      "cooldownHours": 2,
-      "contextWindow": 1048576
-    },
-    {
-      "_comment": "Reflector 4: Hungerg free on opencode-go. 1695ms probe, 1M window.",
-      "provider": "opencode-go",
-      "id": "hungerg-free",
-      "thinking": "low",
-      "cooldownHours": 2,
-      "contextWindow": 1000000
-    },
-    {
-      "_comment": "Reflector 5: Nemotron 3.5 Lightning free. 679ms probe, 1M window.",
-      "provider": "openrouter",
-      "id": "nvidia/nemotron-3.5-lightning:free",
-      "thinking": "high",
-      "cooldownHours": 2,
-      "contextWindow": 1000000
-    },
-    {
-      "_comment": "Reflector 6: Glyph Cluster free on commandcode. 1786ms probe, 256k window.",
+      "_comment": "Reflector 5: 1485ms probe on commandcode, 1M window.",
       "provider": "commandcode",
-      "id": "stealth/glyph-cluster:free",
-      "thinking": "low",
-      "cooldownHours": 2,
-      "contextWindow": 256000
-    },
-    {
-      "_comment": "Reflector 7: HY4 Flash free on opencode-go. 3108ms probe, 1M window.",
-      "provider": "opencode-go",
-      "id": "hy4-flash-free",
+      "id": "reflection/beam-contributor:free",
       "thinking": "low",
       "cooldownHours": 2,
       "contextWindow": 1048576
+    },
+    {
+      "_comment": "Reflector 6: 2744ms probe on opencode-go, 262k window.",
+      "provider": "opencode-go",
+      "id": "iceman-contributor-free",
+      "thinking": "low",
+      "cooldownHours": 2,
+      "contextWindow": 262144
+    },
+    {
+      "_comment": "Reflector 7: 1282ms probe, 1M window.",
+      "provider": "openrouter",
+      "id": "nvidia/nemotron-3.5-super-vl:free",
+      "thinking": "high",
+      "cooldownHours": 2,
+      "contextWindow": 1000000
     }
   ],
-
   "dropperModel": {
-    "_comment": "Dropper 1: Nemotron 3.5 Lightning free. Fastest valid tool call wins the cheap retention work.",
+    "_comment": "Dropper 1: 515ms probe, thinking off, cheapest retention work.",
     "provider": "openrouter",
-    "id": "nvidia/nemotron-3.5-lightning:free",
+    "id": "scaledown/toolcall:free",
     "thinking": "off",
     "cooldownHours": 2,
     "contextWindow": 1000000
   },
   "dropperFallbackModels": [
     {
-      "_comment": "Dropper 2: Particle 1 free. 1270ms probe, thinking off, 1M window.",
+      "_comment": "Dropper 2: 1150ms probe, thinking off.",
       "provider": "openrouter",
-      "id": "particle-ai/particle-1:free",
+      "id": "baidu/ernie-5.5-flash-preview:free",
+      "thinking": "off",
+      "cooldownHours": 2,
+      "contextWindow": 1024000
+    },
+    {
+      "_comment": "Dropper 3: 1282ms probe, thinking off.",
+      "provider": "openrouter",
+      "id": "nvidia/nemotron-3.5-super-vl:free",
+      "thinking": "off",
+      "cooldownHours": 2,
+      "contextWindow": 1000000
+    },
+    {
+      "_comment": "Dropper 4: 1485ms probe on commandcode, thinking off.",
+      "provider": "commandcode",
+      "id": "reflection/beam-contributor:free",
       "thinking": "off",
       "cooldownHours": 2,
       "contextWindow": 1048576
     },
     {
-      "_comment": "Dropper 3: Flint v1.0 free. 1367ms probe, reasoning mandatory, 262k window.",
+      "_comment": "Dropper 5: 1758ms probe, thinking off.",
       "provider": "openrouter",
-      "id": "recursive/flint-v1.0:free",
-      "thinking": "low",
+      "id": "nvidia/nemotron-3.5-lightning:free",
+      "thinking": "off",
       "cooldownHours": 2,
-      "contextWindow": 262144
+      "contextWindow": 1000000
     },
     {
-      "_comment": "Dropper 4: LFM 3 1.7B free. 1526ms probe, reasoning mandatory, 262k window.",
-      "provider": "openrouter",
-      "id": "liquid/lfm-3-1.7b:free",
-      "thinking": "low",
-      "cooldownHours": 2,
-      "contextWindow": 262144
-    },
-    {
-      "_comment": "Dropper 5: Glyph Cluster free on commandcode. 1786ms probe, 256k window.",
-      "provider": "commandcode",
-      "id": "stealth/glyph-cluster:free",
-      "thinking": "low",
-      "cooldownHours": 2,
-      "contextWindow": 256000
-    },
-    {
-      "_comment": "Dropper 6: Flint v1.0 free on commandcode. 1807ms probe, 262k window.",
-      "provider": "commandcode",
-      "id": "recursive/flint-v1.0:free",
-      "thinking": "low",
-      "cooldownHours": 2,
-      "contextWindow": 262144
-    },
-    {
-      "_comment": "Dropper 7: Iceman Contributor free on opencode-go. 2516ms probe, 262k window.",
+      "_comment": "Dropper 6: 2744ms probe on opencode-go, thinking off.",
       "provider": "opencode-go",
       "id": "iceman-contributor-free",
-      "thinking": "low",
+      "thinking": "off",
       "cooldownHours": 2,
       "contextWindow": 262144
+    },
+    {
+      "_comment": "Dropper 7: 2834ms probe, thinking off.",
+      "provider": "openrouter",
+      "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "thinking": "off",
+      "cooldownHours": 2,
+      "contextWindow": 256000
     }
   ]
 }
