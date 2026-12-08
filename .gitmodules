@@ -125,3 +125,6 @@
 [submodule "sesori-ai/pr-monitor-plugin"]
 	path = vendor/sesori-ai/pr-monitor-plugin
 	url = https://github.com/sesori-ai/pr-monitor-plugin
+[submodule "mattgmak/pi-vimify"]
+	path = vendor/mattgmak/pi-vimify
+	url = https://github.com/mattgmak/pi-vimify
