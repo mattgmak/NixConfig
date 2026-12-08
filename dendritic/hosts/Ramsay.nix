@@ -58,6 +58,7 @@ in
           tailscale
           gufo
           inference
+          resticRamsay
           immich-ml
           strixHaloMemory
           cpuIdlePower

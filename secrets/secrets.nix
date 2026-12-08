@@ -101,6 +101,7 @@ in
   "restic-password.age" = {
     armor = true;
     publicKeys = [
+      Ramsay
       Goofeus
       GoofyDesky
     ];
@@ -109,6 +110,7 @@ in
   "restic-b2-env.age" = {
     armor = true;
     publicKeys = [
+      Ramsay
       Goofeus
       GoofyDesky
     ];
