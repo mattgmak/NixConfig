@@ -1,9 +1,16 @@
 {
   "externalEditor": "nvim",
-  "piVim": {
-    "labelSide": "right",
-    "changeWritesRegister": false,
-    "promptMarker": true
+  "vimify": {
+    "opts": {
+      "labelSide": "right",
+      "promptMarker": true,
+      "changeWritesRegister": false,
+      "cursorShape": true,
+      "subword": true,
+      "targets": true,
+      "externalEditor": true,
+      "exCommand": true
+    }
   },
   "lastChangelogVersion": "1.7.0",
   "defaultProvider": "balance",

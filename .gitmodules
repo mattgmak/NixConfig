@@ -104,12 +104,6 @@
 [submodule "gufo-org/lfm3-gufo-extension"]
 	path = vendor/gufo-org/lfm3-gufo-extension
 	url = https://github.com/gufo-org/lfm3-gufo-extension
-[submodule "justmytwospence/pi-plugins"]
-	path = vendor/justmytwospence/pi-plugins
-	url = https://github.com/justmytwospence/pi-plugins.git
-[submodule "mattgmak/pi-vim"]
-	path = vendor/mattgmak/pi-vim
-	url = https://github.com/mattgmak/pi-vim.git
 [submodule "robbyczgw-cla/hermes-ui-plus"]
 	path = vendor/robbyczgw-cla/hermes-ui-plus
 	url = https://github.com/robbyczgw-cla/hermes-ui-plus
