@@ -29,7 +29,10 @@ pnpm check-types
 ./node_modules/.bin/biome check --write <each changed file>
 pnpm lint:changed <base>
 pnpm --filter <package> test:unit
+pnpm --filter <package> test:component
 ```
+
+Mobile also runs `check-types:component`. CI runs it, so a local pass means nothing without it.
 
 A backend change runs `pnpm --filter @repo/backend test` too. A mobile component change runs
 `pnpm --filter drpom-mobile-app test:component`.
