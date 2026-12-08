@@ -2,9 +2,11 @@
   "externalEditor": "nvim",
   "vimify": {
     "opts": {
-      "labelSide": "right",
+      "labelSide": "both",
       "promptMarker": true,
       "changeWritesRegister": false,
+      "uppercaseRedo": true,
+      "visualPutBefore": true,
       "cursorShape": true,
       "subword": true,
       "targets": true,
