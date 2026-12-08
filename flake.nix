@@ -142,9 +142,10 @@
     };
 
     hermes-agent = {
-      # v0.23.1, rev 3b421578588243f920886e6fe79a6faa87ea026e. The stable tag
-      # carries the patchelf fix for NixOS/patchelf#674 from the canary line.
-      url = "github:NousResearch/hermes-agent/v0.23.1";
+      # v0.23.6. The stable tag carries the patchelf fix for NixOS/patchelf#674
+      # from the canary line, and the fix for the orphaned include_editorial
+      # kwarg that made GET /v1/skills answer 500.
+      url = "github:NousResearch/hermes-agent/v0.23.6";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

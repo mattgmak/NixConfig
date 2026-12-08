@@ -28,7 +28,7 @@
       '';
       # The flake input pins the release tag. Pass the tag into the install stamp,
       # which the CLI and Electron read, via the parameter override, not overrideAttrs.
-      hermesVersion = "0.23.1";
+      hermesVersion = "0.23.6";
       # The plugin imports hindsight_client and hindsight_embed at provider
       # init. Neither ships in the sealed Hermes venv, so both join
       # extraPythonPackages. Declared deps stay unlisted: each one already
@@ -439,6 +439,44 @@
           # client-direct voice hands remote clients the loopback ASR URL, so
           # every client transcribes through the gateway relay instead.
           voice.client_direct = false;
+          # The wake-word engine lives in a separate lazy-install venv, and NixOS
+          # disables lazy installs, so every GUI connect logs a listener failure
+          # while this key stays on. The headless host has no microphone to arm.
+          wake_word.enabled = false;
+          # Bundled skills this host cannot use. A disabled name also refuses
+          # skill_view, so the list keeps every skill the sessions load plus
+          # computer-use, pdf, blocked-page-recovery, the software-development set.
+          # The platform filter already drops the macos-only apple/* rows, so they
+          # stay unlisted.
+          skills.disabled = [
+            "arxiv"
+            "architecture-diagram"
+            "ascii-video"
+            "baoyu-infographic"
+            "claude-code"
+            "claude-design"
+            "codex"
+            "competitor-news-monitor"
+            "document-to-action-items"
+            "email-inbox-triage"
+            "google-workspace"
+            "grounded-citations"
+            "himalaya"
+            "humanizer"
+            "manim-video"
+            "maps"
+            "meeting-action-items"
+            "microsoft-office"
+            "obsidian"
+            "p5js"
+            "popular-web-designs"
+            "product-price-monitor"
+            "songwriting-and-ai-music"
+            "teams-meeting-pipeline"
+            "weekly-review-planning"
+            "xurl"
+            "youtube-content"
+          ];
           # The active context engine. vcc (hermes-vcc-engine) replaces the
           # built-in ContextCompressor with deterministic no-LLM compaction;
           # it subclasses the built-in, so the compression.* keys below apply.
