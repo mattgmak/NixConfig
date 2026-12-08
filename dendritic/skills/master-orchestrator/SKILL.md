@@ -65,7 +65,7 @@ bg_bash { action: "start", name: "lane-health-tick", command: "bash ~/.pi/agent/
 
 The tick wakes you, prints one line per pane, and exits. Start the next tick in the same turn. Stop when the last lane reports.
 
-One tick runs at a time. Before you start one, check `bg_bash { action: "list" }` for a running `lane-health-tick`, and cancel every extra.
+One tick runs at a time. `scripts/lane-health-tick.sh` holds `flock` on `/tmp/agent-tmp/<project>/lane-health-tick.lock`, so a second tick prints `already running` and exits. Trust that line: start no replacement tick when it appears. If `bg_bash { action: "list" }` shows two, cancel the newer one.
 
 | Flag | Act |
 |---|---|
