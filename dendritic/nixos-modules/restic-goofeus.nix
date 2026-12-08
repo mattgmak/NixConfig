@@ -40,6 +40,8 @@
           "/var/lib/glance"
           "/var/lib/copyparty"
           "/var/lib/immich"
+          "/var/lib/transmission"
+          "/var/lib/transmission-gluetun"
           "/mnt/2TBSeagateHDD/radicale"
           "/mnt/2TBSeagateHDD/syncthing"
         ];
