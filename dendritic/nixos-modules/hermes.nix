@@ -28,7 +28,7 @@
       '';
       # The flake input pins the release tag. Pass the tag into the install stamp,
       # which the CLI and Electron read, via the parameter override, not overrideAttrs.
-      hermesVersion = "0.23.6";
+      hermesVersion = "1.0.0";
       # The plugin imports hindsight_client and hindsight_embed at provider
       # init. Neither ships in the sealed Hermes venv, so both join
       # extraPythonPackages. Declared deps stay unlisted: each one already
@@ -36,22 +36,22 @@
       # dontCheckRuntimeDeps suppresses the nixpkgs check that demands them.
       hindsightClientPy = pkgs.python3.pkgs.buildPythonPackage {
         pname = "hindsight-client";
-        version = "0.10.3";
+        version = "1.2.0";
         format = "wheel";
         src = pkgs.fetchurl {
-          url = "https://files.pythonhosted.org/packages/54/31/5157bd9f73dca7ef2516470ff85818e03d6167f031cfcc96ff1c263ebc12/hindsight_client-0.10.3-py3-none-any.whl";
-          hash = "sha256-tNDRu8KdzU7yWkojoIpIBG1TN7cEva+rsC0AENKZoGg=";
+          url = "https://files.pythonhosted.org/packages/6a/d0/848c7734d37215df53353dcea3de326ecc3bab6d908a12621530f5b81562/hindsight_client-1.2.0-py3-none-any.whl";
+          hash = "sha256-aQxyihcgep5N8LJsMqvR3+5ifRiVYViB8w7XCatBJsM=";
         };
         doCheck = false;
         dontCheckRuntimeDeps = true;
       };
       hindsightEmbedPy = pkgs.python3.pkgs.buildPythonPackage {
         pname = "hindsight-embed";
-        version = "0.10.3";
+        version = "1.2.0";
         format = "wheel";
         src = pkgs.fetchurl {
-          url = "https://files.pythonhosted.org/packages/f3/c4/4854a2e245937026dcdf3291506dc51b16dc9dcb9e673c8f6c4668d76632/hindsight_embed-0.10.3-py3-none-any.whl";
-          hash = "sha256-KQuB2DY+mW8Wb1M9MsYec0r10QRpWiUrDg9ynPNuzPE=";
+          url = "https://files.pythonhosted.org/packages/7e/98/b58a47f65e2d10e57f3b4870f81022d625535a1339786de6ad800b9acbfd/hindsight_embed-1.2.0-py3-none-any.whl";
+          hash = "sha256-sUIRLaTChWS0EEwAVdpvhukzj92kevxQUt5INqX/LgY=";
         };
         doCheck = false;
         dontCheckRuntimeDeps = true;
@@ -84,12 +84,12 @@
       # render the settings form.
       hindsightPlugin = pkgs.stdenv.mkDerivation {
         pname = "hindsight";
-        version = "1.2.3";
+        version = "2.0.0";
         src = pkgs.fetchFromGitHub {
           owner = "vectorize-io";
           repo = "hindsight";
-          rev = "d952b6e655fccab4581ee0722b51c5f103873d12";
-          hash = "sha256-qEjN1JRGLH7iGDkCEEeIG5ciFRpggvMbjjmrQP+ThCo=";
+          rev = "0aca9f80ec87237756c445ac27bf9e5affdc67fe";
+          hash = "sha256-7eG12P7synJxuxZ4Dg/resCmoM+mLFcGiKjnOwOuCYQ=";
         };
         dontUnpack = true;
         dontConfigure = true;
