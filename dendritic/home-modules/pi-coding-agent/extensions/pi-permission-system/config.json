@@ -20,6 +20,8 @@
     },
     "bash": {
       "*": "allow",
+      "cd *": "allow",
+      "eval *": "deny",
       "rm -rf *": "deny",
       "tmux kill-server*": {
         "action": "deny",
@@ -91,6 +93,8 @@
     },
     "bg_bash": {
       "*": "allow",
+      "cd *": "allow",
+      "eval *": "deny",
       "rm -rf *": "deny",
       "tmux kill-server*": {
         "action": "deny",
@@ -176,7 +180,8 @@
       "bladebro": "allow",
       "github-readonly": "allow",
       "manzanas": "allow",
-      "nixos": "allow"
+      "nixos": "allow",
+      "pr_monitor": "allow"
     },
     "external_directory": "allow"
   }
