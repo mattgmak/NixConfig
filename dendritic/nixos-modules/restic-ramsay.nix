@@ -8,8 +8,8 @@
           file = ../../secrets/restic-password.age;
           mode = "0400";
         };
-        restic-b2-env = {
-          file = ../../secrets/restic-b2-env.age;
+        restic-b2-ramsay-env = {
+          file = ../../secrets/restic-b2-ramsay-env.age;
           mode = "0400";
         };
       };
@@ -18,7 +18,7 @@
         initialize = true;
         user = "root";
         passwordFile = config.age.secrets.restic-password.path;
-        environmentFile = config.age.secrets.restic-b2-env.path;
+        environmentFile = config.age.secrets.restic-b2-ramsay-env.path;
         repository = "s3:https://s3.eu-central-003.backblazeb2.com/RamsayBackup/";
         createWrapper = true;
         extraOptions = [ "s3.region=eu-central-003" ];

@@ -116,6 +116,15 @@ in
     ];
   };
 
+  "restic-b2-ramsay-env.age" = {
+    armor = true;
+    publicKeys = [
+      Ramsay
+      Goofeus
+      GoofyDesky
+    ];
+  };
+
   "opencode-api-key.age" = {
     armor = true;
     publicKeys = piRecipients ++ [ MacMiniHost ];
