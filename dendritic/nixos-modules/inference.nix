@@ -20,9 +20,9 @@
       d1Mmproj = "${modelsDir}/d1/mmproj-d1-Omni-2B-BF16.gguf";
 
       qwen4Sc117Model = "${modelsDir}/qwen4-sc117/UD-Q4_K_XL/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00001-of-00002.gguf";
-      qwen4OssoftModel = "${modelsDir}/qwen4-ossoft/UD-Q4_K_XL/Qwen4-35B-A3B-Uncensored-Heretic-v2-UD-Q4_K_XL-00001-of-00002.gguf";
+      qwen4OssoftModel = "${modelsDir}/qwen4-ossoft/Qwen4-35B-A3B-Uncensored-Heretic-v2-UD-Q4_K_XL-00001-of-00002.gguf";
       qwen4GbuzhfModel = "${modelsDir}/qwen4-gbuzhf/Qwen4-35B-A3B-UD-Q4_K_XL-ablit-00001-of-00002.gguf";
-      qwen4LavModel = "${modelsDir}/qwen4-lav/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00001-of-00002.gguf";
+      qwen4LavModel = "${modelsDir}/qwen4-lav/UD-Q4_K_XL/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00001-of-00002.gguf";
       thinkingcapRcoModel = "${modelsDir}/thinkingcap-rco/ThinkingCap-Qwen3.8-Flash-Next-RCO-3.8bpw-00001-of-00002.gguf";
 
       # Upstream helper: same flags as the CLI, so no flag name is retyped here.

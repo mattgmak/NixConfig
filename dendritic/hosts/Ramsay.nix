@@ -593,8 +593,6 @@ in
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
-            # curl --create-dirs honours the umask. The ASR unit runs as a
-            # DynamicUser, so a 0750 model dir hides config.json from it.
             UMask = "0022";
           };
           path = [
@@ -617,9 +615,13 @@ in
               printf '%s\n' "$2" >> "$keep"
             }
 
+            # curl --create-dirs creates 0750 dirs and ignores UMask. The serve units
+            # run as a DynamicUser, so mkdir plus chmod keeps every model dir 0755.
             fetch() {
               [ -s "$2" ] && exit 0
-              curl -fL --retry 3 --retry-all-errors --create-dirs -o "$2.part" "$1"
+              mkdir -p "$(dirname "$2")"
+              chmod 0755 "$(dirname "$2")"
+              curl -fL --retry 3 --retry-all-errors -o "$2.part" "$1"
               mv "$2.part" "$2"
             }
             export -f fetch
@@ -697,7 +699,7 @@ in
             # Qwen4 and ThinkingCap benchmark candidates. Each repo ships the
             # weights in two shards; the engine reads the first and resolves the
             # second beside it.
-            sc117=https://huggingface.co/SC117/Qwen4-35B-A3B-abliterated-UD-GGUF/resolve/adc42b50b4e9d545577a7c81303caeba9cd18373
+            sc117=https://huggingface.co/SC117/Qwen4-35B-A3B-abliterated-UD-GGUF/resolve/adc42b50ad912f36717a5c8836bd1922a18caac7
             for file in \
               UD-Q4_K_XL/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00001-of-00002.gguf \
               UD-Q4_K_XL/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00002-of-00002.gguf
@@ -705,15 +707,15 @@ in
               want "$sc117/$file" "$root/qwen4-sc117/$file"
             done
 
-            ossoft=https://huggingface.co/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v2-GGUF/resolve/9453bed0b621c26943374c20e574280ca2d82b2a
+            ossoft=https://huggingface.co/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v2-GGUF/resolve/9453bed061d2ff6e46a0546c129c7469c18dee45
             for file in \
-              UD-Q4_K_XL/Qwen4-35B-A3B-Uncensored-Heretic-v2-UD-Q4_K_XL-00001-of-00002.gguf \
-              UD-Q4_K_XL/Qwen4-35B-A3B-Uncensored-Heretic-v2-UD-Q4_K_XL-00002-of-00002.gguf
+              Qwen4-35B-A3B-Uncensored-Heretic-v2-UD-Q4_K_XL-00001-of-00002.gguf \
+              Qwen4-35B-A3B-Uncensored-Heretic-v2-UD-Q4_K_XL-00002-of-00002.gguf
             do
               want "$ossoft/$file" "$root/qwen4-ossoft/$file"
             done
 
-            gbuzhf=https://huggingface.co/gbuzhf/Qwen4-35B-A3B-UD-Q4_K_XL-abliterated-GGUF/resolve/7b38fcd3f6bfeba999b76f4b27150e825c7e1772
+            gbuzhf=https://huggingface.co/gbuzhf/Qwen4-35B-A3B-UD-Q4_K_XL-abliterated-GGUF/resolve/7b38fcd3362d0116231557ef1f68d96cf7a26366
             for file in \
               Qwen4-35B-A3B-UD-Q4_K_XL-ablit-00001-of-00002.gguf \
               Qwen4-35B-A3B-UD-Q4_K_XL-ablit-00002-of-00002.gguf
@@ -721,10 +723,10 @@ in
               want "$gbuzhf/$file" "$root/qwen4-gbuzhf/$file"
             done
 
-            lav=https://huggingface.co/lavendercomputing/Qwen4-35B-A3B-abliterated-GGUF/resolve/544d12c91ff1a7c693cab3bc71d6826735ef201d
+            lav=https://huggingface.co/lavendercomputing/Qwen4-35B-A3B-abliterated-GGUF/resolve/544d12c9d79f861629265f73fb89ee09a7b8b963
             for file in \
-              Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00001-of-00002.gguf \
-              Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00002-of-00002.gguf
+              UD-Q4_K_XL/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00001-of-00002.gguf \
+              UD-Q4_K_XL/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00002-of-00002.gguf
             do
               want "$lav/$file" "$root/qwen4-lav/$file"
             done
