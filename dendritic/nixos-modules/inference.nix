@@ -19,6 +19,12 @@
       d1Model = "${modelsDir}/d1/d1-Omni-2B-Q8_0.gguf";
       d1Mmproj = "${modelsDir}/d1/mmproj-d1-Omni-2B-BF16.gguf";
 
+      qwen4Sc117Model = "${modelsDir}/qwen4-sc117/UD-Q4_K_XL/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00001-of-00002.gguf";
+      qwen4OssoftModel = "${modelsDir}/qwen4-ossoft/UD-Q4_K_XL/Qwen4-35B-A3B-Uncensored-Heretic-v2-UD-Q4_K_XL-00001-of-00002.gguf";
+      qwen4GbuzhfModel = "${modelsDir}/qwen4-gbuzhf/Qwen4-35B-A3B-UD-Q4_K_XL-ablit-00001-of-00002.gguf";
+      qwen4LavModel = "${modelsDir}/qwen4-lav/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00001-of-00002.gguf";
+      thinkingcapRcoModel = "${modelsDir}/thinkingcap-rco/ThinkingCap-Qwen3.8-Flash-Next-RCO-3.8bpw-00001-of-00002.gguf";
+
       # Upstream helper: same flags as the CLI, so no flag name is retyped here.
       gufoServe = args: inputs.gufo.lib.mkGufoServe ({ gufo = pkgs.gufo; } // args);
     in
@@ -44,6 +50,26 @@
               proxy = "http://127.0.0.1:8751";
               models = [ "halogen-flash-next-thinkingcap-abliterated" ];
             };
+            gufo-qwen4-sc117 = {
+              proxy = "http://127.0.0.1:8183";
+              models = [ "qwen4-sc117" ];
+            };
+            gufo-qwen4-ossoft = {
+              proxy = "http://127.0.0.1:8184";
+              models = [ "qwen4-ossoft" ];
+            };
+            gufo-qwen4-gbuzhf = {
+              proxy = "http://127.0.0.1:8185";
+              models = [ "qwen4-gbuzhf" ];
+            };
+            gufo-qwen4-lav = {
+              proxy = "http://127.0.0.1:8186";
+              models = [ "qwen4-lav" ];
+            };
+            gufo-thinkingcap-legacy = {
+              proxy = "http://127.0.0.1:8187";
+              models = [ "thinkingcap-legacy" ];
+            };
           };
 
           # Peers list under peer/model. A pin selector gives the clean id.
@@ -58,6 +84,31 @@
               strategy = "pin";
               unlisted = true;
               targets = [ "halogen-thinkingcap/halogen-flash-next-thinkingcap-abliterated" ];
+            };
+            qwen4-sc117 = {
+              strategy = "pin";
+              unlisted = true;
+              targets = [ "gufo-qwen4-sc117/qwen4-sc117" ];
+            };
+            qwen4-ossoft = {
+              strategy = "pin";
+              unlisted = true;
+              targets = [ "gufo-qwen4-ossoft/qwen4-ossoft" ];
+            };
+            qwen4-gbuzhf = {
+              strategy = "pin";
+              unlisted = true;
+              targets = [ "gufo-qwen4-gbuzhf/qwen4-gbuzhf" ];
+            };
+            qwen4-lav = {
+              strategy = "pin";
+              unlisted = true;
+              targets = [ "gufo-qwen4-lav/qwen4-lav" ];
+            };
+            thinkingcap-legacy = {
+              strategy = "pin";
+              unlisted = true;
+              targets = [ "gufo-thinkingcap-legacy/thinkingcap-legacy" ];
             };
           };
         };
@@ -152,6 +203,198 @@
 
           DynamicUser = true;
           CacheDirectory = "gufo-asr";
+          SupplementaryGroups = [
+            "render"
+            "video"
+          ];
+          LimitMEMLOCK = "infinity";
+          Environment = [ "GPU_MAX_HW_QUEUES=1" ];
+          PrivateDevices = false;
+          PrivateUsers = false;
+          ProtectHome = true;
+          ProtectSystem = "strict";
+          PrivateTmp = true;
+          NoNewPrivileges = true;
+          WorkingDirectory = "/tmp";
+        };
+      };
+
+      # Benchmark units for the Qwen4/ThinkingCap comparison. No wantedBy: they
+      # start manually so the Halogen stack keeps the resident model.
+      systemd.services.gufo-qwen4-sc117 = {
+        description = "gufo LLM (Qwen4-35B-A3B abliterated, SC117)";
+        after = [
+          "network.target"
+          "gufo-models.service"
+        ];
+        wants = [ "gufo-models.service" ];
+        serviceConfig = {
+          Type = "exec";
+          ExecStart = gufoServe {
+            modality = "llm";
+            model = qwen4Sc117Model;
+            host = "127.0.0.1";
+            port = 8183;
+            context = 65536;
+            servedModelName = "qwen4-sc117";
+          };
+          Restart = "on-failure";
+          RestartSec = 5;
+
+          DynamicUser = true;
+          CacheDirectory = "gufo-qwen4-sc117";
+          SupplementaryGroups = [
+            "render"
+            "video"
+          ];
+          LimitMEMLOCK = "infinity";
+          Environment = [ "GPU_MAX_HW_QUEUES=1" ];
+          PrivateDevices = false;
+          PrivateUsers = false;
+          ProtectHome = true;
+          ProtectSystem = "strict";
+          PrivateTmp = true;
+          NoNewPrivileges = true;
+          WorkingDirectory = "/tmp";
+        };
+      };
+
+      systemd.services.gufo-qwen4-ossoft = {
+        description = "gufo LLM (Qwen4-35B-A3B Uncensored Heretic v2)";
+        after = [
+          "network.target"
+          "gufo-models.service"
+        ];
+        wants = [ "gufo-models.service" ];
+        serviceConfig = {
+          Type = "exec";
+          ExecStart = gufoServe {
+            modality = "llm";
+            model = qwen4OssoftModel;
+            host = "127.0.0.1";
+            port = 8184;
+            context = 65536;
+            servedModelName = "qwen4-ossoft";
+          };
+          Restart = "on-failure";
+          RestartSec = 5;
+
+          DynamicUser = true;
+          CacheDirectory = "gufo-qwen4-ossoft";
+          SupplementaryGroups = [
+            "render"
+            "video"
+          ];
+          LimitMEMLOCK = "infinity";
+          Environment = [ "GPU_MAX_HW_QUEUES=1" ];
+          PrivateDevices = false;
+          PrivateUsers = false;
+          ProtectHome = true;
+          ProtectSystem = "strict";
+          PrivateTmp = true;
+          NoNewPrivileges = true;
+          WorkingDirectory = "/tmp";
+        };
+      };
+
+      systemd.services.gufo-qwen4-gbuzhf = {
+        description = "gufo LLM (Qwen4-35B-A3B abliterated, gbuzhf)";
+        after = [
+          "network.target"
+          "gufo-models.service"
+        ];
+        wants = [ "gufo-models.service" ];
+        serviceConfig = {
+          Type = "exec";
+          ExecStart = gufoServe {
+            modality = "llm";
+            model = qwen4GbuzhfModel;
+            host = "127.0.0.1";
+            port = 8185;
+            context = 65536;
+            servedModelName = "qwen4-gbuzhf";
+          };
+          Restart = "on-failure";
+          RestartSec = 5;
+
+          DynamicUser = true;
+          CacheDirectory = "gufo-qwen4-gbuzhf";
+          SupplementaryGroups = [
+            "render"
+            "video"
+          ];
+          LimitMEMLOCK = "infinity";
+          Environment = [ "GPU_MAX_HW_QUEUES=1" ];
+          PrivateDevices = false;
+          PrivateUsers = false;
+          ProtectHome = true;
+          ProtectSystem = "strict";
+          PrivateTmp = true;
+          NoNewPrivileges = true;
+          WorkingDirectory = "/tmp";
+        };
+      };
+
+      systemd.services.gufo-qwen4-lav = {
+        description = "gufo LLM (Qwen4-35B-A3B abliterated, lavendercomputing)";
+        after = [
+          "network.target"
+          "gufo-models.service"
+        ];
+        wants = [ "gufo-models.service" ];
+        serviceConfig = {
+          Type = "exec";
+          ExecStart = gufoServe {
+            modality = "llm";
+            model = qwen4LavModel;
+            host = "127.0.0.1";
+            port = 8186;
+            context = 65536;
+            servedModelName = "qwen4-lav";
+          };
+          Restart = "on-failure";
+          RestartSec = 5;
+
+          DynamicUser = true;
+          CacheDirectory = "gufo-qwen4-lav";
+          SupplementaryGroups = [
+            "render"
+            "video"
+          ];
+          LimitMEMLOCK = "infinity";
+          Environment = [ "GPU_MAX_HW_QUEUES=1" ];
+          PrivateDevices = false;
+          PrivateUsers = false;
+          ProtectHome = true;
+          ProtectSystem = "strict";
+          PrivateTmp = true;
+          NoNewPrivileges = true;
+          WorkingDirectory = "/tmp";
+        };
+      };
+
+      systemd.services.gufo-thinkingcap-legacy = {
+        description = "gufo LLM (ThinkingCap Qwen3.8-Flash-Next RCO 3.8bpw)";
+        after = [
+          "network.target"
+          "gufo-models.service"
+        ];
+        wants = [ "gufo-models.service" ];
+        serviceConfig = {
+          Type = "exec";
+          ExecStart = gufoServe {
+            modality = "llm";
+            model = thinkingcapRcoModel;
+            host = "127.0.0.1";
+            port = 8187;
+            context = 65536;
+            servedModelName = "thinkingcap-legacy";
+          };
+          Restart = "on-failure";
+          RestartSec = 5;
+
+          DynamicUser = true;
+          CacheDirectory = "gufo-thinkingcap-legacy";
           SupplementaryGroups = [
             "render"
             "video"

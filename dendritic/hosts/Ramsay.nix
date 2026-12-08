@@ -694,6 +694,49 @@ in
               want "$tc/tokenizer/$file" "$root/halogen-thinkingcap/tokenizer/$file"
             done
 
+            # Qwen4 and ThinkingCap benchmark candidates. Each repo ships the
+            # weights in two shards; the engine reads the first and resolves the
+            # second beside it.
+            sc117=https://huggingface.co/SC117/Qwen4-35B-A3B-abliterated-UD-GGUF/resolve/adc42b50b4e9d545577a7c81303caeba9cd18373
+            for file in \
+              UD-Q4_K_XL/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00001-of-00002.gguf \
+              UD-Q4_K_XL/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00002-of-00002.gguf
+            do
+              want "$sc117/$file" "$root/qwen4-sc117/$file"
+            done
+
+            ossoft=https://huggingface.co/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v2-GGUF/resolve/9453bed0b621c26943374c20e574280ca2d82b2a
+            for file in \
+              UD-Q4_K_XL/Qwen4-35B-A3B-Uncensored-Heretic-v2-UD-Q4_K_XL-00001-of-00002.gguf \
+              UD-Q4_K_XL/Qwen4-35B-A3B-Uncensored-Heretic-v2-UD-Q4_K_XL-00002-of-00002.gguf
+            do
+              want "$ossoft/$file" "$root/qwen4-ossoft/$file"
+            done
+
+            gbuzhf=https://huggingface.co/gbuzhf/Qwen4-35B-A3B-UD-Q4_K_XL-abliterated-GGUF/resolve/7b38fcd3f6bfeba999b76f4b27150e825c7e1772
+            for file in \
+              Qwen4-35B-A3B-UD-Q4_K_XL-ablit-00001-of-00002.gguf \
+              Qwen4-35B-A3B-UD-Q4_K_XL-ablit-00002-of-00002.gguf
+            do
+              want "$gbuzhf/$file" "$root/qwen4-gbuzhf/$file"
+            done
+
+            lav=https://huggingface.co/lavendercomputing/Qwen4-35B-A3B-abliterated-GGUF/resolve/544d12c91ff1a7c693cab3bc71d6826735ef201d
+            for file in \
+              Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00001-of-00002.gguf \
+              Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00002-of-00002.gguf
+            do
+              want "$lav/$file" "$root/qwen4-lav/$file"
+            done
+
+            tcrco=https://huggingface.co/bottlecapai/ThinkingCap-Qwen3.8-Flash-Next-GGUF-RCO-3.8bpw/resolve/6b42d96bf29bc48adba6f2a721e51a5c42476067
+            for file in \
+              ThinkingCap-Qwen3.8-Flash-Next-RCO-3.8bpw-00001-of-00002.gguf \
+              ThinkingCap-Qwen3.8-Flash-Next-RCO-3.8bpw-00002-of-00002.gguf
+            do
+              want "$tcrco/$file" "$root/thinkingcap-rco/$file"
+            done
+
             # The bench trees live on this filesystem and hold the same bytes, so
             # a hardlink costs no space and no download. A dest that exists wins,
             # and the bench file is only read as the link target.
