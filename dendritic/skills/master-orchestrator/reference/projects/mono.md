@@ -103,6 +103,20 @@ A lane reads the area doc before its first edit.
 
 Convex code also reads `packages/backend/convex/_generated/ai/guidelines.md` first.
 
+## Human review replies
+
+A human review comment waits for the user. Never post a reply to it on your own.
+
+Draft the reply, show it in the session, and post it only after the user approves the text.
+Save each draft under `<flag-dir>/review-replies/<pr>-<thread id>.md` so a later turn can
+reuse it.
+
+An approval names the text, or asks for a change. A change returns to the draft. Nothing
+reaches GitHub before that word.
+
+A CodeRabbit inline thread stays automatic: the lane replies once, as section `## Review
+threads` of `SKILL.md` says. The approval gate covers human reviewers only.
+
 ## Mac build
 
 `/Volumes/Kingston480GB/mono-build/` holds `repo`, `DerivedData`, `store`, `logs`,
