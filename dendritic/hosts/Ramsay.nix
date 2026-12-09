@@ -723,13 +723,14 @@ in
               want "$gbuzhf/$file" "$root/qwen4-gbuzhf/$file"
             done
 
-            atomicchat=https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/resolve/95e7771c7eddf10c46201b6f425bf03d353b175c
-            for file in \
-              Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00001-of-00002.gguf \
-              Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00002-of-00002.gguf
-            do
-              want "$atomicchat/$file" "$root/qwen4-atomicchat/$file"
-            done
+            # AD-Q4_K_M trunk plus the repo's IQ4_NL PLE shard. The bundled
+            # shard 2 is Q5_0, which the loader rejects. The Compact-v2 shard 2
+            # is the same table at IQ4_NL and already declares shard 2 of 2.
+            atomicchat=https://huggingface.co/AtomicChat/Qwen4-35B-A3B-GGUF/resolve/main
+            want "$atomicchat/Qwen4-35B-A3B-AD-Q4_K_M-00001-of-00002.gguf" \
+              "$root/qwen4-atomicchat/Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00001-of-00002.gguf"
+            want "$atomicchat/Qwen4-35B-A3B-AD-Q4_K_M-Compact-v2-00002-of-00002.gguf" \
+              "$root/qwen4-atomicchat/Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00002-of-00002.gguf"
 
             cmod=https://huggingface.co/cmod/Qwen4-35B-A3B-Unbound-GGUF/resolve/110c8598c8b7f975b8f0cadfd2f442b7166884dd
             for file in \
