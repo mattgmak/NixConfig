@@ -735,7 +735,8 @@ in
             cmod=https://huggingface.co/cmod/Qwen4-35B-A3B-Unbound-GGUF/resolve/110c8598c8b7f975b8f0cadfd2f442b7166884dd
             for file in \
               Qwen4-35B-A3B-Unbound-HQ4_K_XL-00001-of-00002.gguf \
-              Qwen4-35B-A3B-Unbound-HQ4_K_XL-00002-of-00002.gguf
+              Qwen4-35B-A3B-Unbound-HQ4_K_XL-00002-of-00002.gguf \
+              mtp-Qwen4-35B-A3B-Q8_0.gguf
             do
               want "$cmod/$file" "$root/qwen4-cmod/$file"
             done

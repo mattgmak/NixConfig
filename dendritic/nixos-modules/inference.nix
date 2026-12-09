@@ -25,6 +25,7 @@
       qwen4CmodModel = "${modelsDir}/qwen4-cmod/Qwen4-35B-A3B-Unbound-HQ4_K_XL-00001-of-00002.gguf";
       qwen4NokeepModel = "${modelsDir}/qwen4-nokeep/Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf";
       qwen4NokeepMtp = "${modelsDir}/qwen4-nokeep/MTP/mtp-Qwen4-35B-A3B-Unbound-Q8_0.gguf";
+      qwen4CmodMtp = "${modelsDir}/qwen4-cmod/mtp-Qwen4-35B-A3B-Q8_0.gguf";
       thinkingcapRcoModel = "${modelsDir}/thinkingcap-rco/ThinkingCap-Qwen3.8-Flash-Next-RCO-3.8bpw-00001-of-00002.gguf";
 
       # Upstream helper: same flags as the CLI, so no flag name is retyped here.
@@ -486,6 +487,39 @@
 
           DynamicUser = true;
           CacheDirectory = "gufo-qwen4-nokeep-mtp";
+          SupplementaryGroups = [
+            "render"
+            "video"
+          ];
+          LimitMEMLOCK = "infinity";
+          Environment = [ "GPU_MAX_HW_QUEUES=1" ];
+          PrivateDevices = false;
+          PrivateUsers = false;
+          ProtectHome = true;
+          ProtectSystem = "strict";
+          PrivateTmp = true;
+          NoNewPrivileges = true;
+          WorkingDirectory = "/tmp";
+        };
+      };
+
+      # cmod drafter variant. Its MTP head ships inside the repo rather than
+      # beside the shards, so the manifest fetches it into the cmod dir.
+      systemd.services.gufo-qwen4-cmod-mtp = {
+        description = "gufo LLM (Qwen4 Unbound v1.0 cmod HQ4_K_XL, MTP drafter)";
+        after = [
+          "network.target"
+          "gufo-models.service"
+        ];
+        wants = [ "gufo-models.service" ];
+        serviceConfig = {
+          Type = "exec";
+          ExecStart = "${pkgs.gufo}/bin/gufo serve --host 127.0.0.1 --port 8192 llm --model ${qwen4CmodModel} --served-model-name qwen4-cmod-mtp --context 65536 --speculative mtp --mtp-model ${qwen4CmodMtp}";
+          Restart = "on-failure";
+          RestartSec = 5;
+
+          DynamicUser = true;
+          CacheDirectory = "gufo-qwen4-cmod-mtp";
           SupplementaryGroups = [
             "render"
             "video"
