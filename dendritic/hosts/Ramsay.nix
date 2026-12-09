@@ -816,7 +816,7 @@ SEED
             ple="$root/qwen4-nokeep/Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00002-of-00002.gguf"
             trunk="$root/qwen4-nokeep/Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf"
             if [ -s "$ple" ] && [ -s "$trunk" ] &&
-              ! ${pkgs.python3}/bin/python3 ${../../scripts/patch_ple_shard.py} --check "$ple" >/dev/null 2>&1; then
+              ! ${pkgs.python3}/bin/python3 ${../../scripts/patch_ple_shard.py} --check "$ple" "$trunk" >/dev/null 2>&1; then
               echo "stamp split keys onto the PLE table"
               ${pkgs.python3}/bin/python3 ${../../scripts/patch_ple_shard.py} "$ple" "$ple.patched" "$trunk"
               mv "$ple.patched" "$ple"

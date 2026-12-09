@@ -8,7 +8,8 @@ split.tensors.count, so the pair loads as trunk plus PLE. Tensor bytes and
 offsets stay untouched, so the result holds the published weights.
 
 Usage: patch_ple_shard.py <src.gguf> <dst.gguf> <trunk.gguf>
-       patch_ple_shard.py --check <src.gguf>   (exit 0 when split keys exist)
+       patch_ple_shard.py --check <src.gguf> <trunk.gguf>
+           (exit 0 when src already declares shard 2 of the trunk's split)
 """
 import shutil
 import struct
@@ -105,9 +106,14 @@ def parse(path):
 
 
 def main():
-    if len(sys.argv) == 3 and sys.argv[1] == "--check":
-        names = {n for n, _, _, _, _ in parse(sys.argv[2])["kvs"]}
-        raise SystemExit(0 if {"split.no", "split.count"} <= names else 1)
+    if len(sys.argv) == 4 and sys.argv[1] == "--check":
+        # The engram tables ship split.no=0, split.count=1, so the keys alone
+        # prove nothing. Compare against the trunk's shard count.
+        want = next((v for n, _, v, _, _ in parse(sys.argv[3])["kvs"]
+                     if n == "split.count"), 2)
+        got = {n: v for n, _, v, _, _ in parse(sys.argv[2])["kvs"]}
+        ok = got.get("split.no") == 1 and got.get("split.count") == want
+        raise SystemExit(0 if ok else 1)
     if len(sys.argv) != 4:
         raise SystemExit(__doc__)
     src, dst, trunk = sys.argv[1:4]
