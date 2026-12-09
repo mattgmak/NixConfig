@@ -464,6 +464,22 @@ for p in <stale pids>; do kill -TERM $p; done
 
 A Convex backend names its store under `/tmp`, so read its parent path instead. Never kill a process whose path still holds a live lane. Never kill the sandbox a lane writes evidence from.
 
+### Remove a lane's tailscale serve tunnel
+
+A lane that captures evidence publishes Metro through `tailscale serve`. The tunnel outlives the lane and holds a port that tailscaled owns. Remove that one entry only.
+
+```bash
+tailscale serve --https=<port> off
+```
+
+Never run `tailscale serve reset`. It clears every node-level entry on the host, so it also removes tunnels that belong to no lane. It leaves `svc:` service entries alone, because the NixOS module owns those through `dendritic.tailscaleServe.entries`.
+
+Read the entry list first, then remove the ports your lane published.
+
+```bash
+tailscale serve status
+```
+
 ### Rules
 
 - Remove with `wt remove`. Never run a raw `git worktree` command.
