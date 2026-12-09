@@ -756,6 +756,14 @@ in
             want "$nokeep/engram/Qwen4-35B-A3B-Unbound-engram-IQ4_NL.gguf_file" \
               "$root/qwen4-nokeep/Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00002-of-00002.gguf"
 
+            chips=https://huggingface.co/Kujira/Qwen4-35B-A3B-CHiPS-Abliterated-GGUF/resolve/a57812c4b19d366342cfa0ceab1ba5ecb71218ba
+            for file in \
+              Qwen4-35B-A3B-CHiPS-Abliterated-UD-Q4_K_XL-00001-of-00002.gguf \
+              Qwen4-35B-A3B-CHiPS-Abliterated-UD-Q4_K_XL-00002-of-00002.gguf
+            do
+              want "$chips/$file" "$root/qwen4-chips/$file"
+            done
+
             tcrco=https://huggingface.co/bottlecapai/ThinkingCap-Qwen3.8-Flash-Next-GGUF-RCO-3.8bpw/resolve/6b42d96bf29bc48adba6f2a721e51a5c42476067
             for file in \
               ThinkingCap-Qwen3.8-Flash-Next-RCO-3.8bpw-00001-of-00002.gguf \

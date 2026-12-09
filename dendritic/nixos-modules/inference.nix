@@ -24,6 +24,7 @@
       qwen4AtomicchatModel = "${modelsDir}/qwen4-atomicchat/Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00001-of-00002.gguf";
       qwen4CmodModel = "${modelsDir}/qwen4-cmod/Qwen4-35B-A3B-Unbound-HQ4_K_XL-00001-of-00002.gguf";
       qwen4NokeepModel = "${modelsDir}/qwen4-nokeep/Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf";
+      qwen4ChipsModel = "${modelsDir}/qwen4-chips/Qwen4-35B-A3B-CHiPS-Abliterated-UD-Q4_K_XL-00001-of-00002.gguf";
       qwen4NokeepMtp = "${modelsDir}/qwen4-nokeep/MTP/mtp-Qwen4-35B-A3B-Unbound-Q8_0.gguf";
       qwen4CmodMtp = "${modelsDir}/qwen4-cmod/mtp-Qwen4-35B-A3B-Q8_0.gguf";
       thinkingcapRcoModel = "${modelsDir}/thinkingcap-rco/ThinkingCap-Qwen3.8-Flash-Next-RCO-3.8bpw-00001-of-00002.gguf";
@@ -454,6 +455,71 @@
 
           DynamicUser = true;
           CacheDirectory = "gufo-qwen4-nokeep";
+          SupplementaryGroups = [
+            "render"
+            "video"
+          ];
+          LimitMEMLOCK = "infinity";
+          Environment = [ "GPU_MAX_HW_QUEUES=1" ];
+          PrivateDevices = false;
+          PrivateUsers = false;
+          ProtectHome = true;
+          ProtectSystem = "strict";
+          PrivateTmp = true;
+          NoNewPrivileges = true;
+          WorkingDirectory = "/tmp";
+        };
+      };
+
+      # Third build: Kujira CHiPS abliterated UD-Q4_K_XL. It passes the same
+      # gates as the rest at a Q5_K-heavy expert mix, and it embeds its MTP
+      # layer, so the drafter unit points --mtp-model at shard 1.
+      systemd.services.gufo-qwen4-chips = {
+        description = "gufo LLM (Qwen4-35B-A3B CHiPS abliterated UD-Q4_K_XL)";
+        after = [
+          "network.target"
+          "gufo-models.service"
+        ];
+        wants = [ "gufo-models.service" ];
+        serviceConfig = {
+          Type = "exec";
+          ExecStart = "${pkgs.gufo}/bin/gufo serve --host 127.0.0.1 --port 8193 llm --model ${qwen4ChipsModel} --served-model-name qwen4-chips --context 65536";
+          Restart = "on-failure";
+          RestartSec = 5;
+
+          DynamicUser = true;
+          CacheDirectory = "gufo-qwen4-chips";
+          SupplementaryGroups = [
+            "render"
+            "video"
+          ];
+          LimitMEMLOCK = "infinity";
+          Environment = [ "GPU_MAX_HW_QUEUES=1" ];
+          PrivateDevices = false;
+          PrivateUsers = false;
+          ProtectHome = true;
+          ProtectSystem = "strict";
+          PrivateTmp = true;
+          NoNewPrivileges = true;
+          WorkingDirectory = "/tmp";
+        };
+      };
+
+      systemd.services.gufo-qwen4-chips-mtp = {
+        description = "gufo LLM (Qwen4-35B-A3B CHiPS UD-Q4_K_XL, MTP drafter)";
+        after = [
+          "network.target"
+          "gufo-models.service"
+        ];
+        wants = [ "gufo-models.service" ];
+        serviceConfig = {
+          Type = "exec";
+          ExecStart = "${pkgs.gufo}/bin/gufo serve --host 127.0.0.1 --port 8194 llm --model ${qwen4ChipsModel} --served-model-name qwen4-chips-mtp --context 65536 --speculative mtp --mtp-model ${qwen4ChipsModel}";
+          Restart = "on-failure";
+          RestartSec = 5;
+
+          DynamicUser = true;
+          CacheDirectory = "gufo-qwen4-chips-mtp";
           SupplementaryGroups = [
             "render"
             "video"
