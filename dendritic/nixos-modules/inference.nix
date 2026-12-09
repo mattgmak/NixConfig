@@ -23,6 +23,8 @@
       qwen4GbuzhfModel = "${modelsDir}/qwen4-gbuzhf/Qwen4-35B-A3B-UD-Q4_K_XL-ablit-00001-of-00002.gguf";
       qwen4AtomicchatModel = "${modelsDir}/qwen4-atomicchat/Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00001-of-00002.gguf";
       qwen4CmodModel = "${modelsDir}/qwen4-cmod/Qwen4-35B-A3B-Unbound-HQ4_K_XL-00001-of-00002.gguf";
+      qwen4NokeepModel = "${modelsDir}/qwen4-nokeep/Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf";
+      qwen4NokeepMtp = "${modelsDir}/qwen4-nokeep/MTP/mtp-Qwen4-35B-A3B-Unbound-Q8_0.gguf";
       thinkingcapRcoModel = "${modelsDir}/thinkingcap-rco/ThinkingCap-Qwen3.8-Flash-Next-RCO-3.8bpw-00001-of-00002.gguf";
 
       # Upstream helper: same flags as the CLI, so no flag name is retyped here.
@@ -70,6 +72,10 @@
               proxy = "http://127.0.0.1:8189";
               models = [ "qwen4-cmod" ];
             };
+            gufo-qwen4-nokeep = {
+              proxy = "http://127.0.0.1:8190";
+              models = [ "qwen4-nokeep" ];
+            };
             gufo-thinkingcap-legacy = {
               proxy = "http://127.0.0.1:8187";
               models = [ "thinkingcap-legacy" ];
@@ -113,6 +119,11 @@
               strategy = "pin";
               unlisted = true;
               targets = [ "gufo-qwen4-cmod/qwen4-cmod" ];
+            };
+            qwen4-nokeep = {
+              strategy = "pin";
+              unlisted = true;
+              targets = [ "gufo-qwen4-nokeep/qwen4-nokeep" ];
             };
             thinkingcap-legacy = {
               strategy = "pin";
@@ -404,6 +415,77 @@
 
           DynamicUser = true;
           CacheDirectory = "gufo-qwen4-cmod";
+          SupplementaryGroups = [
+            "render"
+            "video"
+          ];
+          LimitMEMLOCK = "infinity";
+          Environment = [ "GPU_MAX_HW_QUEUES=1" ];
+          PrivateDevices = false;
+          PrivateUsers = false;
+          ProtectHome = true;
+          ProtectSystem = "strict";
+          PrivateTmp = true;
+          NoNewPrivileges = true;
+          WorkingDirectory = "/tmp";
+        };
+      };
+
+      systemd.services.gufo-qwen4-nokeep = {
+        description = "gufo LLM (Qwen4-35B-A3B Unbound v1.1, nokeepai)";
+        after = [
+          "network.target"
+          "gufo-models.service"
+        ];
+        wants = [ "gufo-models.service" ];
+        serviceConfig = {
+          Type = "exec";
+          ExecStart = gufoServe {
+            modality = "llm";
+            model = qwen4NokeepModel;
+            host = "127.0.0.1";
+            port = 8190;
+            context = 65536;
+            servedModelName = "qwen4-nokeep";
+          };
+          Restart = "on-failure";
+          RestartSec = 5;
+
+          DynamicUser = true;
+          CacheDirectory = "gufo-qwen4-nokeep";
+          SupplementaryGroups = [
+            "render"
+            "video"
+          ];
+          LimitMEMLOCK = "infinity";
+          Environment = [ "GPU_MAX_HW_QUEUES=1" ];
+          PrivateDevices = false;
+          PrivateUsers = false;
+          ProtectHome = true;
+          ProtectSystem = "strict";
+          PrivateTmp = true;
+          NoNewPrivileges = true;
+          WorkingDirectory = "/tmp";
+        };
+      };
+
+      # Drafter variant for the pass-two comparison. mkGufoServe has no mtp
+      # argument, so this unit spells the command out like gufo-decide does.
+      systemd.services.gufo-qwen4-nokeep-mtp = {
+        description = "gufo LLM (Qwen4-35B-A3B Unbound v1.1, MTP drafter)";
+        after = [
+          "network.target"
+          "gufo-models.service"
+        ];
+        wants = [ "gufo-models.service" ];
+        serviceConfig = {
+          Type = "exec";
+          ExecStart = "${pkgs.gufo}/bin/gufo serve --host 127.0.0.1 --port 8191 llm --model ${qwen4NokeepModel} --served-model-name qwen4-nokeep-mtp --context 65536 --speculative mtp --mtp-model ${qwen4NokeepMtp}";
+          Restart = "on-failure";
+          RestartSec = 5;
+
+          DynamicUser = true;
+          CacheDirectory = "gufo-qwen4-nokeep-mtp";
           SupplementaryGroups = [
             "render"
             "video"

@@ -739,6 +739,17 @@ in
               want "$cmod/$file" "$root/qwen4-cmod/$file"
             done
 
+            # Unbound v1.1, the base cmod quantized. Fetch the v1.1 split build plus the
+            # standalone 1207 MTP head for the drafter pass.
+            nokeep=https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-GGUF/resolve/b6b80019a76786b672a40849be036795a9ee386d
+            for file in \
+              Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf \
+              Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00002-of-00002.gguf \
+              MTP/mtp-Qwen4-35B-A3B-Unbound-Q8_0.gguf
+            do
+              want "$nokeep/$file" "$root/qwen4-nokeep/$file"
+            done
+
             tcrco=https://huggingface.co/bottlecapai/ThinkingCap-Qwen3.8-Flash-Next-GGUF-RCO-3.8bpw/resolve/6b42d96bf29bc48adba6f2a721e51a5c42476067
             for file in \
               ThinkingCap-Qwen3.8-Flash-Next-RCO-3.8bpw-00001-of-00002.gguf \
