@@ -22,7 +22,8 @@
       qwen4Sc117Model = "${modelsDir}/qwen4-sc117/UD-Q4_K_XL/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00001-of-00002.gguf";
       qwen4OssoftModel = "${modelsDir}/qwen4-ossoft/Qwen4-35B-A3B-Uncensored-Heretic-v2-UD-Q4_K_XL-00001-of-00002.gguf";
       qwen4GbuzhfModel = "${modelsDir}/qwen4-gbuzhf/Qwen4-35B-A3B-UD-Q4_K_XL-ablit-00001-of-00002.gguf";
-      qwen4LavModel = "${modelsDir}/qwen4-lav/UD-Q4_K_XL/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00001-of-00002.gguf";
+      qwen4AtomicchatModel = "${modelsDir}/qwen4-atomicchat/Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00001-of-00002.gguf";
+      qwen4CmodModel = "${modelsDir}/qwen4-cmod/Qwen4-35B-A3B-Unbound-HQ4_K_XL-00001-of-00002.gguf";
       thinkingcapRcoModel = "${modelsDir}/thinkingcap-rco/ThinkingCap-Qwen3.8-Flash-Next-RCO-3.8bpw-00001-of-00002.gguf";
 
       # Upstream helper: same flags as the CLI, so no flag name is retyped here.
@@ -62,9 +63,13 @@
               proxy = "http://127.0.0.1:8185";
               models = [ "qwen4-gbuzhf" ];
             };
-            gufo-qwen4-lav = {
-              proxy = "http://127.0.0.1:8186";
-              models = [ "qwen4-lav" ];
+            gufo-qwen4-atomicchat = {
+              proxy = "http://127.0.0.1:8188";
+              models = [ "qwen4-atomicchat" ];
+            };
+            gufo-qwen4-cmod = {
+              proxy = "http://127.0.0.1:8189";
+              models = [ "qwen4-cmod" ];
             };
             gufo-thinkingcap-legacy = {
               proxy = "http://127.0.0.1:8187";
@@ -100,10 +105,15 @@
               unlisted = true;
               targets = [ "gufo-qwen4-gbuzhf/qwen4-gbuzhf" ];
             };
-            qwen4-lav = {
+            qwen4-atomicchat = {
               strategy = "pin";
               unlisted = true;
-              targets = [ "gufo-qwen4-lav/qwen4-lav" ];
+              targets = [ "gufo-qwen4-atomicchat/qwen4-atomicchat" ];
+            };
+            qwen4-cmod = {
+              strategy = "pin";
+              unlisted = true;
+              targets = [ "gufo-qwen4-cmod/qwen4-cmod" ];
             };
             thinkingcap-legacy = {
               strategy = "pin";
@@ -335,8 +345,8 @@
         };
       };
 
-      systemd.services.gufo-qwen4-lav = {
-        description = "gufo LLM (Qwen4-35B-A3B abliterated, lavendercomputing)";
+      systemd.services.gufo-qwen4-atomicchat = {
+        description = "gufo LLM (Qwen4-35B-A3B Uncensored, AtomicChat)";
         after = [
           "network.target"
           "gufo-models.service"
@@ -346,17 +356,55 @@
           Type = "exec";
           ExecStart = gufoServe {
             modality = "llm";
-            model = qwen4LavModel;
+            model = qwen4AtomicchatModel;
             host = "127.0.0.1";
-            port = 8186;
+            port = 8188;
             context = 65536;
-            servedModelName = "qwen4-lav";
+            servedModelName = "qwen4-atomicchat";
           };
           Restart = "on-failure";
           RestartSec = 5;
 
           DynamicUser = true;
-          CacheDirectory = "gufo-qwen4-lav";
+          CacheDirectory = "gufo-qwen4-atomicchat";
+          SupplementaryGroups = [
+            "render"
+            "video"
+          ];
+          LimitMEMLOCK = "infinity";
+          Environment = [ "GPU_MAX_HW_QUEUES=1" ];
+          PrivateDevices = false;
+          PrivateUsers = false;
+          ProtectHome = true;
+          ProtectSystem = "strict";
+          PrivateTmp = true;
+          NoNewPrivileges = true;
+          WorkingDirectory = "/tmp";
+        };
+      };
+
+      systemd.services.gufo-qwen4-cmod = {
+        description = "gufo LLM (Qwen4-35B-A3B Unbound, cmod)";
+        after = [
+          "network.target"
+          "gufo-models.service"
+        ];
+        wants = [ "gufo-models.service" ];
+        serviceConfig = {
+          Type = "exec";
+          ExecStart = gufoServe {
+            modality = "llm";
+            model = qwen4CmodModel;
+            host = "127.0.0.1";
+            port = 8189;
+            context = 65536;
+            servedModelName = "qwen4-cmod";
+          };
+          Restart = "on-failure";
+          RestartSec = 5;
+
+          DynamicUser = true;
+          CacheDirectory = "gufo-qwen4-cmod";
           SupplementaryGroups = [
             "render"
             "video"

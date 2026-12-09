@@ -723,12 +723,20 @@ in
               want "$gbuzhf/$file" "$root/qwen4-gbuzhf/$file"
             done
 
-            lav=https://huggingface.co/lavendercomputing/Qwen4-35B-A3B-abliterated-GGUF/resolve/544d12c9d79f861629265f73fb89ee09a7b8b963
+            atomicchat=https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/resolve/95e7771c7eddf10c46201b6f425bf03d353b175c
             for file in \
-              UD-Q4_K_XL/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00001-of-00002.gguf \
-              UD-Q4_K_XL/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00002-of-00002.gguf
+              Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00001-of-00002.gguf \
+              Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00002-of-00002.gguf
             do
-              want "$lav/$file" "$root/qwen4-lav/$file"
+              want "$atomicchat/$file" "$root/qwen4-atomicchat/$file"
+            done
+
+            cmod=https://huggingface.co/cmod/Qwen4-35B-A3B-Unbound-GGUF/resolve/110c8598c8b7f975b8f0cadfd2f442b7166884dd
+            for file in \
+              Qwen4-35B-A3B-Unbound-HQ4_K_XL-00001-of-00002.gguf \
+              Qwen4-35B-A3B-Unbound-HQ4_K_XL-00002-of-00002.gguf
+            do
+              want "$cmod/$file" "$root/qwen4-cmod/$file"
             done
 
             tcrco=https://huggingface.co/bottlecapai/ThinkingCap-Qwen3.8-Flash-Next-GGUF-RCO-3.8bpw/resolve/6b42d96bf29bc48adba6f2a721e51a5c42476067
