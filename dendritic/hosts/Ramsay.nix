@@ -741,17 +741,18 @@ in
 
             # Unbound v1.1, the base cmod quantized, plus the standalone 1207 MTP
             # head for the drafter pass. Two loader gates narrow the choice: trunk
-            # expert tensors take only Q4_K, Q5_K, Q6_K, Q5_1 or Q8_0, and the PLE
-            # shard takes only IQ4_NL, Q8_0 or BF16. Q4_K_M and Q4_K_S ship a Q5_0
-            # PLE and Q5_K_M ships Q5_1, so Q6_K is the smallest build that loads.
+            # expert tensors take only Q4_K, Q5_K, Q5_1 or Q8_0, and the PLE shard
+            # only IQ4_NL, Q8_0 or BF16. Q4_K_M passes the first gate but ships a
+            # Q5_0 PLE shard, so the engram IQ4_NL table stands in as shard 2.
             nokeep=https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-GGUF/resolve/b6b80019a76786b672a40849be036795a9ee386d
             for file in \
-              Q6_K/Qwen4-35B-A3B-Unbound-Q6_K-00001-of-00002.gguf \
-              Q6_K/Qwen4-35B-A3B-Unbound-Q6_K-00002-of-00002.gguf \
+              Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf \
               MTP/mtp-Qwen4-35B-A3B-Unbound-Q8_0.gguf
             do
               want "$nokeep/$file" "$root/qwen4-nokeep/$file"
             done
+            want "$nokeep/engram/Qwen4-35B-A3B-Unbound-engram-IQ4_NL.gguf_file" \
+              "$root/qwen4-nokeep/Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00002-of-00002.gguf"
 
             tcrco=https://huggingface.co/bottlecapai/ThinkingCap-Qwen3.8-Flash-Next-GGUF-RCO-3.8bpw/resolve/6b42d96bf29bc48adba6f2a721e51a5c42476067
             for file in \
@@ -809,6 +810,17 @@ SEED
             done
             find "$root" -mindepth 1 -type d -empty -delete
             rm -f "$manifest" "$keep" "$keep.sorted" "$found"
+
+            # The engram table is a standalone GGUF, so the split reader rejects
+            # it as shard 2. Stamp the split keys onto a copy once per fetch.
+            ple="$root/qwen4-nokeep/Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00002-of-00002.gguf"
+            trunk="$root/qwen4-nokeep/Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf"
+            if [ -s "$ple" ] && [ -s "$trunk" ] &&
+              ! ${pkgs.python3}/bin/python3 scripts/patch_ple_shard.py --check "$ple" >/dev/null 2>&1; then
+              echo "stamp split keys onto the PLE table"
+              ${pkgs.python3}/bin/python3 scripts/patch_ple_shard.py "$ple" "$ple.patched" "$trunk"
+              mv "$ple.patched" "$ple"
+            fi
 
             chmod -R a+rX "$root"
           '';
