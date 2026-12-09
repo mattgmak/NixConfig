@@ -739,19 +739,19 @@ in
               want "$cmod/$file" "$root/qwen4-cmod/$file"
             done
 
-            # Unbound v1.1, the base cmod quantized. Fetch the v1.1 split build plus the
-            # standalone 1207 MTP head for the drafter pass.
-            # The bundled Q4_K_M shard 2 is Q5_0, and the loader takes PLE only as
-            # IQ4_NL, Q8_0 or BF16. Fetch the Q8_0 PLE table under the shard 2 name.
+            # Unbound v1.1, the base cmod quantized, plus the standalone 1207 MTP
+            # head for the drafter pass. IQ4_XS is the only 4-bit build whose PLE
+            # shard is a format the loader takes: Q4_K_M and Q4_K_S ship Q5_0 and
+            # Q5_K_M ships Q5_1. Swapping in the engram table fails, because a
+            # standalone GGUF carries no split metadata for the trunk.
             nokeep=https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-GGUF/resolve/b6b80019a76786b672a40849be036795a9ee386d
             for file in \
-              Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf \
+              IQ4_XS/Qwen4-35B-A3B-Unbound-IQ4_XS-00001-of-00002.gguf \
+              IQ4_XS/Qwen4-35B-A3B-Unbound-IQ4_XS-00002-of-00002.gguf \
               MTP/mtp-Qwen4-35B-A3B-Unbound-Q8_0.gguf
             do
               want "$nokeep/$file" "$root/qwen4-nokeep/$file"
             done
-            want "$nokeep/engram/Qwen4-35B-A3B-Unbound-engram-Q8_0.gguf_file" \
-              "$root/qwen4-nokeep/Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00002-of-00002.gguf"
 
             tcrco=https://huggingface.co/bottlecapai/ThinkingCap-Qwen3.8-Flash-Next-GGUF-RCO-3.8bpw/resolve/6b42d96bf29bc48adba6f2a721e51a5c42476067
             for file in \
