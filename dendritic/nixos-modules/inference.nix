@@ -4,7 +4,6 @@
 {
   flake.nixosModules.inference =
     {
-      config,
       lib,
       pkgs,
       ...
@@ -460,39 +459,26 @@
       };
 
       # caddy.nix owns the other tailnet services. These two belong to inference.
-      systemd.services.tailscale-serve-inference = lib.mkIf config.services.tailscale.enable {
-        description = "Tailscale serve for the inference endpoints";
-        after = [ "tailscaled.service" ];
-        wants = [ "tailscaled.service" ];
-        wantedBy = [ "multi-user.target" ];
-        serviceConfig = {
-          Type = "oneshot";
-          RemainAfterExit = true;
-        };
-        path = [
-          config.services.tailscale.package
-          pkgs.coreutils
-          pkgs.jq
-        ];
-        script = ''
-          for _ in $(seq 1 30); do
-            if tailscale status &>/dev/null; then
-              break
-            fi
-            sleep 2
-          done
-
-          # Stale entry from the retired llama.cpp setup. "off" exits 1 when the
-          # service is already gone, so check the serve state first.
-          stale=svc:llama-cpp
-          if tailscale serve status --json 2>/dev/null \
-            | jq -e --arg s "$stale" '[.Services[$s].Web // {} | keys[] | select(endswith(":443"))] | length > 0' >/dev/null; then
-            tailscale serve --yes --service="$stale" --https=443 off
-          fi
-
-          tailscale serve --yes --service=svc:inference --https=443 127.0.0.1:9292
-          tailscale serve --yes --service=svc:asr --https=443 127.0.0.1:8181
-        '';
-      };
+      dendritic.tailscaleServe.entries = [
+        {
+          service = "inference";
+          https = 443;
+          target = "127.0.0.1:9292";
+        }
+        {
+          service = "asr";
+          https = 443;
+          target = "127.0.0.1:8181";
+        }
+      ];
+      dendritic.tailscaleServe.preScript = ''
+        # Stale entry from the retired llama.cpp setup. "off" exits 1 when the
+        # service is already gone, so check the serve state first.
+        stale=svc:llama-cpp
+        if tailscale serve status --json 2>/dev/null \
+          | jq -e --arg s "$stale" '[.Services[$s].Web // {} | keys[] | select(endswith(":443"))] | length > 0' >/dev/null; then
+          tailscale serve --yes --service="$stale" --https=443 off
+        fi
+      '';
     };
 }

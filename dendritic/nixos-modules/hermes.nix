@@ -934,54 +934,32 @@
         };
       };
 
-      systemd.services.tailscale-serve-hermes = lib.mkIf config.services.tailscale.enable {
-        description = "Tailscale serve for the Hermes web UI and API";
-        after = [
-          "tailscaled.service"
-          "hermes-webui.service"
-          "hermes-webui-alt.service"
-          "hermes-alt-static.service"
-          "hermes-agent.service"
-          "hermes-agent-alt.service"
-          "hermes-backend.service"
-          "hermes-backend-alt.service"
-          "hermes-ui-bridge.service"
-          "hermes-ui-bridge-alt.service"
-        ];
-        wants = [ "tailscaled.service" ];
-        wantedBy = [ "multi-user.target" ];
-        serviceConfig = {
-          Type = "oneshot";
-          RemainAfterExit = true;
-        };
-        path = [
-          config.services.tailscale.package
-          pkgs.coreutils
-          pkgs.jq
-        ];
-        script = ''
-          for _ in $(seq 1 30); do
-            if tailscale status &>/dev/null; then
-              break
-            fi
-            sleep 2
-          done
-
-          tailscale serve --yes --service=svc:hermes-webui --https=443 127.0.0.1:8787
-          tailscale serve --yes --service=svc:hermes-webui-alt --https=443 127.0.0.1:8788
-          tailscale serve --yes --service=svc:hermes-api --https=443 127.0.0.1:8642
-          # The app builds the dashboard URL from its one host field and a port.
-          # Over HTTPS it reuses the gateway port, so the dashboard needs a
-          # second HTTPS port on the same service. Set Dashboard Port to 8443.
-          tailscale serve --yes --service=svc:hermes-api --https=8443 127.0.0.1:9119
-          tailscale serve --yes --service=svc:hermes-api-alt --https=443 127.0.0.1:8643
-          tailscale serve --yes --service=svc:hermes-api-alt --https=8443 127.0.0.1:9120
-          tailscale serve --yes --service=svc:hermes-api-alt --http=80 127.0.0.1:${toString altStaticPort}
-          tailscale serve --yes --service=svc:hermes-bridge --https=443 127.0.0.1:8792
-          tailscale serve --yes --service=svc:hermes-bridge-alt --https=443 127.0.0.1:8791
-          tailscale serve --yes --service=svc:hermes-webapp --https=443 127.0.0.1:9121
-          tailscale serve --yes --service=svc:hermes-webapp-alt --https=443 127.0.0.1:9122
-        '';
-      };
+      dendritic.tailscaleServe.entries = [
+        { service = "hermes-webui"; https = 443; target = "127.0.0.1:8787"; }
+        { service = "hermes-webui-alt"; https = 443; target = "127.0.0.1:8788"; }
+        { service = "hermes-api"; https = 443; target = "127.0.0.1:8642"; }
+        # The app builds the dashboard URL from its one host field and a port.
+        # Over HTTPS it reuses the gateway port, so the dashboard needs a
+        # second HTTPS port on the same service. Set Dashboard Port to 8443.
+        { service = "hermes-api"; https = 8443; target = "127.0.0.1:9119"; }
+        { service = "hermes-api-alt"; https = 443; target = "127.0.0.1:8643"; }
+        { service = "hermes-api-alt"; https = 8443; target = "127.0.0.1:9120"; }
+        { service = "hermes-api-alt"; http = 80; target = "127.0.0.1:${toString altStaticPort}"; }
+        { service = "hermes-bridge"; https = 443; target = "127.0.0.1:8792"; }
+        { service = "hermes-bridge-alt"; https = 443; target = "127.0.0.1:8791"; }
+        { service = "hermes-webapp"; https = 443; target = "127.0.0.1:9121"; }
+        { service = "hermes-webapp-alt"; https = 443; target = "127.0.0.1:9122"; }
+      ];
+      dendritic.tailscaleServe.after = [
+        "hermes-webui.service"
+        "hermes-webui-alt.service"
+        "hermes-alt-static.service"
+        "hermes-agent.service"
+        "hermes-agent-alt.service"
+        "hermes-backend.service"
+        "hermes-backend-alt.service"
+        "hermes-ui-bridge.service"
+        "hermes-ui-bridge-alt.service"
+      ];
     };
 }
