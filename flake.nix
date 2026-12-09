@@ -181,7 +181,7 @@
 
     # No inputs.nixpkgs.follows: the cached gfx1151 kernels come from its own pin.
     # The vendored LFM3 extension must declare the extension API major.minor that this gufo ships.
-    gufo.url = "github:gufo-org/gufo/v0.38.1";
+    gufo.url = "github:gufo-org/gufo/v0.41.0";
 
   };
 
