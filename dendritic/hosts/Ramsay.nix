@@ -740,14 +740,14 @@ in
             done
 
             # Unbound v1.1, the base cmod quantized, plus the standalone 1207 MTP
-            # head for the drafter pass. IQ4_XS is the only 4-bit build whose PLE
-            # shard is a format the loader takes: Q4_K_M and Q4_K_S ship Q5_0 and
-            # Q5_K_M ships Q5_1. Swapping in the engram table fails, because a
-            # standalone GGUF carries no split metadata for the trunk.
+            # head for the drafter pass. Two loader gates narrow the choice: trunk
+            # expert tensors take only Q4_K, Q5_K, Q6_K, Q5_1 or Q8_0, and the PLE
+            # shard takes only IQ4_NL, Q8_0 or BF16. Q4_K_M and Q4_K_S ship a Q5_0
+            # PLE and Q5_K_M ships Q5_1, so Q6_K is the smallest build that loads.
             nokeep=https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-GGUF/resolve/b6b80019a76786b672a40849be036795a9ee386d
             for file in \
-              IQ4_XS/Qwen4-35B-A3B-Unbound-IQ4_XS-00001-of-00002.gguf \
-              IQ4_XS/Qwen4-35B-A3B-Unbound-IQ4_XS-00002-of-00002.gguf \
+              Q6_K/Qwen4-35B-A3B-Unbound-Q6_K-00001-of-00002.gguf \
+              Q6_K/Qwen4-35B-A3B-Unbound-Q6_K-00002-of-00002.gguf \
               MTP/mtp-Qwen4-35B-A3B-Unbound-Q8_0.gguf
             do
               want "$nokeep/$file" "$root/qwen4-nokeep/$file"

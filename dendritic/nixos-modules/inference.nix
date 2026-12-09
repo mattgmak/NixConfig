@@ -23,7 +23,7 @@
       qwen4GbuzhfModel = "${modelsDir}/qwen4-gbuzhf/Qwen4-35B-A3B-UD-Q4_K_XL-ablit-00001-of-00002.gguf";
       qwen4AtomicchatModel = "${modelsDir}/qwen4-atomicchat/Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00001-of-00002.gguf";
       qwen4CmodModel = "${modelsDir}/qwen4-cmod/Qwen4-35B-A3B-Unbound-HQ4_K_XL-00001-of-00002.gguf";
-      qwen4NokeepModel = "${modelsDir}/qwen4-nokeep/IQ4_XS/Qwen4-35B-A3B-Unbound-IQ4_XS-00001-of-00002.gguf";
+      qwen4NokeepModel = "${modelsDir}/qwen4-nokeep/Q6_K/Qwen4-35B-A3B-Unbound-Q6_K-00001-of-00002.gguf";
       qwen4NokeepMtp = "${modelsDir}/qwen4-nokeep/MTP/mtp-Qwen4-35B-A3B-Unbound-Q8_0.gguf";
       thinkingcapRcoModel = "${modelsDir}/thinkingcap-rco/ThinkingCap-Qwen3.8-Flash-Next-RCO-3.8bpw-00001-of-00002.gguf";
 
