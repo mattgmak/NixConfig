@@ -15,5 +15,5 @@ if ! flock -n 9; then
   exit 0
 fi
 
-sleep "${HEALTH_INTERVAL:-180}"
+sleep "${HEALTH_INTERVAL:-300}"
 exec bash "$here/lane-health.sh"
