@@ -21,6 +21,7 @@ const WIDGET_KEY = "pi-background-jobs";
 const TICK_MS = 1000;
 const MAX_ROWS = 3;
 const CUSTOM_TYPE = "pi-background-job";
+const EVENT_CHANNEL = "agent-sesh:background-jobs-running:v1";
 const EXIT_LINE = /\n?exit=(\d+)\s*$/;
 
 const ICON = {
@@ -124,11 +125,23 @@ function stripExit(text: string): string {
   return text.replace(EXIT_LINE, "").replace(/^\s*\r?\n/, "");
 }
 
+// Cross-extension fan-out to agent-sesh. `active` counts jobs still running after this change.
+let piEmit: (channel: string, data: unknown) => void = () => {};
+
+function runningCount(): number {
+  return allMeta().filter((meta) => meta.exitedAt === null && isAlive(meta.pid)).length;
+}
+
+function emitJobsRunning(phase: "start" | "stop"): void {
+  piEmit(EVENT_CHANNEL, { phase, active: runningCount() });
+}
+
 function refresh(meta: JobMeta): JobMeta {
   if (meta.exitedAt !== null || isAlive(meta.pid)) return meta;
   const match = EXIT_LINE.exec(tail(meta.id));
   const next: JobMeta = { ...meta, exitedAt: Date.now(), exitCode: match ? Number(match[1]) : null };
   writeMeta(next);
+  emitJobsRunning("stop");
   return next;
 }
 
@@ -300,6 +313,7 @@ function start(command: string, name: string) {
   writeMeta(meta);
   child.unref();
   ensureTicker();
+  emitJobsRunning("start");
   return text(`started ${id} name=${meta.name} pid=${meta.pid} log=${logPath(id)}`);
 }
 
@@ -324,6 +338,7 @@ function cancel(jobId?: string) {
   }
   const next: JobMeta = { ...meta, exitedAt: Date.now(), exitCode: null };
   writeMeta(next);
+  emitJobsRunning("stop");
   return text(`cancelled ${jobId}`);
 }
 
@@ -340,6 +355,7 @@ function list() {
 
 export default function (pi: ExtensionAPI) {
   piSendMessage = pi.sendMessage.bind(pi);
+  piEmit = (channel, data) => pi.events.emit(channel, data);
 
   pi.registerMessageRenderer(CUSTOM_TYPE, (message, theme, context) => {
     const details = (message.details ?? {}) as { name?: string; command?: string; exitCode?: number | null };
