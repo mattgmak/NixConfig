@@ -83,21 +83,20 @@ Reply shape: one or two sentences. Name the fix and the commit sha. Never restat
 
 Example reply: "Addressed in f1583e73. `bout_seconds_of` rejects a non-digit, a zero, and an empty list before the builder writes a row."
 
-Add one line to every lane brief: `Reply to each CodeRabbit inline comment in one short reply. Name the fix and the commit sha.`
+Add one line to every lane brief: `Reply to each CodeRabbit inline comment in one short reply. Name the fix and the commit sha. Never resolve a thread.`
 
-The orchestrator checks the open threads before it reports a ticket at the gate. Run `gh api` on the review comments, list the unresolved ones, and chase them by lane.
+The orchestrator checks the threads before it reports a ticket at the gate. Run `gh api` on the review comments and list every thread without a reply. Chase each one by lane. A pull request reaches the gate when every reviewer thread carries a reply from the local account.
 
-A pull request reaches the gate with no open thread. After a lane answers a thread and the fix lands, resolve that thread.
+Never resolve a review thread. The reviewer resolves it, or the user does. A resolved thread hides the reviewer's option to disagree, and a wrong fix then passes unseen.
 
 ```bash
-gh api graphql -f query='mutation { resolveReviewThread(input: {threadId: "<id>"}) { thread { isResolved } } }'
+gh api graphql -f query='query { repository(owner: "<owner>", name: "<repo>") { pullRequest(number: <n>) { reviewThreads(first: 50) { nodes { id isResolved comments(last: 1) { nodes { author { login } } } } } } } }'
 ```
 
-A thread that needs no change gets a reply that gives the reason. Leave that thread open only
-when the user ruling is the record, and name it in the gate report.
+A thread that needs no change gets a reply that gives the reason, and it stays open for the reviewer.
 
-Read the open thread count before you report a ticket at the gate. A non-zero count holds the
-pull request.
+Read the unreplied thread count before you report a ticket at the gate. A non-zero count holds
+the pull request. The resolved count proves nothing, because the reviewer owns it.
 
 ## 1. Plan the wave
 
@@ -344,7 +343,7 @@ Never take route 2 in `work-mode=standard`. Never take route 2 in `direct` mode 
 
 ## PR checks and conflicts
 
-A lane report is not a gate state. A monitor report is a trigger, not a verdict. Read the gate by hand after every report: checks, `mergeable`, unresolved threads. Read `reference/pr-gates.md`.
+A lane report is not a gate state. A monitor report is a trigger, not a verdict. Read the gate by hand after every report: checks, `mergeable`, threads without a reply. Read `reference/pr-gates.md`.
 
 Every pull request targets `<base>`. Read `reference/pr-base.md` before you open or report one.
 
