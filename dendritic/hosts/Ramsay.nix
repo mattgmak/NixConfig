@@ -243,7 +243,6 @@ in
         ...
       }:
       let
-        halogenSignalPack = "/var/lib/inference/models/halogen-signal";
         halogenThinkingcapPack = "/var/lib/inference/models/halogen-thinkingcap";
         halogenCacheRoot = "/var/lib/inference/halogen-cache";
         halogenRecordRoot = "/var/lib/inference/halogen-records";
@@ -648,29 +647,6 @@ in
             want "$d1/d1-Omni-2B-Q8_0.gguf" "$root/d1/d1-Omni-2B-Q8_0.gguf"
             want "$d1/mmproj-d1-Omni-2B-BF16.gguf" "$root/d1/mmproj-d1-Omni-2B-BF16.gguf"
 
-            # Halogen packs. The engine needs tokenizer.json in tokenizer/ beside
-            # the checkpoint, and the Signal repo ships only three tokenizer
-            # files, so tokenizer.json and the merges come from peonist-ai.
-            signal=https://huggingface.co/Quat3rnion/Signal-3.8-Flash-Next-HGN-v2-abliterated/resolve/d293172ad15cefcad27d4cfda829f2d2e02f3fda
-            for file in \
-              model.hgn \
-              qwen38-flash-next-ngram.hgn \
-              qwen38-flash-next-vision.hgn \
-              config.json \
-              preprocessor_config.json \
-              video_preprocessor_config.json
-            do
-              want "$signal/$file" "$root/halogen-signal/$file"
-            done
-            for file in chat_template.jinja config.json tokenizer_config.json; do
-              want "$signal/tokenizer/$file" "$root/halogen-signal/tokenizer/$file"
-            done
-
-            tok=https://huggingface.co/peonist-ai/halogen-qwen3.8-flash-next/resolve/e053f488b120b99ed2525e6ac99f68c51b3b6179
-            for file in generation_config.json merges.txt tokenizer.json vocab.json; do
-              want "$tok/tokenizer/$file" "$root/halogen-signal/tokenizer/$file"
-            done
-
             # ThinkingCap abliterated: the repo ships its own complete tokenizer
             # directory, so no peonist tokenizer files are needed for this pack.
             tc=https://huggingface.co/johnlockejrr/ThinkingCap-Qwen3.8-Flash-Next-abliterated-HGN/resolve/3a79d828d1e25cd8ff29f6fab3ae5137ede6d891
@@ -696,74 +672,6 @@ in
               want "$tc/tokenizer/$file" "$root/halogen-thinkingcap/tokenizer/$file"
             done
 
-            # Qwen4 and ThinkingCap benchmark candidates. Each repo ships the
-            # weights in two shards; the engine reads the first and resolves the
-            # second beside it.
-            sc117=https://huggingface.co/SC117/Qwen4-35B-A3B-abliterated-UD-GGUF/resolve/adc42b50ad912f36717a5c8836bd1922a18caac7
-            for file in \
-              UD-Q4_K_XL/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00001-of-00002.gguf \
-              UD-Q4_K_XL/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00002-of-00002.gguf
-            do
-              want "$sc117/$file" "$root/qwen4-sc117/$file"
-            done
-
-            ossoft=https://huggingface.co/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v2-GGUF/resolve/9453bed061d2ff6e46a0546c129c7469c18dee45
-            for file in \
-              Qwen4-35B-A3B-Uncensored-Heretic-v2-UD-Q4_K_XL-00001-of-00002.gguf \
-              Qwen4-35B-A3B-Uncensored-Heretic-v2-UD-Q4_K_XL-00002-of-00002.gguf
-            do
-              want "$ossoft/$file" "$root/qwen4-ossoft/$file"
-            done
-
-            gbuzhf=https://huggingface.co/gbuzhf/Qwen4-35B-A3B-UD-Q4_K_XL-abliterated-GGUF/resolve/7b38fcd3362d0116231557ef1f68d96cf7a26366
-            for file in \
-              Qwen4-35B-A3B-UD-Q4_K_XL-ablit-00001-of-00002.gguf \
-              Qwen4-35B-A3B-UD-Q4_K_XL-ablit-00002-of-00002.gguf
-            do
-              want "$gbuzhf/$file" "$root/qwen4-gbuzhf/$file"
-            done
-
-            # AD-Q4_K_M trunk plus the repo's IQ4_NL PLE shard. The bundled
-            # shard 2 is Q5_0, which the loader rejects. The Compact-v2 shard 2
-            # is the same table at IQ4_NL and already declares shard 2 of 2.
-            atomicchat=https://huggingface.co/AtomicChat/Qwen4-35B-A3B-GGUF/resolve/main
-            want "$atomicchat/Qwen4-35B-A3B-AD-Q4_K_M-00001-of-00002.gguf" \
-              "$root/qwen4-atomicchat/Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00001-of-00002.gguf"
-            want "$atomicchat/Qwen4-35B-A3B-AD-Q4_K_M-Compact-v2-00002-of-00002.gguf" \
-              "$root/qwen4-atomicchat/Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00002-of-00002.gguf"
-
-            cmod=https://huggingface.co/cmod/Qwen4-35B-A3B-Unbound-GGUF/resolve/110c8598c8b7f975b8f0cadfd2f442b7166884dd
-            for file in \
-              Qwen4-35B-A3B-Unbound-HQ4_K_XL-00001-of-00002.gguf \
-              Qwen4-35B-A3B-Unbound-HQ4_K_XL-00002-of-00002.gguf \
-              mtp-Qwen4-35B-A3B-Q8_0.gguf
-            do
-              want "$cmod/$file" "$root/qwen4-cmod/$file"
-            done
-
-            # Unbound v1.1, the base cmod quantized, plus the standalone 1207 MTP
-            # head for the drafter pass. Two loader gates narrow the choice: trunk
-            # expert tensors take only Q4_K, Q5_K, Q5_1 or Q8_0, and the PLE shard
-            # only IQ4_NL, Q8_0 or BF16. Q4_K_M passes the first gate but ships a
-            # Q5_0 PLE shard, so the engram IQ4_NL table stands in as shard 2.
-            nokeep=https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-GGUF/resolve/b6b80019a76786b672a40849be036795a9ee386d
-            for file in \
-              Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf \
-              MTP/mtp-Qwen4-35B-A3B-Unbound-Q8_0.gguf
-            do
-              want "$nokeep/$file" "$root/qwen4-nokeep/$file"
-            done
-            want "$nokeep/engram/Qwen4-35B-A3B-Unbound-engram-IQ4_NL.gguf_file" \
-              "$root/qwen4-nokeep/Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00002-of-00002.gguf"
-
-            chips=https://huggingface.co/Kujira/Qwen4-35B-A3B-CHiPS-Abliterated-GGUF/resolve/a57812c4b19d366342cfa0ceab1ba5ecb71218ba
-            for file in \
-              Qwen4-35B-A3B-CHiPS-Abliterated-UD-Q4_K_XL-00001-of-00002.gguf \
-              Qwen4-35B-A3B-CHiPS-Abliterated-UD-Q4_K_XL-00002-of-00002.gguf
-            do
-              want "$chips/$file" "$root/qwen4-chips/$file"
-            done
-
             tcrco=https://huggingface.co/bottlecapai/ThinkingCap-Qwen3.8-Flash-Next-GGUF-RCO-3.8bpw/resolve/6b42d96bf29bc48adba6f2a721e51a5c42476067
             for file in \
               ThinkingCap-Qwen3.8-Flash-Next-RCO-3.8bpw-00001-of-00002.gguf \
@@ -785,19 +693,6 @@ in
             while read -r src dest; do
               seed "$bench/$src" "$root/$dest"
             done <<'SEED'
-signal/model.hgn halogen-signal/model.hgn
-signal/qwen38-flash-next-ngram.hgn halogen-signal/qwen38-flash-next-ngram.hgn
-signal/qwen38-flash-next-vision.hgn halogen-signal/qwen38-flash-next-vision.hgn
-signal/config.json halogen-signal/config.json
-signal/preprocessor_config.json halogen-signal/preprocessor_config.json
-signal/video_preprocessor_config.json halogen-signal/video_preprocessor_config.json
-signal/tokenizer/chat_template.jinja halogen-signal/tokenizer/chat_template.jinja
-signal/tokenizer/config.json halogen-signal/tokenizer/config.json
-signal/tokenizer/generation_config.json halogen-signal/tokenizer/generation_config.json
-signal/tokenizer/merges.txt halogen-signal/tokenizer/merges.txt
-signal/tokenizer/tokenizer_config.json halogen-signal/tokenizer/tokenizer_config.json
-signal/tokenizer/tokenizer.json halogen-signal/tokenizer/tokenizer.json
-signal/tokenizer/vocab.json halogen-signal/tokenizer/vocab.json
 SEED
 
             # Name bash by store path. A unit PATH carries coreutils, findutils,
@@ -820,17 +715,6 @@ SEED
             done
             find "$root" -mindepth 1 -type d -empty -delete
             rm -f "$manifest" "$keep" "$keep.sorted" "$found"
-
-            # The engram table is a standalone GGUF, so the split reader rejects
-            # it as shard 2. Stamp the split keys onto a copy once per fetch.
-            ple="$root/qwen4-nokeep/Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00002-of-00002.gguf"
-            trunk="$root/qwen4-nokeep/Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf"
-            if [ -s "$ple" ] && [ -s "$trunk" ] &&
-              ! ${pkgs.python3}/bin/python3 ${../../scripts/patch_ple_shard.py} --check "$ple" "$trunk" >/dev/null 2>&1; then
-              echo "stamp split keys onto the PLE table"
-              ${pkgs.python3}/bin/python3 ${../../scripts/patch_ple_shard.py} "$ple" "$ple.patched" "$trunk"
-              mv "$ple.patched" "$ple"
-            fi
 
             chmod -R a+rX "$root"
           '';
@@ -868,16 +752,6 @@ SEED
         virtualisation.oci-containers = {
           backend = "podman";
           containers = {
-            halogen-signal = halogenContainer {
-              enginePort = 8730;
-              apiPort = 8731;
-              modelId = "halogen-flash-next-signal-abliterated";
-              checkpoint = "/models/model.hgn";
-              packDir = halogenSignalPack;
-              stack = "signal";
-            } // {
-              autoStart = false;
-            };
             halogen-thinkingcap = halogenContainer {
               enginePort = 8750;
               apiPort = 8751;
@@ -889,17 +763,10 @@ SEED
           };
         };
 
-        systemd.services.podman-halogen-signal = {
-          after = [ "gufo-models.service" ];
-          wants = [ "gufo-models.service" ];
-          conflicts = [ "podman-halogen-thinkingcap.service" ];
-        };
-
         systemd.services.podman-halogen-thinkingcap = {
           wantedBy = lib.mkForce [ "inference.target" ];
           after = [ "gufo-models.service" ];
           wants = [ "gufo-models.service" ];
-          conflicts = [ "podman-halogen-signal.service" ];
         };
 
         # ADR 0001: the Collector is the only client allowed to read Halogen /metrics, so
