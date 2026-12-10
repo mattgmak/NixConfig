@@ -667,7 +667,6 @@ in
             done
             for file in \
               chat_template.jinja \
-              config.json \
               generation_config.json \
               merges.txt \
               tokenizer.json \
