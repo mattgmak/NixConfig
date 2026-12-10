@@ -86,6 +86,8 @@ Android emulator fallback follows the same order and the same rule.
 A native-layer change needs a dev sim client from the Mac mini build. Read
 `reference/macos-remote-build.md`.
 
+Dashboard stills use bladebro. Read `reference/evidence.md`, section `### Dashboard stills`.
+
 ## Tracker
 
 `automation` owns `In Review` and `Done`. The lane sets `In Progress` with assignee `me`, and

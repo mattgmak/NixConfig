@@ -52,6 +52,26 @@ A fallback to the Android emulator needs four things in the report and in the bo
 
 Name the route in the Evidence block. A reviewer must know which device drew the frame.
 
+### Dashboard stills
+
+The dashboard is a web app, so it takes no simulator. Drive it with the bladebro MCP server, which carries its own Chromium. A lane needs no local Chrome binary and installs no browser package.
+
+| Step | Tool |
+|---|---|
+| open a page and read it | `bladebro_see` with `url` and `mode="content"` |
+| click, type, press | `bladebro_act` |
+| run a multi-step plan | `bladebro_run` |
+| manage tabs, cookies, storage | `bladebro_state` |
+| take the PNG | `bladebro_vision` |
+
+Read the server instructions once with `mcp({ instructions: "bladebro" })`.
+
+The lane starts its own dashboard dev server and the sandbox first. The sign-in page lists the sandbox users, and the code is `424242`.
+
+A form warning needs a typed value, not a seeded row. Type the value that breaks the rule, then capture the warning. Do not write that value to the database, because a migration can rewrite it.
+
+On 2026-12-10 a lane lost 20 minutes to a missing Chrome binary. Try bladebro first.
+
 ### Evidence debt
 
 A capture can fail for a reason no lane can repair: the fleet holds no free target, or one target's accessibility bridge is dead. Do not hold the pull request for it. Take these steps:
