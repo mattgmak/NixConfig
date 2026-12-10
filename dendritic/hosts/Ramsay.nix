@@ -279,11 +279,14 @@ in
               "--ulimit=memlock=-1:-1"
               # Cap the engine so a runaway KV pool dies inside its own cgroup
               # instead of pushing the whole host into a stall. The server locks
-              # 66 GiB of weights, so reclaim cannot take them. High water was
-              # 72.7 GiB, so 80 GiB leaves room. An equal swap cap disables swap:
-              # the server dies inside its cgroup and the host avoids reclaim.
-              "--memory=80g"
-              "--memory-swap=80g"
+              # the weights, so reclaim cannot take them. Qwen4 locks 17.1 GiB
+              # where Flash-Next locked 66, so 56 GiB covers 17.1 weights, 14.6
+              # KV, 8.2 working memory and 4.4 prompt cache. The rest returns to
+              # page cache for the 19.1 GiB lookup table. An equal swap cap
+              # disables swap: the server dies inside its cgroup and the host
+              # avoids reclaim.
+              "--memory=56g"
+              "--memory-swap=56g"
             ];
             environment = {
               HALOGEN_PORT = toString enginePort;
@@ -294,13 +297,14 @@ in
               HALOGEN_VISION_TOWER = "1";
               HALOGEN_CTX = "131072";
               HALOGEN_MAX_TOK = "16384";
-              HALOGEN_KV_SLOTS = "4";
+              # Eight slots keep every request drafted: HALOGEN_CONC_MODE drafts
+              # up to 8 and serves 9 to 16 without it.
+              HALOGEN_KV_SLOTS = "8";
               # Each live conversation holds prompt + max_tokens between turns.
-              # Five agent conversations filled the old 262144 pool and evicted
-              # each other's prefix. KV8 halves a position's bytes, so 524288
-              # costs about 1 GiB more than the old pool did in bf16.
+              # KV8 halves a position's bytes. Eight slots at the full 131072
+              # context need 1048576 positions, about 14.6 GiB.
               HALOGEN_KV8 = "1";
-              HALOGEN_KV_POOL_POSITIONS = "524288";
+              HALOGEN_KV_POOL_POSITIONS = "1048576";
               HALOGEN_PROMPT_CACHE = "2";
               # A conversation the pool forgot restores from disk. This needs
               # O_DIRECT, so the mount must not compress the files.
