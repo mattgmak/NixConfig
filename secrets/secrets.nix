@@ -171,6 +171,12 @@ in
     publicKeys = piRecipients ++ [ MacMiniHost ];
   };
 
+  # Hugging Face read token, for gated model downloads.
+  "hf-token.age" = {
+    armor = true;
+    publicKeys = piRecipients ++ [ MacMiniHost ];
+  };
+
   "commandcode-api-key.age" = {
     armor = true;
     publicKeys = piRecipients ++ [ MacMiniHost ];

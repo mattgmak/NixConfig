@@ -19,6 +19,7 @@
         CLINE_API_KEY = "cline-api-key";
         DEEPSEEK_API_KEY = "deepseek-api-key";
         COMMAND_CODE_API_KEY = "commandcode-api-key";
+        HF_TOKEN = "hf-token";
       };
       secretFile = name: ../../../secrets/${name}.age;
       availableSecrets = lib.filterAttrs (_: name: builtins.pathExists (secretFile name)) envSecrets;
