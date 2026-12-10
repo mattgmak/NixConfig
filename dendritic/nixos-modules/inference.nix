@@ -18,8 +18,6 @@
       d1Model = "${modelsDir}/d1/d1-Omni-2B-Q8_0.gguf";
       d1Mmproj = "${modelsDir}/d1/mmproj-d1-Omni-2B-BF16.gguf";
 
-      thinkingcapRcoModel = "${modelsDir}/thinkingcap-rco/ThinkingCap-Qwen3.8-Flash-Next-RCO-3.8bpw-00001-of-00002.gguf";
-
       # Upstream helper: same flags as the CLI, so no flag name is retyped here.
       gufoServe = args: inputs.gufo.lib.mkGufoServe ({ gufo = pkgs.gufo; } // args);
     in
@@ -39,26 +37,17 @@
           peers = {
             halogen-thinkingcap = {
               proxy = "http://127.0.0.1:8751";
-              models = [ "halogen-flash-next-thinkingcap-abliterated" ];
-            };
-            gufo-thinkingcap-legacy = {
-              proxy = "http://127.0.0.1:8187";
-              models = [ "thinkingcap-legacy" ];
+              models = [ "halogen-qwen4-heretic" ];
             };
           };
 
           # Peers list under peer/model. A pin selector gives the clean id.
           # unlisted keeps that id off /v1/models, so each model shows once.
           selectors = {
-            halogen-flash-next-thinkingcap-abliterated = {
+            halogen-qwen4-heretic = {
               strategy = "pin";
               unlisted = true;
-              targets = [ "halogen-thinkingcap/halogen-flash-next-thinkingcap-abliterated" ];
-            };
-            thinkingcap-legacy = {
-              strategy = "pin";
-              unlisted = true;
-              targets = [ "gufo-thinkingcap-legacy/thinkingcap-legacy" ];
+              targets = [ "halogen-thinkingcap/halogen-qwen4-heretic" ];
             };
           };
         };
@@ -153,53 +142,6 @@
 
           DynamicUser = true;
           CacheDirectory = "gufo-asr";
-          SupplementaryGroups = [
-            "render"
-            "video"
-          ];
-          LimitMEMLOCK = "infinity";
-          Environment = [ "GPU_MAX_HW_QUEUES=1" ];
-          PrivateDevices = false;
-          PrivateUsers = false;
-          ProtectHome = true;
-          ProtectSystem = "strict";
-          PrivateTmp = true;
-          NoNewPrivileges = true;
-          WorkingDirectory = "/tmp";
-        };
-      };
-
-      # Benchmark units for the Qwen4/ThinkingCap comparison. No wantedBy: they
-      # start manually so the Halogen stack keeps the resident model.
-      # Third build: Kujira CHiPS abliterated UD-Q4_K_XL. It passes the same
-      # gates as the rest at a Q5_K-heavy expert mix, and it embeds its MTP
-      # layer, so the drafter unit points --mtp-model at shard 1.
-      # Drafter variant for the pass-two comparison. mkGufoServe has no mtp
-      # argument, so this unit spells the command out like gufo-decide does.
-      # cmod drafter variant. Its MTP head ships inside the repo rather than
-      # beside the shards, so the manifest fetches it into the cmod dir.
-      systemd.services.gufo-thinkingcap-legacy = {
-        description = "gufo LLM (ThinkingCap Qwen3.8-Flash-Next RCO 3.8bpw)";
-        after = [
-          "network.target"
-          "gufo-models.service"
-        ];
-        wants = [ "gufo-models.service" ];
-        serviceConfig = {
-          Type = "exec";
-          ExecStart = gufoServe {
-            modality = "llm";
-            model = thinkingcapRcoModel;
-            host = "127.0.0.1";
-            port = 8187;
-            context = 65536;
-            servedModelName = "thinkingcap-legacy";
-          };
-          Restart = "on-failure";
-          RestartSec = 5;
-
-          DynamicUser = true;
-          CacheDirectory = "gufo-thinkingcap-legacy";
           SupplementaryGroups = [
             "render"
             "video"

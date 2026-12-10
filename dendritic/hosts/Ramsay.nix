@@ -259,7 +259,7 @@ in
             stack,
           }:
           {
-            image = "ghcr.io/peonist-ai/halogen-flash-server:0.22.2";
+            image = "ghcr.io/peonist-ai/halogen-flash-server:0.22.4";
             # Host networking shares the host stack, so the API answers the
             # tailnet. The engine keeps its loopback bind, because the engine
             # protocol has no authentication.
@@ -290,7 +290,7 @@ in
               HALOGEN_API_PORT = toString apiPort;
               HALOGEN_MODEL_ID = modelId;
               HALOGEN_CHECKPOINT = checkpoint;
-              HALOGEN_NGRAM_TABLE = "/models/qwen38-flash-next-ngram.hgn";
+              HALOGEN_NGRAM_TABLE = "/models/qwen4-35b-a3b-ht4-ngram.hgn";
               HALOGEN_VISION_TOWER = "1";
               HALOGEN_CTX = "131072";
               HALOGEN_MAX_TOK = "16384";
@@ -647,18 +647,19 @@ in
             want "$d1/d1-Omni-2B-Q8_0.gguf" "$root/d1/d1-Omni-2B-Q8_0.gguf"
             want "$d1/mmproj-d1-Omni-2B-BF16.gguf" "$root/d1/mmproj-d1-Omni-2B-BF16.gguf"
 
-            # ThinkingCap abliterated: the repo ships its own complete tokenizer
-            # directory, so no peonist tokenizer files are needed for this pack.
-            tc=https://huggingface.co/johnlockejrr/ThinkingCap-Qwen3.8-Flash-Next-abliterated-HGN/resolve/3a79d828d1e25cd8ff29f6fab3ae5137ede6d891
+            # Resident main model: Qwen4-35B-A3B ThinkingCap Heretic in halogen's
+            # own format. It scored 81.9 of 90 and refused 0 of 48 probes. The repo
+            # ships its own tokenizer directory and a drafter-v2 head that halogen
+            # picks up beside the checkpoint with no flag.
+            hs=https://huggingface.co/johnlockejrr/ThinkingCap-Qwen4-35B-A3B-Heretic-ht4-HGN/resolve/1ad3c4769a1f6cf36aec0ea0f8e26ac836a4dde7
             for file in \
-              model.hgn \
-              qwen38-flash-next-ngram.hgn \
-              qwen38-flash-next-vision.hgn \
-              config.json \
-              preprocessor_config.json \
-              video_preprocessor_config.json
+              qwen4-35b-a3b-ht4.hgn \
+              qwen4-35b-a3b-ht4-ngram.hgn \
+              qwen4-35b-a3b-drafter-v2.hgn \
+              qwen4-35b-a3b-vision.hgn \
+              config.json
             do
-              want "$tc/$file" "$root/halogen-thinkingcap/$file"
+              want "$hs/$file" "$root/halogen-thinkingcap/$file"
             done
             for file in \
               chat_template.jinja \
@@ -669,15 +670,7 @@ in
               tokenizer_config.json \
               vocab.json
             do
-              want "$tc/tokenizer/$file" "$root/halogen-thinkingcap/tokenizer/$file"
-            done
-
-            tcrco=https://huggingface.co/bottlecapai/ThinkingCap-Qwen3.8-Flash-Next-GGUF-RCO-3.8bpw/resolve/6b42d96bf29bc48adba6f2a721e51a5c42476067
-            for file in \
-              ThinkingCap-Qwen3.8-Flash-Next-RCO-3.8bpw-00001-of-00002.gguf \
-              ThinkingCap-Qwen3.8-Flash-Next-RCO-3.8bpw-00002-of-00002.gguf
-            do
-              want "$tcrco/$file" "$root/thinkingcap-rco/$file"
+              want "$hs/tokenizer/$file" "$root/halogen-thinkingcap/tokenizer/$file"
             done
 
             # The bench trees live on this filesystem and hold the same bytes, so
@@ -755,8 +748,8 @@ SEED
             halogen-thinkingcap = halogenContainer {
               enginePort = 8750;
               apiPort = 8751;
-              modelId = "halogen-flash-next-thinkingcap-abliterated";
-              checkpoint = "/models/model.hgn";
+              modelId = "halogen-qwen4-heretic";
+              checkpoint = "/models/qwen4-35b-a3b-ht4.hgn";
               packDir = halogenThinkingcapPack;
               stack = "thinkingcap";
             };

@@ -56,7 +56,7 @@
   "enabledModels": [
     "balance/deepseek-v4.1-flash",
     "ramsay/halogen-flash-next-signal-abliterated",
-    "ramsay/halogen-flash-next-thinkingcap-abliterated",
+    "ramsay/halogen-qwen4-heretic",
     "opencode-go/glm-5.3-flash",
     "openrouter/z-ai/glm-5.3-flash",
     "opencode-go/deepseek-v4.1-flash",
@@ -91,6 +91,6 @@
     "commandcode/inclusionai/ling-3.1-flash": "medium",
     "commandcode/minimax/minimax-m4": "medium",
     "ramsay/halogen-flash-next-signal-abliterated": "high",
-    "ramsay/halogen-flash-next-thinkingcap-abliterated": "high"
+    "ramsay/halogen-qwen4-heretic": "high"
   }
 }

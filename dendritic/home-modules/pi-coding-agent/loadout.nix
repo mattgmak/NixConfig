@@ -9,7 +9,7 @@
     let
       lib = pkgs.lib;
       provider = "ramsay";
-      modelId = "halogen-flash-next-thinkingcap-abliterated";
+      modelId = "halogen-qwen4-heretic";
       model = "${provider}/${modelId}";
 
       settingsJson = builtins.fromJSON (builtins.readFile ./settings.json);

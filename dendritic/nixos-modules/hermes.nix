@@ -414,7 +414,7 @@
           ];
           model = {
             provider = "custom";
-            default = "halogen-flash-next-thinkingcap-abliterated";
+            default = "halogen-qwen4-heretic";
             base_url = localBaseUrl;
             context_length = 131072;
             supports_vision = true;
@@ -541,8 +541,8 @@
           # Every id below is on the llama-swap /v1/models list. The aliases
           # let a running session switch with /model <name>.
           model_aliases = {
-            halogen-flash-next-thinkingcap-abliterated = {
-              model = "halogen-flash-next-thinkingcap-abliterated";
+            halogen-qwen4-heretic = {
+              model = "halogen-qwen4-heretic";
               provider = "custom";
               base_url = localBaseUrl;
             };
@@ -584,7 +584,7 @@
         environment = {
           HINDSIGHT_API_LLM_PROVIDER = "openai";
           HINDSIGHT_API_LLM_API_KEY = "not-needed";
-          HINDSIGHT_API_LLM_MODEL = "halogen-thinkingcap/halogen-flash-next-thinkingcap-abliterated";
+          HINDSIGHT_API_LLM_MODEL = "halogen-thinkingcap/halogen-qwen4-heretic";
           HINDSIGHT_API_LLM_BASE_URL = "https://inference.dab-octatonic.ts.net/v1";
         };
         volumes = [ "hindsight-pilot-data:/home/hindsight/.pg0" ];

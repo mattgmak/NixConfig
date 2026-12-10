@@ -115,7 +115,7 @@
           "maxTokens": 16384
         },
         {
-          "id": "halogen-flash-next-thinkingcap-abliterated",
+          "id": "halogen-qwen4-heretic",
           "contextWindow": 131072,
           "maxTokens": 16384
         }
@@ -162,7 +162,7 @@
           "maxTokens": 16384
         },
         {
-          "id": "halogen-flash-next-thinkingcap-abliterated",
+          "id": "halogen-qwen4-heretic",
           "name": "Halogen Flash TC AB",
           "input": ["text", "image"],
           "reasoning": true,
