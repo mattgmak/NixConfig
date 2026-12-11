@@ -814,6 +814,21 @@ in
           '';
         };
 
+        # The initrd/stage-2 leaves /run mounted tmpfs ro,nosuid,nodev and
+        # nothing remounts it, so sudo's timestamp dir (/run/sudo) fails and
+        # every sudo invocation prints "Read-only file system". One oneshot
+        # per boot flips it back; remount,rw is a no-op when already rw.
+        systemd.services.run-remount-rw = {
+          description = "Remount /run rw (initrd leaves it read-only)";
+          wantedBy = [ "multi-user.target" ];
+          after = [ "local-fs.target" ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = "${pkgs.util-linux}/bin/mount -o remount,rw /run";
+          };
+        };
+
         # ADR 0001: the Collector is the only client allowed to read Halogen /metrics, so
         # one Collector runs per stack and Prometheus reads the Collector instead of the
         # engine. The stack is gated behind inference.target, so this unit only orders
