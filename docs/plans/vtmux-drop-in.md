@@ -1,7 +1,7 @@
 # Replace tmux with vtmux
 
 Goal: run vtmux in place of tmux on every host. Keep the current config, plugins and scripts.
-Status: planned, not started. No host switched yet.
+Status: implemented on branch vtmux-drop-in (not merged).
 
 Checked against `github:martintrojer/vtmux` rev `56838319224e7fce5e50294aaca4e6d6e6f4672b`
 (`vtmux` 3.8.0-rc.3) on 2026-02-18.
@@ -96,3 +96,38 @@ does not move the anchors.
 
 Restore `tmux-master-overlay.nix`, drop the `vtmux` input, and switch. Saved `resurrect` state moves
 both ways.
+
+## Implementation notes
+
+2026-12-11:
+
+- Ordering deviation: the wrapper-modules card (nix-wrapper-modules-hybrid.md) is still
+  planned/not-started, so this branch sits on main ea05dfa instead of waiting. Both touch
+  flake.nix inputs — rebase if wrapper-modules lands first.
+- vtmux input pinned to rev `5683831` (the checked rev above), not the default branch.
+- `inputs` reaches the overlay module: flake-parts `mkFlake { inherit inputs; }` passes
+  `inputs` to every import-tree module, so the module signature is `{ inputs, ... }`,
+  not `{ ... }`. Same shape as `dendritic/mv.nix`.
+
+### Verification results (2026-12-11)
+
+- Lint: nixfmt clean on flake.nix and vtmux-overlay.nix; deadnix and statix clean.
+  `dendritic/overlays.nix` fails nixfmt on BOTH branches (pre-existing on main; a
+  whole-file reformat would drag ~70 unrelated lines, left alone).
+- host-sandbox ramsay: eval AND build both fail with `terminfo.nix: attribute
+  'terminfo' missing` — reproduces identically on main (pre-existing at the current
+  nixpkgs pin, unrelated to vtmux).
+- Smoke test (vtmux-as-tmux 3.8.0-rc.3 built from
+  `github:martintrojer/vtmux/5683831#vtmux-as-tmux`):
+  - `tmux -V` prints `tmux 3.8` (argv[0] trick works).
+  - Server starts on the repo's full `~/.config/tmux/tmux.conf`: all 11 plugin
+    run-shells load (sensible, yank, resurrect, continuum, powerkit, floax, tmux-fzf,
+    fzf-tmux-url, fuzzback, better-mouse-mode, tmux-jump); `@powerkit_*`,
+    `@resurrect-*`, `@fzf-url-open` options all set.
+  - `list-panes` and `capture-pane -p -S -` (deep history) work.
+  - Sockets: default lands at `/tmp/tmux-<uid>/default`; the explicit
+    `-S /run/user/<uid>/tmux-<uid>/<name>` form works too — path scheme unchanged.
+  - Live upgrade: `vtmux -S <socket> vtmux-upgrade -b <vtmux-bin>` exits 0; running
+    session and scrollback survive. `-b` wants the vtmux binary FILE, not a bin dir,
+    and the `vtmux` argv[0] probes `/tmp/vtmux-<uid>/default`, so pass `-S`
+    explicitly when upgrading a tmux-named server.

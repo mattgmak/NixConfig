@@ -172,7 +172,7 @@
         crocOverlay
         bunOverlay
         podmanOverlay
-        self.tmuxMasterOverlay
+        self.vtmuxOverlay
         (_final: super: {
           direnv = super.direnv.overrideAttrs (_: {
             doCheck = false;

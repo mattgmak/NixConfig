@@ -2739,6 +2739,7 @@
         "stylix": "stylix",
         "tmux-powerkit": "tmux-powerkit",
         "trek-src": "trek-src",
+        "vtmux": "vtmux",
         "whisper-dictation": "whisper-dictation",
         "wiremix": "wiremix",
         "woomer": "woomer",
@@ -3281,6 +3282,27 @@
       "original": {
         "owner": "pyproject-nix",
         "repo": "uv2nix",
+        "type": "github"
+      }
+    },
+    "vtmux": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796635573,
+        "narHash": "sha256-2ZA6dkOMKegtADOSdPM3ed17NCu/ttbgVZ46ptuOimU=",
+        "owner": "martintrojer",
+        "repo": "vtmux",
+        "rev": "56838319224e7fce5e50294aaca4e6d6e6f4672b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "martintrojer",
+        "repo": "vtmux",
+        "rev": "56838319224e7fce5e50294aaca4e6d6e6f4672b",
         "type": "github"
       }
     },

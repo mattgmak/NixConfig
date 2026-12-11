@@ -10,6 +10,11 @@
     multiverse = {
       url = "github:fzakaria/nixpkgs-multiverse";
     };
+    # vtmux drop-in: Rust tmux 3.8 reimplementation. Pin carries zig_0_17 0.17.0.
+    vtmux = {
+      url = "github:martintrojer/vtmux/56838319224e7fce5e50294aaca4e6d6e6f4672b";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     # TODO: drop once multiverse indexes podman 6.2.1; used by podmanOverlay.
     podman-pkgs.url = "github:NixOS/nixpkgs/478c8314389ef60a6286b825d8ab363ab62f73bd";
     zen-browser = {
