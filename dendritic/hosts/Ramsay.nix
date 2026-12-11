@@ -603,6 +603,10 @@ in
         systemd.services.gufo-models = {
           description = "Fetch pinned inference weights";
           wantedBy = [ "inference.target" ];
+          # The rename cleanup moves the old pack into the new path. Without this
+          # edge both units race, and fetch re-pulls 38 GiB it already has.
+          after = [ "halogen-thinkingcap-cleanup.service" ];
+          wants = [ "halogen-thinkingcap-cleanup.service" ];
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
@@ -794,11 +798,18 @@ in
             systemctl disable --now podman-halogen-thinkingcap.service 2>/dev/null || true
             podman rm -f halogen-thinkingcap 2>/dev/null || true
             rm -rf /var/lib/inference/halogen-cache/thinkingcap /var/lib/inference/halogen-records/thinkingcap
-            # The model pack keeps its bytes: move, never re-download (38 GiB).
+            # The model pack keeps its bytes: hardlink, never re-download (38 GiB).
+            # A file-wise move survives a new dir that fetch already created.
             old=/var/lib/inference/models/halogen-thinkingcap
             new=/var/lib/inference/models/halogen-heretic
-            if [ -d "$old" ] && [ ! -e "$new" ]; then
-              mv "$old" "$new"
+            if [ -d "$old" ]; then
+              mkdir -p "$new"
+              for f in "$old"/* "$old"/tokenizer/*; do
+                [ -f "$f" ] || continue
+                b=$new/$(basename "$f")
+                [ -e "$b" ] || ln "$f" "$b" || true
+              done
+              rm -rf "$old"
             fi
           '';
         };
