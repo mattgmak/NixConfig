@@ -54,6 +54,12 @@ run() {
 # manual: lines for a host that needs another machine. The Ramsay gate runs the
 # sudo wrappers, so the owner types the sudo password at the approval step and
 # no agent deploys without that input. The action runs only on Ramsay.
+# A pane spawned from an agent session can lack /run/wrappers/bin in PATH, so
+# bare sudo hits the raw store binary and fails the setuid check. Name the
+# wrapper explicitly.
+sudo_bin=/run/wrappers/bin/sudo
+[ -x "$sudo_bin" ] || sudo_bin=sudo
+
 deploy_action() {
   local h=${1,,}
   case "$h" in
@@ -61,8 +67,8 @@ deploy_action() {
       if [ "$(hostname -s)" != Ramsay ]; then
         printf 'manual:%s deploy needs a session on Ramsay\n' "$h"
       else
-        printf 'run:sudo /run/current-system/sw/bin/ramsay-deploy-approve\n'
-        printf 'run:sudo /run/current-system/sw/bin/ramsay-deploy-switch\n'
+        printf 'run:%s /run/current-system/sw/bin/ramsay-deploy-approve\n' "$sudo_bin"
+        printf 'run:%s /run/current-system/sw/bin/ramsay-deploy-switch\n' "$sudo_bin"
       fi ;;
     goofeus)
       printf 'run:bash %s/scripts/deploy-goofeus.sh\n' "$main_path" ;;
@@ -70,13 +76,13 @@ deploy_action() {
       if [ "$(hostname -s)" != GoofyDesky ]; then
         printf 'manual:%s deploy needs a session on GoofyDesky\n' "$h"
       else
-        printf 'run:sudo /run/current-system/sw/bin/nh os switch -e none --diff never %s#GoofyDesky\n' "$main_path"
+        printf 'run:%s /run/current-system/sw/bin/nh os switch -e none --diff never %s#GoofyDesky\n' "$sudo_bin" "$main_path"
       fi ;;
     goofyenvy)
       if [ "$(hostname -s)" != GoofyEnvy ]; then
         printf 'manual:%s deploy needs a session on GoofyEnvy\n' "$h"
       else
-        printf 'run:sudo /run/current-system/sw/bin/nh os switch -e none --diff never %s#GoofyEnvy\n' "$main_path"
+        printf 'run:%s /run/current-system/sw/bin/nh os switch -e none --diff never %s#GoofyEnvy\n' "$sudo_bin" "$main_path"
       fi ;;
     macmini)    printf 'print:nh darwin switch --flake %s#MacMini\n' "$main_path" ;;
     *) printf 'no deploy action for host: %s\n' "$h" >&2; return 1 ;;
