@@ -28,7 +28,7 @@
 set -euo pipefail
 
 # Colors: set before the main|tee pipe so the check sees the real terminal.
-if [ -t 1 ] && [ "${TERM:-dumb}" != dumb ] && [ -z "${NO_COLOR:-}" ]; then
+if { [ -t 1 ] || [ -n "${CLICOLOR_FORCE:-}" ]; } && [ "${TERM:-dumb}" != dumb ] && [ -z "${NO_COLOR:-}" ]; then
   c_r=$'\e[0m'; c_b=$'\e[1m'; c_d=$'\e[2m'
   c_head=$'\e[1;36m'; c_run=$'\e[2;36m'; c_ok=$'\e[1;32m'
   c_err=$'\e[1;31m'; c_warn=$'\e[1;33m'; c_key=$'\e[1;35m'
@@ -240,5 +240,7 @@ trap 'on_err "$LINENO" "${FUNCNAME[0]:-top}"' ERR
 if [ "$dry" = 1 ]; then
   main
 else
-  main 2>&1 | tee "$log"
+  # wt and git drop colors on a pipe. CLICOLOR_FORCE and GIT_FORCE_COLOR keep
+  # the merge diffstat colored through the tee.
+  CLICOLOR_FORCE=1 GIT_FORCE_COLOR=1 main 2>&1 | tee "$log"
 fi
