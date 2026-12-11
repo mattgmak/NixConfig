@@ -10,70 +10,49 @@
       # rehash every nixpkgs package that depends on it.
       nodeBinOverlay =
         _final: prev:
-        prev.lib.optionalAttrs (
-          builtins.elem prev.stdenv.hostPlatform.system [
+        prev.lib.optionalAttrs
+          (builtins.elem prev.stdenv.hostPlatform.system [
             "aarch64-darwin"
             "x86_64-linux"
-          ]
-        ) {
-          node-bin = self.packages.${system}.node-bin;
-        };
+          ])
+          {
+            node-bin = self.packages.${system}.node-bin;
+          };
 
       # Makes a branch worktree as agent, so hermes can run step 1 of the
       # nixconfig-worktree flow. See dendritic/packages/create-worktree.nix.
-      createWorktreeOverlay =
-        _final: _prev:
-        {
-          createWorktree = self.packages.${system}.createWorktree;
-        };
+      createWorktreeOverlay = _final: _prev: {
+        createWorktree = self.packages.${system}.createWorktree;
+      };
 
       # pi for the hermes user, built from the same compiled derivation as the
       # agent user's pi. See dendritic/packages/pi-local.nix.
-      piLocalOverlay =
-        _final: _prev:
-        {
-          piLocal = self.packages.${system}.piLocal;
-        };
+      piLocalOverlay = _final: _prev: {
+        piLocal = self.packages.${system}.piLocal;
+      };
 
       # The Hermes UI+ bridge for both Hermes tenants. See
       # dendritic/packages/hermes-ui-plus-bridge.nix.
-      hermesUiPlusBridgeOverlay =
-        _final: _prev:
-        {
-          hermesUiPlusBridge = self.packages.${system}.hermesUiPlusBridge;
-        };
+      hermesUiPlusBridgeOverlay = _final: _prev: {
+        hermesUiPlusBridge = self.packages.${system}.hermesUiPlusBridge;
+      };
 
       # The autonomous deploy helpers for the hermes user. See
       # dendritic/packages/ramsay-deploy.nix.
-      ramsayDeployOverlay =
-        _final: _prev:
-        {
-          ramsayDeploy = self.packages.${system}.ramsayDeploy;
-        };
-
-      # Opens the agent tmux review session for a branch. One no-password sudo
-      # command replaces the inline tmux recipe hermes used to run itself.
-      # See dendritic/packages/spawn-approval-session.nix.
-      spawnApprovalSessionOverlay =
-        _final: _prev:
-        {
-          spawnApprovalSession = self.packages.${system}.spawnApprovalSession;
-        };
+      ramsayDeployOverlay = _final: _prev: {
+        ramsayDeploy = self.packages.${system}.ramsayDeploy;
+      };
 
       # Routes open and copy to the ssh client that owns the clipboard.
       # See dendritic/packages/tmux-bridge.nix.
-      tmuxBridgeOverlay =
-        _final: _prev:
-        {
-          tmuxBridge = self.packages.${system}.tmuxBridge;
-        };
+      tmuxBridgeOverlay = _final: _prev: {
+        tmuxBridge = self.packages.${system}.tmuxBridge;
+      };
 
       # The bladebro browser driver. See dendritic/packages/bladebro.nix.
-      bladebroOverlay =
-        _final: _prev:
-        {
-          bladebro = self.packages.${system}.bladebro;
-        };
+      bladebroOverlay = _final: _prev: {
+        bladebro = self.packages.${system}.bladebro;
+      };
 
       # TODO: drop once the nixpkgs pin ships btop 1.4.8 (pin 3ec636362e18 has 1.4.7).
       # 1.4.8 adds the amdgpu sysfs backend (PR #1661), which reports the Strix Halo
@@ -90,20 +69,18 @@
           vesktop = self.packages.${system}.vesktop;
         };
 
-      btopOverlay =
-        _final: prev:
-        {
-          btop = prev.btop.overrideAttrs (_old: {
-            version = "1.4.8";
-            __intentionallyOverridingVersion = true;
-            src = prev.fetchFromGitHub {
-              owner = "aristocratos";
-              repo = "btop";
-              tag = "v1.4.8";
-              hash = "sha256-NujxQ6d8K+cRlwPfcoJk9XC0GDeh6Omx8x+WkCbxTcs=";
-            };
-          });
-        };
+      btopOverlay = _final: prev: {
+        btop = prev.btop.overrideAttrs (_old: {
+          version = "1.4.8";
+          __intentionallyOverridingVersion = true;
+          src = prev.fetchFromGitHub {
+            owner = "aristocratos";
+            repo = "btop";
+            tag = "v1.4.8";
+            hash = "sha256-NujxQ6d8K+cRlwPfcoJk9XC0GDeh6Omx8x+WkCbxTcs=";
+          };
+        });
+      };
 
       # Croc 11.6.5 from the mv.croc pin: v11.6.0 fixes the late-probe crash
       # (schollz/croc#1396). TODO: drop once the nixpkgs pin ships croc 11.6.5.
@@ -125,7 +102,7 @@
       };
 
       # Shared overlay stack: Hyprland packages (gcc16Stdenv).
-      hyprlandBaseOverlays = [inputs.hyprland.overlays.hyprland-packages];
+      hyprlandBaseOverlays = [ inputs.hyprland.overlays.hyprland-packages ];
 
       hyprlandPackagesOverlay =
         _final: _prev:
@@ -165,7 +142,6 @@
         bladebroOverlay
         tmuxBridgeOverlay
         ramsayDeployOverlay
-        spawnApprovalSessionOverlay
         btopOverlay
         iosevkaCharonOverlay
         vesktopOverlay
@@ -187,19 +163,18 @@
         # Last so it wins over coding-agents' own pi-coding-agent tweaks: swap the node
         # build for the native Pi binary, which ships bin/pi for exactly this.
         # The compiled binary is the default on both supported systems.
-        (
-          _final: _super:
-          {
-            pi-coding-agent =
-              if builtins.elem system [
+        (_final: _super: {
+          pi-coding-agent =
+            if
+              builtins.elem system [
                 "x86_64-linux"
                 "aarch64-darwin"
-              ] then
-                self.packages.${system}.piCompiled
-              else
-                self.packages.${system}.pi;
-          }
-        )
+              ]
+            then
+              self.packages.${system}.piCompiled
+            else
+              self.packages.${system}.pi;
+        })
       ];
 
       common-nixpkgs-config = {

@@ -693,16 +693,14 @@
         '';
       };
 
-      # The agent account runs these wrappers directly, so the fixed-argv sudo
-      # rules for user hermes are gone. The agent's own rules in
-      # hosts/Ramsay.nix still cover `ramsay-deploy-approve` and
-      # `ramsay-deploy-switch`, and the root-owned token keeps the gate honest.
-      # The NixConfig mirror and clone go away with the hermes user: the deploy
-      # scripts now read /home/agent/NixConfig, the one checkout.
+      # The agent account runs these wrappers directly. The agent's sudo rules
+      # in hosts/Ramsay.nix cover them with a password prompt, and the
+      # root-owned token keeps the gate honest. The NixConfig mirror and clone
+      # go away with the hermes user: the deploy scripts now read
+      # /home/agent/NixConfig, the one checkout.
       environment.systemPackages = [
         pkgs.createWorktree
         pkgs.ramsayDeploy
-        pkgs.spawnApprovalSession
       ];
 
       services.hermes-webui = {

@@ -20,7 +20,7 @@
 #   scripts/approve-and-deploy.sh <branch> --handoff <file> replace the handoff text
 #
 # deploy_action() maps a host to its deploy action. Ramsay runs the deploy gate
-# units from dendritic/hosts/Ramsay.nix and works only there. Goofeus deploys over
+# sudo wrappers from dendritic/hosts/Ramsay.nix and works only there. Goofeus deploys over
 # ssh. GoofyDesky, GoofyEnvy and MacMini print the switch command, because the
 # user runs nh for the current machine. A host that needs another machine
 # prints manual:, and the run still names it in the output.
@@ -51,20 +51,9 @@ run() {
 }
 
 # deploy_action <host> prints run: lines to execute, print: lines to show, and
-# manual: lines for a host that needs another machine. Ramsay's gate units need
-# root through polkit, so the action runs only on Ramsay. The gate units ship
-# with the new generation, so the first deploy after they land falls back to
-# the sudo wrappers until one switch installs them.
-ramsay_gate() {
-  local unit="$1"
-  local name=${unit#ramsay-deploy-}
-  name=${name%.service}
-  if systemctl list-unit-files "$unit" 2>/dev/null | rg -q "^$unit"; then
-    printf 'run:systemctl start %s\n' "$unit"
-  else
-    printf 'run:sudo /run/current-system/sw/bin/ramsay-deploy-%s\n' "$name"
-  fi
-}
+# manual: lines for a host that needs another machine. The Ramsay gate runs the
+# sudo wrappers, so the owner types the sudo password at the approval step and
+# no agent deploys without that input. The action runs only on Ramsay.
 deploy_action() {
   local h=${1,,}
   case "$h" in
@@ -72,8 +61,8 @@ deploy_action() {
       if [ "$(hostname -s)" != Ramsay ]; then
         printf 'manual:%s deploy needs a session on Ramsay\n' "$h"
       else
-        ramsay_gate ramsay-deploy-approve.service
-        ramsay_gate ramsay-deploy-switch.service
+        printf 'run:sudo /run/current-system/sw/bin/ramsay-deploy-approve\n'
+        printf 'run:sudo /run/current-system/sw/bin/ramsay-deploy-switch\n'
       fi ;;
     goofeus)
       printf 'run:bash %s/scripts/deploy-goofeus.sh\n' "$main_path" ;;

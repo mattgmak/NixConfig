@@ -7,7 +7,7 @@
 # can undo that. The main hermes agent now runs as agent, so it calls this
 # command without sudo; the re-exec path stays for root and other accounts.
 #
-# The script copies the root pattern from spawn-approval-session. A root
+# The script copies the root pattern from the old spawn-approval-session. A root
 # invocation re-executes itself through an agent login shell, so `wt` and the
 # agent git config come from agent. Any other account gets an error instead of a
 # worktree.

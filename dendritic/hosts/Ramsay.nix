@@ -450,7 +450,8 @@ in
 
           # agent cannot join wheel: wheel is passwordless above, which the agent
           # workspace spec forbids. nh elevates per command, so a PASSWD rule is
-          # required instead of allowing "nh" alone.
+          # required instead of allowing "nh" alone. The deploy gate keeps the
+          # password prompt: the owner types it, so no agent deploys unattended.
           extraRules = [
             {
               users = [ "agent" ];
@@ -461,56 +462,8 @@ in
                 }
               ];
             }
-            # A sudo fallback for the deploy gate. The units above run these
-            # scripts as root. Keep them in a rule of their own, after the
-            # ALL rule. sudo emits one line per rule and sorts the command
-            # specs by option, so a NOPASSWD spec listed before "PASSWD: ALL"
-            # loses to it.
-            {
-              users = [ "agent" ];
-              commands = [
-                {
-                  command = "/run/current-system/sw/bin/ramsay-deploy-approve";
-                  options = [ "NOPASSWD" ];
-                }
-                {
-                  command = "/run/current-system/sw/bin/ramsay-deploy-switch";
-                  options = [ "NOPASSWD" ];
-                }
-              ];
-            }
           ];
         };
-
-        # The approval pane runs under the gateway tmux server, which can carry
-        # NoNewPrivileges. sudo then fails. The deploy gate triggers these units
-        # through polkit instead.
-        systemd.services.ramsay-deploy-approve = {
-          description = "Show the pending Ramsay diff and write the approval token";
-          after = [ "network-online.target" ];
-          wants = [ "network-online.target" ];
-          serviceConfig = {
-            Type = "oneshot";
-            ExecStart = "/run/current-system/sw/bin/ramsay-deploy-approve";
-          };
-        };
-        systemd.services.ramsay-deploy-switch = {
-          description = "Apply the approved Ramsay switch";
-          after = [ "network-online.target" ];
-          wants = [ "network-online.target" ];
-          serviceConfig = {
-            Type = "oneshot";
-            ExecStart = "/run/current-system/sw/bin/ramsay-deploy-switch";
-          };
-        };
-        security.polkit.extraConfig = ''
-          '
-                    polkit.addRule(function(action, subject) {
-                      if (action.id == "org.freedesktop.systemd1.manage-units" && subject.user == "agent") {
-                        return polkit.Result.YES;
-                      }
-                    });
-        '';
 
         environment.systemPackages = with pkgs; [
           inputs.agenix.packages.${pkgs.stdenv.hostPlatform.system}.agenix

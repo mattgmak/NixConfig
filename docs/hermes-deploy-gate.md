@@ -21,10 +21,9 @@ approval can release it.
 
 ## Layer 1: the OS path
 
-Hermes runs as `agent`. The account holds one `PASSWD` rule for `ALL` and two
-`NOPASSWD` rules, one for `ramsay-deploy-approve` and one for
-`ramsay-deploy-switch`. The approval pane uses the second pair, so a phone
-approval needs no typed secret.
+Hermes runs as `agent`. The account holds one `PASSWD` rule for `ALL`. The deploy gate keeps the
+password prompt on purpose: the owner types the password at the approval step, so no agent deploys
+without that input.
 
 ```nix
 security.sudo.extraRules = [
@@ -34,21 +33,16 @@ security.sudo.extraRules = [
       { command = "ALL"; options = [ "PASSWD" ]; }
     ];
   }
-  # Keep the NOPASSWD specs in a rule of their own, after the ALL rule.
-  # sudo sorts specs by option, so a NOPASSWD listed before PASSWD loses.
-  {
-    users = [ "agent" ];
-    commands = [
-      { command = "/run/current-system/sw/bin/ramsay-deploy-approve"; options = [ "NOPASSWD" ]; }
-      { command = "/run/current-system/sw/bin/ramsay-deploy-switch"; options = [ "NOPASSWD" ]; }
-    ];
-  }
 ];
 ```
 
 The merge costs one property. The `hermes` account once lacked the approve rule,
 so it could not approve its own change. The `agent` account holds the rule, so
 the `pre_tool_call` hook and the skill now carry that rule, not sudoers.
+
+The agent knows the password but must not use it unattended. The approval pane
+asks for it, and the owner types it. A phone approval works the same way:
+Hermes asks, the owner answers from the phone.
 
 `ramsay-deploy-switch` takes no arguments. It reads one fixed directory. That makes argument
 injection impossible.
@@ -236,7 +230,7 @@ One manual step remains: deploy with `nh os switch`. The agent must not build th
 ## Verification
 
 ```sh
-# The account runs the wrapper without a password prompt for approve and switch.
+# The account runs the wrapper with a password prompt for approve and switch.
 sudo -l -U agent
 # The gate blocks the switch with no token, and it allows a benign call.
 printf '%s' '{"tool_name":"terminal","tool_input":{"command":"sudo /run/current-system/sw/bin/ramsay-deploy-switch"}}' \

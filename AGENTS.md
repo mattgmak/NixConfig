@@ -143,7 +143,9 @@ tmux send-keys -t "$lg" "cd \"$wt_path\" && l"
 tmux send-keys -t "$ap" "cd \"$wt_path\" && scripts/approve-and-deploy.sh $branch --hosts \"$hosts\" --caller $pi_pane"
 ```
 
-Never add a second window, and never kill the pi pane. `spawn-approval-session` builds the same layout for hermes.
+Never add a second window, and never kill the pi pane. Hermes uses the same recipe from its own pi pane: split the pane, run lazygit on top, and prefill the approve command below. There is no separate hermes route.
+
+The approval command runs `sudo`, so it prompts for the agent password. The owner types it. No agent can deploy without that input, because no agent knows the password. Present the worktree diff to the owner before step 8: run `git -C <worktree> diff main` and `git -C <worktree> log main..<branch> --oneline`, and post both in the reply or the handoff. The owner reads the diff, then approves.
 
 ### Change workflow
 
@@ -160,10 +162,10 @@ caller session keeps a live cwd.
 | 5. Commit | agent | `git commit -m "<subject>"` |
 | 6. Verify | agent | `bash scripts/host-sandbox.sh <host> --tier build` |
 | 7. Fix and repeat | agent | commit each fix, then rerun until exit 0 |
-| 8. Open the approval panes | agent | set `hosts`, then build the panes per [Pane layout](#pane-layout) and `send-keys` the command |
-| 9. Approve | user | press Enter in the pane |
+| 8. Present the diff, open the approval panes | agent | post the worktree diff and commit list, set `hosts`, then build the panes per [Pane layout](#pane-layout) and `send-keys` the command |
+| 9. Approve | user | read the diff, press Enter in the pane, type the sudo password |
 | 10. Merge and push | script | `wt -C <worktree> merge main --no-remove`, then `git push origin main` |
-| 11. Deploy | script | the `deploy_action()` table in `scripts/approve-and-deploy.sh`: Ramsay runs the sudo gate, Goofeus deploys over ssh, GoofyDesky and GoofyEnvy run `nh` through their own NOPASSWD rule, MacMini prints its switch command |
+| 11. Deploy | script | the `deploy_action()` table in `scripts/approve-and-deploy.sh`: Ramsay runs the sudo gate wrappers (password prompt), Goofeus deploys over ssh, GoofyDesky and GoofyEnvy run `nh` through their own NOPASSWD rule, MacMini prints its switch command |
 | 12. Verify, then clean up | agent | pi gets the prompt the script sends into its pane. On a good deploy, run `wt remove -f -D <branch>` last: it deletes the worktree dir and the branch ref. On a bad one, rebase the worktree onto main, fix, and repeat from step 6 |
 | 13. Close | script | `tmux kill-pane` on its own pane |
 
