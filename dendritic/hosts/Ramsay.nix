@@ -132,7 +132,13 @@ in
       let
         # Panes spawned from a systemd-started tmux server inherit its PATH — must
         # include HM profile bins (starship/zoxide/…) or shells break.
-        tmuxServicePath = "PATH=/home/agent/.nix-profile/bin:/etc/profiles/per-user/agent/bin:/run/current-system/sw/bin:/usr/bin:/bin";
+        # The server outlives clients, so HOME's sessionVariables and tmux's
+        # update-environment never reach it: pi's truecolor and the powerline
+        # footer's Nerd Font heuristic both fall back to ASCII without these.
+        tmuxServicePath =
+          "PATH=/home/agent/.nix-profile/bin:/etc/profiles/per-user/agent/bin"
+          + ":/run/current-system/sw/bin:/usr/bin:/bin"
+          + " PI_TRUE_COLOR=1 POWERLINE_NERD_FONTS=1 COLORTERM=truecolor";
 
         # btop has no NPU panel, so the second window runs amdtop for the XDNA side.
         # The windows run the tools directly: closing the tool closes the window.
@@ -295,6 +301,20 @@ in
               # avoids reclaim.
               "--memory=56g"
               "--memory-swap=56g"
+              # Closed-source containment. The vendor promises zero egress
+              # (LICENSE 5: no outbound connections unless HALOGEN_DOWNLOAD
+              # is set, and it is unset here). So the remaining attack
+              # surface is escalated privileges and rootfs writes. Cap drop,
+              # no-new-privileges, and a read-only rootfs close it. GPU
+              # access survives: the container runs as root without userns
+              # remap, so /dev/kfd and /dev/dri come from the device cgroup,
+              # not caps. ROCm locking stays covered by the memlock ulimit.
+              # /tmp is tmpfs'd. /cache, /records, and /models still cover
+              # every path the server writes.
+              "--cap-drop=all"
+              "--security-opt=no-new-privileges"
+              "--read-only"
+              "--tmpfs=/tmp"
             ];
             environment = {
               HALOGEN_PORT = toString enginePort;
