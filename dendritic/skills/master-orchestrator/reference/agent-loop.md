@@ -51,6 +51,10 @@ Rules:
 - A lane that changes a file gets a new head, so it runs once more.
 - `ci` runs once, at the final head, and no other turn.
 - The master reads the cache instead of asking for an exit code.
+- A pre-existing fault shows in the `git diff -U0` hunk list against the base, or in the base CI
+  run.
+- Build no baseline copy to prove a fault. The host policy rules deny `rm -rf`, and a copy
+  carries its own toolchain faults.
 
 ### Steer budget
 

@@ -212,31 +212,44 @@ A brief names the ticket, the ruling and the gate. A later steer names the delta
 
 Gate order. Give the `<gate list>` from the project profile.
 
-Rules to state in every brief:
+### Gate rules
 
-- Paste the ticket text and its acceptance list into the brief. A lane reads the tracker with its own Linear tools, and the paste is the second source.
-- Name the branch your pull request targets, when the branch is stacked.
-- Commit with a subject only. No body, no trailers.
-- Push the branch. Open one pull request against the base. Merge nothing.
-- Name each surface the diff touches: a screen, a query, a mutation, or a schema table.
-- A diff that touches an app screen carries device evidence before the pull request opens. The lane captures it on a leased simulator and publishes it on the pull request. Read `reference/evidence.md`.
-- The device ladder decides the capture device. A leased iOS simulator on the mini is the default. The Android emulator on this host is the fallback, and it applies when the fleet does not answer. Name the device in the Evidence block.
-- A lane drives the iOS simulator itself through the manzanas MCP tools. It asks nothing. Read `reference/evidence.md`.
-- A lane asks the user before an emulator fallback, because that device differs from the shipped platform.
-- A diff with no screen and no visible value carries no simulator evidence. Say so in the report.
-- A gate that stops on `uniwind: No credentials found` means this host holds no Pro token. The keyring cannot unlock, so the token comes from `UNIWIND_AUTH_TOKEN`. Read `reference/uniwind-auth.md`.
-- Report in the shape of the Report row.
-- Run a long command in the foreground with a bound: `bash` with `perl -e "alarm 900; exec @ARGV" <command>`. The host policy denies `timeout`. Never end a turn to wait for anything.
-- A lane that waits names the blocked step, the elapsed time and the next wake.
-- Several long commands at once need one `worker` subagent per command, each with a foreground call. The lane waits for them. `bg_bash` is the master's tool, never a lane tool.
-- A lane starts no `pr_monitor`. The master owns the watch. A lane that wants a faster signal asks the master in its report.
-- A dev service runs in a tmux window, never in `bg_bash`. That covers Metro, `pnpm dev:mock`, the sandbox supervisor, a Convex backend, and the Android emulator. The lane kills the window before it reports. Read `## Dev services in a lane`.
-- A lane leaves no service behind. The teardown check runs before the report, not after.
-- A lane that spawns its own subagents passes the same `model` override. The rule cascades to every level.
-- A provider rate limit is not a failure. Wait, retry the same call with a growing pause, and keep the worktree so a retry resumes. Report the exact error string only after a retry fails.
-- Run `scripts/gate-cache.sh` once per head, and read the cache in every later turn. Read `reference/agent-loop.md`.
-- Run the warm-cache gate from the profile before the push. A mono lane reads `TURBO_TOKEN` from the environment. It never writes a secret value to a log.
-- Reply once per phase in three lines, and put the six report fields in the file from `scripts/lane-report.sh`. A command result inside a phase earns no reply.
+The lane runs these rules. A brief that leaves out a row turns it into a guess.
+
+| Rule | Detail |
+|---|---|
+| Ticket | Paste the ticket text and its acceptance list. The lane reads the tracker with its own Linear tools, and the paste is the second source. |
+| Branch | Name the branch the pull request targets, when a second branch sits above it. |
+| Edit scope | The lane edits the files its brief names. A `worker` runs a read-only sweep of 20 files or more. |
+| Commit | Subject only. No body, no trailers. |
+| Push | Push the branch. Open one pull request against the base. Merge nothing. |
+| Surfaces | Name each screen, query, mutation, or schema table the diff touches. |
+| Device evidence | A diff that touches an app screen carries evidence before the pull request opens. The lane captures it on a leased simulator and publishes it on the pull request. Read `reference/evidence.md`. |
+| Device ladder | A leased iOS simulator on the mini is the default. The Android emulator on this host is the fallback, and it applies when the fleet does not answer. Name the device in the Evidence block. |
+| Simulator | The lane drives the iOS simulator itself through the manzanas MCP tools. It asks nothing. |
+| Emulator fallback | The lane asks the user before an emulator fallback, because that device differs from the shipped platform. |
+| No screen | A diff with no screen and no visible value carries no simulator evidence. Say so in the report. |
+| Pro token | A gate that stops on `uniwind: No credentials found` means this host holds no Pro token. The keyring cannot unlock, so the token comes from `UNIWIND_AUTH_TOKEN`. Read `reference/uniwind-auth.md`. |
+| Bounding | Run a long command in the foreground: `bash` with `perl -e "alarm 900; exec @ARGV" <command>`. The host policy denies `timeout`. |
+| Waiting | A lane that waits names the blocked step, the elapsed time and the next wake. Never end a turn to wait for anything. |
+| Parallel commands | Several long commands at once need one `worker` subagent per command. `bg_bash` is the master's tool, never a lane tool. |
+| Watch | A lane starts no `pr_monitor`. The master owns the watch. A lane that wants a faster signal asks the master in its report. |
+| Dev services | A dev service runs in a tmux window, never in `bg_bash`. That covers Metro, `pnpm dev:mock`, the sandbox supervisor, a Convex backend, and the Android emulator. The lane kills the window before it reports. Read `## Dev services in a lane`. |
+| Teardown | A lane leaves no service behind. The teardown check runs before the report, not after. |
+| Model | A lane that spawns its own subagents passes the same `model` override. The rule cascades to every level. |
+| Provider limit | A provider rate limit is not a failure. Wait, retry the same call with a growing pause, and keep the worktree so a retry resumes. |
+| Gate cache | Run `scripts/gate-cache.sh` once per head, and read the cache in every later turn. Read `reference/agent-loop.md`. |
+| Warm cache | Run the warm-cache gate from the profile before the push. A mono lane reads `TURBO_TOKEN` from the environment. It never writes a secret value to a log. |
+
+### Report rules
+
+| Rule | Detail |
+|---|---|
+| Reply shape | Reply once per phase in three lines. A command result inside a phase earns no reply. |
+| Six fields | head sha, changed files, exit code per gate, evidence artifacts, blockers, next step. |
+| Report file | Put the six fields in the file from `scripts/lane-report.sh`. |
+| Body edit | Write the body text to a file, then edit with `gh pr edit <n> --body-file <path>`. |
+| Body readback | Read the body back and count the attachment links. |
 
 Completion criterion: the lane fills all six Report fields.
 
@@ -251,6 +264,8 @@ rg -n "<claim>" <worktree>/<path>
 ```
 
 Run the failing gate yourself when an exit code looks wrong.
+
+Then sweep the pattern. A reviewer's file list is a sample. Run `rg` for the field or the helper over every tree the diff touches.
 
 ## 6. Chase an unfinished lane
 
@@ -396,6 +411,8 @@ Record the scope split in Linear when one ticket ships code and a second ticket 
 ## 11. Scope discipline
 
 A contract is a contract. Keep every band, cap, and gate as written. Report the failing numbers and stop. A contract change is a user call.
+
+A pre-existing fault on a line inside the diff stays in scope. Fix it, and name it in the report and the commit subject.
 
 ## 12. Base drift
 

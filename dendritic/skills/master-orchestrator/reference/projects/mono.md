@@ -19,6 +19,14 @@ This profile wins over any value in `SKILL.md` or a shared reference.
 
 The base is `staging`. Never `mattmak/staging`, never `main`.
 
+## Host facts
+
+| Fact | Detail |
+|---|---|
+| Scratch path | Write scratch files under `/tmp/agent-tmp/<project>`. `$TMPDIR` stays empty on this host, so `$TMPDIR/agent-tmp` fails with a permission error. |
+| Install exit | `pnpm install` exits 1 on `uniwind: No credentials found` when this host holds no Pro token. The packages still link, so keep going and name the exit. |
+| Uniwind check | `nurse-station#check-types` fails for the same missing token. Name that exit before you read the sibling exits. |
+
 ## `<gate list>`
 
 Run each command from the worktree root. Give one exit code per command.
@@ -118,6 +126,8 @@ reuse it.
 
 Show the draft in nvim, in a new window of the user's tmux session, before you ask for
 approval. One window holds every draft for that pull request.
+
+Run `ste_lint` on the draft text before the write. A hard fault stops the write.
 
 ```bash
 tmux new-window -t mono_staging -n <pr>-replies -c <flag-dir>/review-replies "nvim <draft> [<draft>]"

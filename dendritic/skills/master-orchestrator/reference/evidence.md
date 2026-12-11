@@ -70,7 +70,9 @@ The lane starts its own dashboard dev server and the sandbox first. The sign-in 
 
 A form warning needs a typed value, not a seeded row. Type the value that breaks the rule, then capture the warning. Do not write that value to the database, because a migration can rewrite it.
 
-On 2026-12-10 a lane lost 20 minutes to a missing Chrome binary. Try bladebro first.
+Every dashboard still comes from a bladebro call. A puppeteer or Playwright script is a fault,
+and the report names it. The Evidence field names the tool and the screen, for example
+`bladebro_vision` on `/clients`.
 
 ### Evidence debt
 
