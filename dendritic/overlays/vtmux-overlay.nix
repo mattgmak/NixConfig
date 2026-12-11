@@ -2,23 +2,33 @@
 # argv[0] tmux keeps socket paths and `tmux -V` output unchanged.
 { inputs, ... }:
 {
-  flake.vtmuxOverlay = final: _: {
-    tmux =
-      let
-        vt = inputs.vtmux.packages.${final.stdenv.hostPlatform.system}.vtmux-as-tmux;
-      in
-      # nixos/modules/config/terminfo.nix reads tmux.terminfo; vtmux has none.
-      vt
-      // {
-        terminfo =
-          final.runCommand "tmux-terminfo"
-            {
-              nativeBuildInputs = [ final.ncurses ];
-            }
-            ''
-              mkdir -p $out/share/terminfo/t
-              infocmp -1 tmux-256color | tic -o $out/share/terminfo/ -
-            '';
+  flake.vtmuxOverlay =
+    final: _:
+    let
+      system = final.stdenv.hostPlatform.system;
+      vt = inputs.vtmux.packages.${system}.vtmux;
+      # vtmux Cargo.toml requires rustc 1.99.1; the nixpkgs pin ships 1.99.0.
+      # Patch release gap only, so relax the declared rust-version instead.
+      vt-patched = vt.overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace Cargo.toml \
+            --replace-fail 'rust-version = "1.99.1"' 'rust-version = "1.99.0"'
+        '';
+      });
+    in
+    {
+      tmux = final.symlinkJoin {
+        name = "vtmux-as-tmux-${vt.version}";
+        paths = [ vt-patched ];
+        postBuild = "ln -s vtmux $out/bin/tmux";
+        meta = vt.meta // {
+          mainProgram = "tmux";
+        };
+        # nixos/modules/config/terminfo.nix reads tmux.terminfo; vtmux has none.
+        terminfo = final.runCommand "tmux-terminfo" { nativeBuildInputs = [ final.ncurses ]; } ''
+          mkdir -p $out/share/terminfo/t
+          infocmp -1 tmux-256color | tic -o $out/share/terminfo/ -
+        '';
       };
-  };
+    };
 }
