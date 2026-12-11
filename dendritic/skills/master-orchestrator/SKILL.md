@@ -564,6 +564,8 @@ The lane captures the evidence, not the orchestrator. A UI brief names each chan
 
 A capture that no lane can take never blocks a pull request. When the fleet holds no free target, or two targets fail on the accessibility bridge, the lane skips the still, names the error string in `## Evidence`, and reports the debt. You hold the debt list: pull request number, screen and error. When a target answers later, start one capture lane over the debt list. Read `reference/evidence.md`, section "Evidence debt".
 
+A change that ships code also ships proof of its effect. The lane captures the state the code creates, or it removes the code and reports why. A claim that rests on unit tests alone is a gap, and the user closes it by removing the feature.
+
 A lane runs `scripts/preflight-evidence.sh` before the first capture, and pastes its four checks. A `FOREIGN` line names another checkout, so the device proves nothing.
 
 `work-mode=direct` is the one exception: the lane captures its own Android still with no ask, and the still serves no review. Read `## Work mode`.

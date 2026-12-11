@@ -169,6 +169,25 @@ Reuse one lease per wave. Do not erase a simulator unless the client fingerprint
 
 A still proves the change only when the changed surface works. An error screen is no proof. Recapture it, or name the gap in the body and file a ticket for it.
 
+### Two sides, two commits
+
+The Before side renders the merge base. The After side renders the pull request head. Nothing else counts as a pair.
+
+A pair that shows one feedback round against the next proves nothing about the change, because both sides already carry the lane's work.
+
+| Cell | Commit |
+|---|---|
+| Before | merge base, before the lane touches the tree |
+| After | the head the pull request points at |
+
+The head moves when a lane rebases or answers a review. Recapture the After side, or name the older head in that cell and state that the surface renders the same.
+
+### One row per changed screen
+
+A row earns its place only when the screen differs between the two cells. A row that needs the words "no visible change" or "unchanged by this pass" leaves the table.
+
+A state that exists only after the change keeps its row. Its Before cell reads "not captured at base" with the reason, because a new state has no base to render.
+
 ### Bundle reach
 
 iOS App Transport Security refuses plain `http` to a tailnet name. The client then never reaches Metro, and every still shows a stale bundle.
