@@ -107,15 +107,15 @@ fi
 # nh 4.4.2 hides a failed stdout write in the dix diff as a fmt error, so the deploy skips the diff.
 # NH_OS_FLAKE can name /root/NixConfig, which agent cannot read. Name the flake
 # explicitly: $src is the store path of the exact revision deployed above.
-nh_args=(-H "$ATTR" --target-host "$HOST" --build-host "$HOST" --diff never --flake "$src")
+nh_args=(-H "$ATTR" --target-host "$HOST" --build-host "$HOST" --diff never)
 if [ "$dry" = 1 ]; then
   nh_args+=(--dry)
 fi
 
 if [ "$no_boot" = 0 ]; then
   log "writing boot entry"
-  nh os boot "${nh_args[@]}" --install-bootloader
+  nh os boot "${nh_args[@]}" "path:$src" --install-bootloader
 fi
 
 log "activating"
-nh os switch "${nh_args[@]}"
+nh os switch "${nh_args[@]}" "path:$src"
