@@ -57,10 +57,12 @@ run() {
 # the sudo wrappers until one switch installs them.
 ramsay_gate() {
   local unit="$1"
+  local name=${unit#ramsay-deploy-}
+  name=${name%.service}
   if systemctl list-unit-files "$unit" 2>/dev/null | rg -q "^$unit"; then
     printf 'run:systemctl start %s\n' "$unit"
   else
-    printf 'run:sudo /run/current-system/sw/bin/ramsay-deploy-%s\n' "${unit#ramsay-deploy-}"
+    printf 'run:sudo /run/current-system/sw/bin/ramsay-deploy-%s\n' "$name"
   fi
 }
 deploy_action() {
