@@ -522,7 +522,13 @@
           };
           # Hindsight memory. mode local_external points at the loopback
           # container, and bank hermes-main holds this tenant's memories.
+          # Hindsight is the only memory backend. The built-in MEMORY.md and
+          # USER.md stores stay off, because they let the background
+          # self-improvement review stage memory edits for approval and post
+          # a banner. Without the stores, the gate never fires.
           memory.provider = "hindsight";
+          memory.memory_enabled = false;
+          memory.user_profile_enabled = false;
           plugins.entries.hindsight.settings = {
             mode = "local_external";
             api_url = "http://127.0.0.1:18888";
