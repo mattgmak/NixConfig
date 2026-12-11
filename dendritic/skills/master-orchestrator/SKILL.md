@@ -224,6 +224,7 @@ Rules to state in every brief:
 - A lane drives the iOS simulator itself through the manzanas MCP tools. It asks nothing. Read `reference/evidence.md`.
 - A lane asks the user before an emulator fallback, because that device differs from the shipped platform.
 - A diff with no screen and no visible value carries no simulator evidence. Say so in the report.
+- A gate that stops on `uniwind: No credentials found` means this host holds no Pro token. The keyring cannot unlock, so the token comes from `UNIWIND_AUTH_TOKEN`. Read `reference/uniwind-auth.md`.
 - Report in the shape of the Report row.
 - Run a long command in the foreground with a bound: `bash` with `perl -e "alarm 900; exec @ARGV" <command>`. The host policy denies `timeout`. Never end a turn to wait for anything.
 - A lane that waits names the blocked step, the elapsed time and the next wake.
