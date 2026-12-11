@@ -64,6 +64,7 @@ in
           hermes
           copyparty-client
           syncthing
+          flakeGc
           (
             {
               config,

@@ -43,6 +43,7 @@
           caddy
           resticGoofeus
           syncthing
+          flakeGc
         ];
       }
     );
@@ -158,6 +159,10 @@
         };
 
         nix.settings = {
+          # Headless host: everything re-fetchable from cache.nixos + the ramsay
+          # binary cache, so let GC collect outputs here. keep-derivations stays
+          # true (global) so `nix log` and rebuild refs keep working.
+          keep-outputs = lib.mkForce false;
           secret-key-files = [ config.age.secrets.nix-builder-key.path ];
           trusted-users = lib.mkAfter [
             "root"

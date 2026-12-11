@@ -35,11 +35,18 @@
           ];
           # nix-direnv roots the shell closure alone. Unrooted flake sources and
           # build-time deps die at GC, then a reload re-downloads every input.
+          # Ramsay and the desktop hosts use direnv devshells heavily, so the
+          # blanket keep stays on. Headless hosts that re-fetch everything from
+          # cache.nixos + the ramsay binary cache override with
+          # `lib.mkForce false` (Goofeus does). The flake-gc module re-roots
+          # active flake sources, so a per-host drop of the blanket keep is safe.
           keep-outputs = true;
           keep-derivations = true;
+          # Hardlink dedup of store duplicates; keeps the store small between GCs.
+          auto-optimise-store = true;
         };
         gc = {
-          options = "--delete-older-than 7d";
+          options = "--delete-older-than 3d";
         }
         // (
           if pkgs.stdenv.hostPlatform.isDarwin then
