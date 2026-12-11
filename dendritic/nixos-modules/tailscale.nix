@@ -13,18 +13,32 @@
     {
       options.dendritic.tailscaleServe = {
         entries = lib.mkOption {
-          type = lib.types.listOf (lib.types.submodule {
-            options = {
-              service = lib.mkOption { type = lib.types.str; };
-              https = lib.mkOption { type = lib.types.nullOr lib.types.port; default = null; };
-              http = lib.mkOption { type = lib.types.nullOr lib.types.port; default = null; };
-              target = lib.mkOption { type = lib.types.str; };
-            };
-          });
+          type = lib.types.listOf (
+            lib.types.submodule {
+              options = {
+                service = lib.mkOption { type = lib.types.str; };
+                https = lib.mkOption {
+                  type = lib.types.nullOr lib.types.port;
+                  default = null;
+                };
+                http = lib.mkOption {
+                  type = lib.types.nullOr lib.types.port;
+                  default = null;
+                };
+                target = lib.mkOption { type = lib.types.str; };
+              };
+            }
+          );
           default = [ ];
         };
-        after = lib.mkOption { type = lib.types.listOf lib.types.str; default = [ ]; };
-        preScript = lib.mkOption { type = lib.types.lines; default = ""; };
+        after = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+        };
+        preScript = lib.mkOption {
+          type = lib.types.lines;
+          default = "";
+        };
       };
 
       config = {
@@ -32,11 +46,7 @@
           enable = true;
           useRoutingFeatures = "client";
           # Goofeus is the tailnet DNS server — don't accept pushed DNS (loop risk).
-          extraSetFlags =
-            if hostname == "Goofeus" then
-              [ "--accept-dns=false" ]
-            else
-              [ "--accept-dns=true" ];
+          extraSetFlags = if hostname == "Goofeus" then [ "--accept-dns=false" ] else [ "--accept-dns=true" ];
           extraUpFlags = lib.optionals (hostname != "Goofeus") [ "--exit-node-allow-lan-access" ];
         };
 
@@ -86,13 +96,17 @@
 
             ${cfg.preScript}
 
-            ${lib.concatMapStrings (e:
+            ${lib.concatMapStrings (
+              e:
               let
-                port =
-                  if e.https != null then "--https=${toString e.https}" else "--http=${toString e.http}";
+                port = if e.https != null then "--https=${toString e.https}" else "--http=${toString e.http}";
               in
               ''
-                tailscale serve --yes --service=svc:${e.service} ${port} ${e.target}
+                # serve config writes race on etag; retry a few times
+                for _ in $(seq 1 10); do
+                  tailscale serve --yes --service=svc:${e.service} ${port} ${e.target} && break
+                  sleep 1
+                done
               ''
             ) cfg.entries}
           '';
