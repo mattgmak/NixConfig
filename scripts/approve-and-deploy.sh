@@ -52,7 +52,17 @@ run() {
 
 # deploy_action <host> prints run: lines to execute, print: lines to show, and
 # manual: lines for a host that needs another machine. Ramsay's gate units need
-# root through polkit, so the action runs only on Ramsay.
+# root through polkit, so the action runs only on Ramsay. The gate units ship
+# with the new generation, so the first deploy after they land falls back to
+# the sudo wrappers until one switch installs them.
+ramsay_gate() {
+  local unit="$1"
+  if systemctl list-unit-files "$unit" 2>/dev/null | rg -q "^$unit"; then
+    printf 'run:systemctl start %s\n' "$unit"
+  else
+    printf 'run:sudo /run/current-system/sw/bin/ramsay-deploy-%s\n' "${unit#ramsay-deploy-}"
+  fi
+}
 deploy_action() {
   local h=${1,,}
   case "$h" in
@@ -60,8 +70,8 @@ deploy_action() {
       if [ "$(hostname -s)" != Ramsay ]; then
         printf 'manual:%s deploy needs a session on Ramsay\n' "$h"
       else
-        printf 'run:systemctl start ramsay-deploy-approve.service\n'
-        printf 'run:systemctl start ramsay-deploy-switch.service\n'
+        ramsay_gate ramsay-deploy-approve.service
+        ramsay_gate ramsay-deploy-switch.service
       fi ;;
     goofeus)
       printf 'run:bash %s/scripts/deploy-goofeus.sh\n' "$main_path" ;;
