@@ -105,7 +105,9 @@ if [ "$dir_only" = 1 ]; then
 fi
 
 # nh 4.4.2 hides a failed stdout write in the dix diff as a fmt error, so the deploy skips the diff.
-nh_args=(-H "$ATTR" --target-host "$HOST" --build-host "$HOST" --diff never)
+# NH_OS_FLAKE can name /root/NixConfig, which agent cannot read. Name the flake
+# explicitly: $src is the store path of the exact revision deployed above.
+nh_args=(-H "$ATTR" --target-host "$HOST" --build-host "$HOST" --diff never --flake "$src")
 if [ "$dry" = 1 ]; then
   nh_args+=(--dry)
 fi
