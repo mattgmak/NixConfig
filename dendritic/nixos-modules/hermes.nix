@@ -176,10 +176,11 @@
           # flag inherits from the main config.
           webapp.port = 9122;
           webapp.public_url = "https://hermes-webapp-alt.dab-octatonic.ts.net";
-          # The alt tenant gets its own hindsight instance and bank.
+          # The alt tenant shares the main hindsight instance. The bank id
+          # keeps the tenants' memories separate.
           plugins.entries.hindsight.settings = {
             mode = "local_external";
-            api_url = "http://127.0.0.1:18889";
+            api_url = "http://127.0.0.1:18888";
             bank_id = "hermes-alt";
           };
         };
@@ -600,9 +601,10 @@
         };
       };
 
-      # Hindsight memory instances: hindsight serves the main tenant on
-      # 18888/19999, hindsight-alt serves the alt tenant on 18889/19998. A
-      # named volume holds each embedded Postgres cluster. A host bind mount
+      # Hindsight memory: one hindsight instance serves both tenants on
+      # 18888/19999. Banks hermes-main and hermes-alt separate the tenants.
+      # The retired alt instance's volume is cleaned up by the oneshot below.
+      # A named volume holds the embedded Postgres cluster. A host bind mount
       # fails the image rootless UID check, so the volumes stay named.
       virtualisation.oci-containers.containers.hindsight = {
         image = "images.hindsight.ai/hindsight:latest";
@@ -619,29 +621,19 @@
         };
         volumes = [ "hindsight-data:/home/hindsight/.pg0" ];
       };
-      virtualisation.oci-containers.containers.hindsight-alt = {
-        image = "images.hindsight.ai/hindsight:latest";
-        autoStart = true;
-        ports = [
-          "127.0.0.1:18889:8888"
-          "127.0.0.1:19998:9999"
-        ];
-        environment = {
-          HINDSIGHT_API_LLM_PROVIDER = "openai";
-          HINDSIGHT_API_LLM_API_KEY = "not-needed";
-          HINDSIGHT_API_LLM_MODEL = "halogen-thinkingcap/halogen-qwen4-heretic";
-          HINDSIGHT_API_LLM_BASE_URL = "https://inference.dab-octatonic.ts.net/v1";
-        };
-        volumes = [ "hindsight-alt-data:/home/hindsight/.pg0" ];
-      };
-
-      # Remove the old pilot container and volume. Failures stay non-fatal so
-      # the switch survives a missing container or volume.
+      # Remove the old pilot and alt hindsight containers and volumes. The
+      # tailscale serve clear call removes the stale tailnet serve entry for
+      # svc:hindsight-alt, which tailscale-serve-all would otherwise never
+      # clean. Failures stay non-fatal so the switch survives a missing
+      # container or volume.
       systemd.services.hindsight-pilot-cleanup = {
-        description = "Remove the old hindsight-pilot container and volume";
+        description = "Remove the old hindsight-pilot and hindsight-alt containers and volumes";
         wantedBy = [ "multi-user.target" ];
         before = [ "podman-hindsight-alt.service" ];
-        path = [ pkgs.podman ];
+        path = [
+          pkgs.podman
+          pkgs.tailscale
+        ];
         serviceConfig = {
           Type = "oneshot";
           RemainAfterExit = true;
@@ -650,6 +642,10 @@
           systemctl disable --now podman-hindsight-pilot.service 2>/dev/null || true
           podman rm -f hindsight-pilot || true
           podman volume rm hindsight-pilot-data || true
+          systemctl disable --now podman-hindsight-alt.service 2>/dev/null || true
+          podman rm -f hindsight-alt || true
+          podman volume rm hindsight-alt-data || true
+          tailscale serve clear svc:hindsight-alt || true
         '';
       };
 
@@ -1087,11 +1083,6 @@
           https = 443;
           target = "127.0.0.1:19999";
         }
-        {
-          service = "hindsight-alt";
-          https = 443;
-          target = "127.0.0.1:19998";
-        }
       ];
       dendritic.tailscaleServe.after = [
         "hermes-webui.service"
@@ -1104,7 +1095,6 @@
         "hermes-ui-bridge.service"
         "hermes-ui-bridge-alt.service"
         "podman-hindsight.service"
-        "podman-hindsight-alt.service"
       ];
     };
 }

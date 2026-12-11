@@ -30,7 +30,6 @@
           "/var/lib/tailscale"
           # Hindsight PG data volumes (banks hermes-main and hermes-alt).
           "/var/lib/containers/storage/volumes/hindsight-data/_data"
-          "/var/lib/containers/storage/volumes/hindsight-alt-data/_data"
         ];
         exclude = [
           "/home/agent/hermes/.hermes/cache"
