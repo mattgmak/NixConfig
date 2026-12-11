@@ -11,7 +11,9 @@
       "subword": true,
       "targets": true,
       "externalEditor": true,
-      "exCommand": true
+      "exCommand": true,
+      "scrolloff": 6,
+      "shiftwidth": 4
     }
   },
   "lastChangelogVersion": "1.7.0",
