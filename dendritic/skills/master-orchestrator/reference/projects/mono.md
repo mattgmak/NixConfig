@@ -116,6 +116,15 @@ Draft the reply, show it in the session, and post it only after the user approve
 Save each draft under `<flag-dir>/review-replies/<pr>-<thread id>.md` so a later turn can
 reuse it.
 
+Show the draft in nvim, in a new window of the user's tmux session, before you ask for
+approval. One window holds every draft for that pull request.
+
+```bash
+tmux new-window -t mono_staging -n <pr>-replies -c <flag-dir>/review-replies "nvim <draft> [<draft>]"
+```
+
+Never resolve a review thread. The reviewer resolves it, or the user does.
+
 An approval names the text, or asks for a change. A change returns to the draft. Nothing
 reaches GitHub before that word.
 
