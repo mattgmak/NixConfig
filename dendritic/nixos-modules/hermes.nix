@@ -666,6 +666,15 @@
       # blocks the setuid escalation, so the agent gateway keeps it off.
       systemd.services.hermes-agent.serviceConfig.NoNewPrivileges = lib.mkForce false;
 
+      # `hermes gateway` exits 75 (TEMPFAIL) when another host gateway
+      # already serves the profile — upstream retries it on purpose, but
+      # a stray `gateway run --idle-exit` from a kanban worker scope held
+      # the host since Oct 30 and the unit spun every 5s (restart counter
+      # 92+). Park on 75 instead of retrying: after a reboot the unit owns
+      # the host cleanly, and real failures still restart it.
+      services.hermes-agent.restart = "on-failure";
+      systemd.services.hermes-agent.serviceConfig.SuccessExitStatus = [ 75 ];
+
       # The webapp's desktop-half reconcile (hermes_cli/desktop_plugin_halves.py)
       # cannot publish a nix-store desktop half: shutil.copytree preserves the
       # store's 0555 dir mode on the staging copy, so writing the
