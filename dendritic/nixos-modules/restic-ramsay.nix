@@ -28,6 +28,8 @@
           "/home/agent/.config/syncthing"
           "/var/lib/hermes-alt"
           "/var/lib/tailscale"
+          # Hindsight pilot's PG data volume (memory bank hermes-main).
+          "/var/lib/containers/storage/volumes/hindsight-pilot-data/_data"
         ];
         exclude = [
           "/home/agent/hermes/.hermes/cache"
