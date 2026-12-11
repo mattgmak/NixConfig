@@ -3194,17 +3194,17 @@
     "trek-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1794513066,
-        "narHash": "sha256-wJKg+Msnl75lUxk6V6MqcKZKh2XZ3aH6+V9LM1F8ZN8=",
+        "lastModified": 1796933055,
+        "narHash": "sha256-v738Jcs3QPdHDzj3rUif1qvOQhgFormIgZJ971TsjBM=",
         "owner": "liketrek",
         "repo": "TREK",
-        "rev": "2bcfc1bfcbbff0affd097c0f789c835396389572",
+        "rev": "b97d3b49042e5c031209817565166ecee6ff2e6d",
         "type": "github"
       },
       "original": {
         "owner": "liketrek",
         "repo": "TREK",
-        "rev": "2bcfc1bfcbbff0affd097c0f789c835396389572",
+        "rev": "b97d3b49042e5c031209817565166ecee6ff2e6d",
         "type": "github"
       }
     },

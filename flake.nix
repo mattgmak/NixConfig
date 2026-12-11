@@ -180,7 +180,7 @@
     };
 
     trek-src = {
-      url = "github:liketrek/TREK/2bcfc1bfcbbff0affd097c0f789c835396389572";
+      url = "github:liketrek/TREK/b97d3b49042e5c031209817565166ecee6ff2e6d";
       flake = false;
     };
 
