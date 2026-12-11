@@ -14,7 +14,12 @@
 { inputs, ... }:
 {
   flake.nixosModules.hermes =
-    { config, lib, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       localBaseUrl = "http://127.0.0.1:9292/v1";
       # The Qwen3-ASR server accepts only RIFF WAV. Hermes already hands the local
@@ -56,11 +61,13 @@
         doCheck = false;
         dontCheckRuntimeDeps = true;
       };
-      agentPackage = inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.default.override
-        {
-          version = hermesVersion;
-          extraPythonPackages = [ hindsightClientPy hindsightEmbedPy ];
-        };
+      agentPackage = inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
+        version = hermesVersion;
+        extraPythonPackages = [
+          hindsightClientPy
+          hindsightEmbedPy
+        ];
+      };
       kanbanEmpoweredPlugin = pkgs.stdenv.mkDerivation {
         pname = "kanban-empowered";
         version = "0.5.0";
@@ -106,25 +113,20 @@
       # The npm package ships the HUI+ skill next to the CLI. hermesHomeFiles takes
       # one entry per file, so list every regular file of the skill dir: SKILL.md
       # plus the references/ level. The alt seed script links the same dir.
-      hermesUiSkillDir =
-        "${pkgs.hermesUiPlusBridge}/lib/node_modules/hermes-ui-plus-bridge/skill/hermes-ui";
+      hermesUiSkillDir = "${pkgs.hermesUiPlusBridge}/lib/node_modules/hermes-ui-plus-bridge/skill/hermes-ui";
       hermesUiSkillFiles =
         let
           regularFiles =
-            dir: builtins.attrNames (
-              lib.filterAttrs (_: type: type == "file") (builtins.readDir dir)
-            );
+            dir: builtins.attrNames (lib.filterAttrs (_: type: type == "file") (builtins.readDir dir));
           refFiles = lib.optionals (builtins.pathExists "${hermesUiSkillDir}/references") (
             map (name: "references/${name}") (regularFiles "${hermesUiSkillDir}/references")
           );
         in
         lib.listToAttrs (
-          map (
-            name: {
-              name = "skills/hermes-ui/${name}";
-              value = "${hermesUiSkillDir}/${name}";
-            }
-          ) ((regularFiles hermesUiSkillDir) ++ refFiles)
+          map (name: {
+            name = "skills/hermes-ui/${name}";
+            value = "${hermesUiSkillDir}/${name}";
+          }) ((regularFiles hermesUiSkillDir) ++ refFiles)
         );
 
       # The alt tenant. A second user owns a second root, so the agent account
@@ -142,13 +144,17 @@
       # The main gateway holds 8642, and api_server.py reads extra.port before
       # the API_SERVER_PORT env var, so both sources carry 8643 here. The CORS
       # list names the alt origins because the main list rejects them.
-      altEnvironment = builtins.removeAttrs config.services.hermes-agent.environment [
-        "API_SERVER_CORS_ORIGINS"
-      ] // {
-        API_SERVER_PORT = "8643";
-        API_SERVER_CORS_ORIGINS = "https://hermes-api-alt.dab-octatonic.ts.net,https://hermes-webui-alt.dab-octatonic.ts.net";
-        HERMES_DASHBOARD_SESSION_TOKEN = "file:${config.age.secrets."hermes-dashboard-session-token-alt".path}";
-      };
+      altEnvironment =
+        builtins.removeAttrs config.services.hermes-agent.environment [
+          "API_SERVER_CORS_ORIGINS"
+        ]
+        // {
+          API_SERVER_PORT = "8643";
+          API_SERVER_CORS_ORIGINS = "https://hermes-api-alt.dab-octatonic.ts.net,https://hermes-webui-alt.dab-octatonic.ts.net";
+          HERMES_DASHBOARD_SESSION_TOKEN = "file:${
+            config.age.secrets."hermes-dashboard-session-token-alt".path
+          }";
+        };
       altAgentCfg = {
         environment = altEnvironment;
         package = agentPackage;
@@ -161,7 +167,8 @@
           # The alt plugin needs its own port and secret. The main plugin holds
           # 8646, and the main secret belongs to another user.
           plugins.entries.hermes-ui-plus.settings.server.port = 8647;
-          plugins.entries.hermes-ui-plus.settings.server.secret_file = config.age.secrets."hui-plugin-secret-alt".path;
+          plugins.entries.hermes-ui-plus.settings.server.secret_file =
+            config.age.secrets."hui-plugin-secret-alt".path;
           # The main config points the Dashboard link at the main dashboard, so
           # the alt config needs its own URL.
           webui.dashboard.url = "https://hermes-api-alt.dab-octatonic.ts.net:8443";
@@ -169,6 +176,12 @@
           # flag inherits from the main config.
           webapp.port = 9122;
           webapp.public_url = "https://hermes-webapp-alt.dab-octatonic.ts.net";
+          # The alt tenant gets its own hindsight instance and bank.
+          plugins.entries.hindsight.settings = {
+            mode = "local_external";
+            api_url = "http://127.0.0.1:18889";
+            bank_id = "hermes-alt";
+          };
         };
         configFile = null;
         extraPythonPackages = [ ];
@@ -366,7 +379,8 @@
         # writing-for-agents skill are seeded.
         hermesHomeFiles = hermesUiSkillFiles // {
           "skills/writing-for-agents/SKILL.md" = ./hermes-skills/writing-for-agents/SKILL.md;
-          "skills/writing-for-agents/SKILL-MECHANICS.md" = ./hermes-skills/writing-for-agents/SKILL-MECHANICS.md;
+          "skills/writing-for-agents/SKILL-MECHANICS.md" =
+            ./hermes-skills/writing-for-agents/SKILL-MECHANICS.md;
         };
         # bladebro MCP browser driver; merged into config.yaml's mcp_servers.
         # See dendritic/packages/bladebro.nix.
@@ -424,8 +438,14 @@
           # reads that key for every desktop and TUI session. `kanban` sits in
           # `_DEFAULT_OFF_TOOLSETS`, so an absent `cli` row reads it off and a UI
           # toggle lands in config.yaml, which this module rewrites on each switch.
-          platform_toolsets.cli = [ "hermes-cli" "kanban" ];
-          platform_toolsets.api_server = [ "hermes-api-server" "kanban" ];
+          platform_toolsets.cli = [
+            "hermes-cli"
+            "kanban"
+          ];
+          platform_toolsets.api_server = [
+            "hermes-api-server"
+            "kanban"
+          ];
           # The Qwen3-ASR server accepts only RIFF WAV, and the `openai` provider
           # uploads the webui's webm blob untouched — its m4a recovery is rejected too.
           # The local provider normalizes any input to WAV before running the command,
@@ -484,7 +504,13 @@
           # extraPlugins installs the plugin dir, and the webui shows it Disabled
           # until its name joins this list. `hermes plugins enable` writes the same
           # key into config.yaml.
-          plugins.enabled = [ "hermes-vcc-engine" "hermes-ui-plus" "hermes-genui" "kanban-empowered" "hindsight" ];
+          plugins.enabled = [
+            "hermes-vcc-engine"
+            "hermes-ui-plus"
+            "hermes-genui"
+            "kanban-empowered"
+            "hindsight"
+          ];
           # HUI+ settings. The main gateway keeps port 8646, and the bridge points
           # at the same agenix secret. expose_memory lets paired devices read
           # MEMORY.md and USER.md.
@@ -493,7 +519,7 @@
             server.secret_file = config.age.secrets."hui-plugin-secret".path;
             library.expose_memory = true;
           };
-          # Hindsight pilot. mode local_external points at the loopback
+          # Hindsight memory. mode local_external points at the loopback
           # container, and bank hermes-main holds this tenant's memories.
           memory.provider = "hindsight";
           plugins.entries.hindsight.settings = {
@@ -574,20 +600,57 @@
         };
       };
 
-      # Hindsight pilot engine. The plugin talks to 127.0.0.1:18888, and a named
-      # volume holds the embedded Postgres cluster. A host bind mount fails the
-      # image rootless UID check, so the volume stays named.
-      virtualisation.oci-containers.containers.hindsight-pilot = {
+      # Hindsight memory instances: hindsight serves the main tenant on
+      # 18888/19999, hindsight-alt serves the alt tenant on 18889/19998. A
+      # named volume holds each embedded Postgres cluster. A host bind mount
+      # fails the image rootless UID check, so the volumes stay named.
+      virtualisation.oci-containers.containers.hindsight = {
         image = "images.hindsight.ai/hindsight:latest";
         autoStart = true;
-        ports = [ "127.0.0.1:18888:8888" "127.0.0.1:19999:9999" ];
+        ports = [
+          "127.0.0.1:18888:8888"
+          "127.0.0.1:19999:9999"
+        ];
         environment = {
           HINDSIGHT_API_LLM_PROVIDER = "openai";
           HINDSIGHT_API_LLM_API_KEY = "not-needed";
           HINDSIGHT_API_LLM_MODEL = "halogen-thinkingcap/halogen-qwen4-heretic";
           HINDSIGHT_API_LLM_BASE_URL = "https://inference.dab-octatonic.ts.net/v1";
         };
-        volumes = [ "hindsight-pilot-data:/home/hindsight/.pg0" ];
+        volumes = [ "hindsight-data:/home/hindsight/.pg0" ];
+      };
+      virtualisation.oci-containers.containers.hindsight-alt = {
+        image = "images.hindsight.ai/hindsight:latest";
+        autoStart = true;
+        ports = [
+          "127.0.0.1:18889:8888"
+          "127.0.0.1:19998:9999"
+        ];
+        environment = {
+          HINDSIGHT_API_LLM_PROVIDER = "openai";
+          HINDSIGHT_API_LLM_API_KEY = "not-needed";
+          HINDSIGHT_API_LLM_MODEL = "halogen-thinkingcap/halogen-qwen4-heretic";
+          HINDSIGHT_API_LLM_BASE_URL = "https://inference.dab-octatonic.ts.net/v1";
+        };
+        volumes = [ "hindsight-alt-data:/home/hindsight/.pg0" ];
+      };
+
+      # Remove the old pilot container and volume. Failures stay non-fatal so
+      # the switch survives a missing container or volume.
+      systemd.services.hindsight-pilot-cleanup = {
+        description = "Remove the old hindsight-pilot container and volume";
+        wantedBy = [ "multi-user.target" ];
+        before = [ "podman-hindsight-alt.service" ];
+        path = [ pkgs.podman ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+        };
+        script = ''
+          systemctl disable --now podman-hindsight-pilot.service 2>/dev/null || true
+          podman rm -f hindsight-pilot || true
+          podman volume rm hindsight-pilot-data || true
+        '';
       };
 
       # The gateway reads config.yaml once at start. The module writes that file
@@ -647,7 +710,9 @@
         # The webui venv ships no `gateway` Python package, so its agent health
         # probe finds no local signal and shows "Gateway not configured". An
         # explicit API URL switches the probe to HTTP against this gateway.
-        extraEnvironment = { HERMES_API_URL = "http://127.0.0.1:8642"; };
+        extraEnvironment = {
+          HERMES_API_URL = "http://127.0.0.1:8642";
+        };
       };
 
       # The alt tenant owns its own user and root. The agent account holds
@@ -671,7 +736,10 @@
       systemd.services.hermes-alt-home = {
         description = "Seed the alt Hermes profile home";
         wantedBy = [ "multi-user.target" ];
-        before = [ "hermes-agent-alt.service" "hermes-webui-alt.service" ];
+        before = [
+          "hermes-agent-alt.service"
+          "hermes-webui-alt.service"
+        ];
         path = [ pkgs.coreutils ];
         serviceConfig = {
           Type = "oneshot";
@@ -712,7 +780,10 @@
           "linger-users.service"
           "hermes-alt-home.service"
         ];
-        wants = [ "network-online.target" "linger-users.service" ];
+        wants = [
+          "network-online.target"
+          "linger-users.service"
+        ];
         unitConfig.Requires = [ "hermes-alt-home.service" ];
         path = [
           agentPackage
@@ -762,7 +833,10 @@
           NoNewPrivileges = true;
           ProtectSystem = "strict";
           ProtectHome = false;
-          ReadWritePaths = [ altStateDir "${altStateDir}/workspace" ];
+          ReadWritePaths = [
+            altStateDir
+            "${altStateDir}/workspace"
+          ];
           PrivateTmp = true;
         };
       };
@@ -773,7 +847,10 @@
       # reason the main backend binds 0.0.0.0.
       systemd.services.hermes-backend-alt = {
         description = "Hermes Agent web dashboard and desktop backend (alt profile)";
-        after = [ "network-online.target" "hermes-agent-alt.service" ];
+        after = [
+          "network-online.target"
+          "hermes-agent-alt.service"
+        ];
         wants = [ "network-online.target" ];
         wantedBy = [ "multi-user.target" ];
         unitConfig.Requires = [ "hermes-agent-alt.service" ];
@@ -817,7 +894,10 @@
           NoNewPrivileges = true;
           ProtectSystem = "strict";
           ProtectHome = false;
-          ReadWritePaths = [ altStateDir "${altStateDir}/workspace" ];
+          ReadWritePaths = [
+            altStateDir
+            "${altStateDir}/workspace"
+          ];
           PrivateTmp = true;
         };
       };
@@ -828,7 +908,10 @@
       # by host, not port, so both ports on one host share a cookie jar.
       systemd.services.hermes-webui-alt = {
         description = "Hermes Web UI (alt profile)";
-        after = [ "network-online.target" "hermes-agent-alt.service" ];
+        after = [
+          "network-online.target"
+          "hermes-agent-alt.service"
+        ];
         wants = [ "network-online.target" ];
         wantedBy = [ "multi-user.target" ];
         unitConfig.Requires = [ "hermes-agent-alt.service" ];
@@ -862,7 +945,10 @@
       # copies the value into the name the bridge reads.
       systemd.services.hermes-ui-bridge = {
         description = "Hermes UI+ bridge (main)";
-        after = [ "network-online.target" "hermes-agent.service" ];
+        after = [
+          "network-online.target"
+          "hermes-agent.service"
+        ];
         wants = [ "network-online.target" ];
         wantedBy = [ "multi-user.target" ];
         unitConfig.Requires = [ "hermes-agent.service" ];
@@ -890,7 +976,10 @@
       # HUI+ sessions stay separate. The alt secret holds its own API_SERVER_KEY.
       systemd.services.hermes-ui-bridge-alt = {
         description = "Hermes UI+ bridge (alt profile)";
-        after = [ "network-online.target" "hermes-agent-alt.service" ];
+        after = [
+          "network-online.target"
+          "hermes-agent-alt.service"
+        ];
         wants = [ "network-online.target" ];
         wantedBy = [ "multi-user.target" ];
         unitConfig.Requires = [ "hermes-agent-alt.service" ];
@@ -935,20 +1024,74 @@
       };
 
       dendritic.tailscaleServe.entries = [
-        { service = "hermes-webui"; https = 443; target = "127.0.0.1:8787"; }
-        { service = "hermes-webui-alt"; https = 443; target = "127.0.0.1:8788"; }
-        { service = "hermes-api"; https = 443; target = "127.0.0.1:8642"; }
+        {
+          service = "hermes-webui";
+          https = 443;
+          target = "127.0.0.1:8787";
+        }
+        {
+          service = "hermes-webui-alt";
+          https = 443;
+          target = "127.0.0.1:8788";
+        }
+        {
+          service = "hermes-api";
+          https = 443;
+          target = "127.0.0.1:8642";
+        }
         # The app builds the dashboard URL from its one host field and a port.
         # Over HTTPS it reuses the gateway port, so the dashboard needs a
         # second HTTPS port on the same service. Set Dashboard Port to 8443.
-        { service = "hermes-api"; https = 8443; target = "127.0.0.1:9119"; }
-        { service = "hermes-api-alt"; https = 443; target = "127.0.0.1:8643"; }
-        { service = "hermes-api-alt"; https = 8443; target = "127.0.0.1:9120"; }
-        { service = "hermes-api-alt"; http = 80; target = "127.0.0.1:${toString altStaticPort}"; }
-        { service = "hermes-bridge"; https = 443; target = "127.0.0.1:8792"; }
-        { service = "hermes-bridge-alt"; https = 443; target = "127.0.0.1:8791"; }
-        { service = "hermes-webapp"; https = 443; target = "127.0.0.1:9121"; }
-        { service = "hermes-webapp-alt"; https = 443; target = "127.0.0.1:9122"; }
+        {
+          service = "hermes-api";
+          https = 8443;
+          target = "127.0.0.1:9119";
+        }
+        {
+          service = "hermes-api-alt";
+          https = 443;
+          target = "127.0.0.1:8643";
+        }
+        {
+          service = "hermes-api-alt";
+          https = 8443;
+          target = "127.0.0.1:9120";
+        }
+        {
+          service = "hermes-api-alt";
+          http = 80;
+          target = "127.0.0.1:${toString altStaticPort}";
+        }
+        {
+          service = "hermes-bridge";
+          https = 443;
+          target = "127.0.0.1:8792";
+        }
+        {
+          service = "hermes-bridge-alt";
+          https = 443;
+          target = "127.0.0.1:8791";
+        }
+        {
+          service = "hermes-webapp";
+          https = 443;
+          target = "127.0.0.1:9121";
+        }
+        {
+          service = "hermes-webapp-alt";
+          https = 443;
+          target = "127.0.0.1:9122";
+        }
+        {
+          service = "hindsight";
+          https = 443;
+          target = "127.0.0.1:19999";
+        }
+        {
+          service = "hindsight-alt";
+          https = 443;
+          target = "127.0.0.1:19998";
+        }
       ];
       dendritic.tailscaleServe.after = [
         "hermes-webui.service"
@@ -960,6 +1103,8 @@
         "hermes-backend-alt.service"
         "hermes-ui-bridge.service"
         "hermes-ui-bridge-alt.service"
+        "podman-hindsight.service"
+        "podman-hindsight-alt.service"
       ];
     };
 }
