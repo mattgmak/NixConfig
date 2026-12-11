@@ -1,4 +1,4 @@
-# Seed LearnHarness provider config (ramsay thinkingcap endpoint, keyless) on
+# Seed LearnHarness provider config (ramsay halogen-heretic endpoint, keyless) on
 # first activation; the app owns auth.json/settings.json afterwards.
 { ... }:
 {

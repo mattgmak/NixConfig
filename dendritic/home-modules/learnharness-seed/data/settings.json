@@ -6,12 +6,12 @@
     "authMode": "keyless",
     "baseUrl": "https://inference.dab-octatonic.ts.net/v1",
     "models": [
-      { "id": "halogen-thinkingcap/halogen-qwen4-heretic", "image": true }
+      { "id": "halogen-heretic/halogen-qwen4-heretic", "image": true }
     ]
   },
   "models": {
-    "strong": { "model": { "provider": "custom", "id": "halogen-thinkingcap/halogen-qwen4-heretic" } },
-    "cheap": { "model": { "provider": "custom", "id": "halogen-thinkingcap/halogen-qwen4-heretic" } },
-    "vision": { "model": { "provider": "custom", "id": "halogen-thinkingcap/halogen-qwen4-heretic" } }
+    "strong": { "model": { "provider": "custom", "id": "halogen-heretic/halogen-qwen4-heretic" } },
+    "cheap": { "model": { "provider": "custom", "id": "halogen-heretic/halogen-qwen4-heretic" } },
+    "vision": { "model": { "provider": "custom", "id": "halogen-heretic/halogen-qwen4-heretic" } }
   }
 }

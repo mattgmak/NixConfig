@@ -256,7 +256,7 @@ in
         ...
       }:
       let
-        halogenThinkingcapPack = "/var/lib/inference/models/halogen-thinkingcap";
+        halogenHereticPack = "/var/lib/inference/models/halogen-heretic";
         halogenCacheRoot = "/var/lib/inference/halogen-cache";
         halogenRecordRoot = "/var/lib/inference/halogen-records";
 
@@ -673,7 +673,7 @@ in
                           qwen4-35b-a3b-vision.hgn \
                           config.json
                         do
-                          want "$hs/$file" "$root/halogen-thinkingcap/$file"
+                          want "$hs/$file" "$root/halogen-heretic/$file"
                         done
                         for file in \
                           chat_template.jinja \
@@ -683,7 +683,7 @@ in
                           tokenizer_config.json \
                           vocab.json
                         do
-                          want "$hs/tokenizer/$file" "$root/halogen-thinkingcap/tokenizer/$file"
+                          want "$hs/tokenizer/$file" "$root/halogen-heretic/tokenizer/$file"
                         done
 
                         # The bench trees live on this filesystem and hold the same bytes, so
@@ -730,9 +730,9 @@ in
         # on build and settings, so a shared one would only mix them.
         systemd.tmpfiles.rules = [
           "d ${halogenCacheRoot}/signal 0750 root root -"
-          "d ${halogenCacheRoot}/thinkingcap 0750 root root -"
+          "d ${halogenCacheRoot}/halogen-heretic 0750 root root -"
           "d ${halogenRecordRoot}/signal 0750 root root -"
-          "d ${halogenRecordRoot}/thinkingcap 0750 root root -"
+          "d ${halogenRecordRoot}/halogen-heretic 0750 root root -"
           # One repo, two paths. NH_OS_FLAKE and the deploy scripts keep their
           # hardcoded paths, which now resolve to the agent checkout. Remove the old
           # directories first: tmpfiles cannot replace a directory with a link.
@@ -753,39 +753,67 @@ in
         };
 
         # One Halogen stack runs at a time: each maps a whole pack into graphics
-        # memory, so a second start would evict the first anyway. Thinkingcap is
+        # memory, so a second start would evict the first anyway. Halogen-heretic is
         # the resident main model, signal waits for an explicit start.
         virtualisation.oci-containers = {
           backend = "podman";
           containers = {
-            halogen-thinkingcap = halogenContainer {
+            halogen-heretic = halogenContainer {
               enginePort = 8750;
               apiPort = 8751;
               modelId = "halogen-qwen4-heretic";
               checkpoint = "/models/qwen4-35b-a3b-ht4.hgn";
-              packDir = halogenThinkingcapPack;
-              stack = "thinkingcap";
+              packDir = halogenHereticPack;
+              stack = "halogen-heretic";
             };
           };
         };
 
-        systemd.services.podman-halogen-thinkingcap = {
+        systemd.services.podman-halogen-heretic = {
           wantedBy = lib.mkForce [ "inference.target" ];
           after = [ "gufo-models.service" ];
           wants = [ "gufo-models.service" ];
         };
 
+        # The rename leaves the old unit and volumes behind. An enabled .wants
+        # symlink keeps the OLD unit booting, so remove it here. Every failure
+        # arm stays || true so the switch survives a missing container or dir.
+        systemd.services.halogen-thinkingcap-cleanup = {
+          description = "Remove the renamed halogen-thinkingcap container, unit and cache dirs";
+          wantedBy = [ "multi-user.target" ];
+          before = [ "gufo-models.service" ];
+          path = [
+            pkgs.podman
+            pkgs.systemd
+          ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+          };
+          script = ''
+            systemctl disable --now podman-halogen-thinkingcap.service 2>/dev/null || true
+            podman rm -f halogen-thinkingcap 2>/dev/null || true
+            rm -rf /var/lib/inference/halogen-cache/thinkingcap /var/lib/inference/halogen-records/thinkingcap
+            # The model pack keeps its bytes: move, never re-download (38 GiB).
+            old=/var/lib/inference/models/halogen-thinkingcap
+            new=/var/lib/inference/models/halogen-heretic
+            if [ -d "$old" ] && [ ! -e "$new" ]; then
+              mv "$old" "$new"
+            fi
+          '';
+        };
+
         # ADR 0001: the Collector is the only client allowed to read Halogen /metrics, so
         # one Collector runs per stack and Prometheus reads the Collector instead of the
         # engine. The stack is gated behind inference.target, so this unit only orders
-        # after podman-halogen-thinkingcap and never starts it. With the engine down
+        # after podman-halogen-heretic and never starts it. With the engine down
         # the Collector serves history and marks the gap as an Outage.
         systemd.services.halogen-dashboard = {
-          description = "Halogen dashboard Collector (thinkingcap stack)";
+          description = "Halogen dashboard Collector (halogen-heretic stack)";
           wantedBy = [ "multi-user.target" ];
           after = [
             "network-online.target"
-            "podman-halogen-thinkingcap.service"
+            "podman-halogen-heretic.service"
           ];
           wants = [ "network-online.target" ];
           serviceConfig = {

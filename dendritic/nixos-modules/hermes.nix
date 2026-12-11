@@ -622,7 +622,7 @@
         environment = {
           HINDSIGHT_API_LLM_PROVIDER = "openai";
           HINDSIGHT_API_LLM_API_KEY = "not-needed";
-          HINDSIGHT_API_LLM_MODEL = "halogen-thinkingcap/halogen-qwen4-heretic";
+          HINDSIGHT_API_LLM_MODEL = "halogen-heretic/halogen-qwen4-heretic";
           HINDSIGHT_API_LLM_BASE_URL = "https://inference.dab-octatonic.ts.net/v1";
         };
         volumes = [ "hindsight-data:/home/hindsight/.pg0" ];

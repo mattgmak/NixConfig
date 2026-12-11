@@ -35,7 +35,7 @@
           # The Halogen containers own the graphics memory. These peers only
           # appear in the model list while the container that serves them runs.
           peers = {
-            halogen-thinkingcap = {
+            halogen-heretic = {
               proxy = "http://127.0.0.1:8751";
               models = [ "halogen-qwen4-heretic" ];
             };
@@ -47,7 +47,7 @@
             halogen-qwen4-heretic = {
               strategy = "pin";
               unlisted = true;
-              targets = [ "halogen-thinkingcap/halogen-qwen4-heretic" ];
+              targets = [ "halogen-heretic/halogen-qwen4-heretic" ];
             };
           };
         };
