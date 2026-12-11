@@ -35,6 +35,7 @@
           arr
           transmissionGluetun
           immich
+          immich-ml
           copyparty
           donetick
           trek
@@ -102,7 +103,7 @@
         tools.nixconfigSync.enable = true;
 
         # Headless: no display, so the pi-ssh-image-clipboard extension owns ctrl+v.
-        piCodingAgent.clipboardPasteImageKeys = [];
+        piCodingAgent.clipboardPasteImageKeys = [ ];
 
         # Agent decrypts API secrets with its own age identity (root uses the
         # ssh host key via nushell's mkIf; agent gets the dedicated key path).
@@ -343,6 +344,10 @@
         services.transmissionGluetun = {
           enable = true;
           serverRegions = "Netherlands";
+        };
+
+        services.immich-ml = {
+          enable = true;
         };
 
         system.stateVersion = "26.05";
