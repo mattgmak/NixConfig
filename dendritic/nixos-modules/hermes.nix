@@ -662,6 +662,10 @@
         (builtins.hashString "sha256" (builtins.toJSON config.services.hermes-agent.settings))
       ];
 
+      # The approval pane runs sudo ramsay-deploy-approve. NoNewPrivileges
+      # blocks the setuid escalation, so the agent gateway keeps it off.
+      systemd.services.hermes-agent.serviceConfig.NoNewPrivileges = lib.mkForce false;
+
       # The webapp's desktop-half reconcile (hermes_cli/desktop_plugin_halves.py)
       # cannot publish a nix-store desktop half: shutil.copytree preserves the
       # store's 0555 dir mode on the staging copy, so writing the
@@ -832,7 +836,8 @@
           Restart = "always";
           RestartSec = 5;
           UMask = "0007";
-          NoNewPrivileges = true;
+          # Same reason as the main gateway override above.
+          NoNewPrivileges = false;
           ProtectSystem = "strict";
           ProtectHome = false;
           ReadWritePaths = [

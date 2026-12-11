@@ -19,8 +19,8 @@
 #   scripts/approve-and-deploy.sh <branch> --no-kill        keep the pane open
 #   scripts/approve-and-deploy.sh <branch> --handoff <file> replace the handoff text
 #
-# deploy_action() maps a host to its deploy action. Ramsay runs the sudo gate
-# from dendritic/hosts/Ramsay.nix and works only there. Goofeus deploys over
+# deploy_action() maps a host to its deploy action. Ramsay runs the deploy gate
+# units from dendritic/hosts/Ramsay.nix and works only there. Goofeus deploys over
 # ssh. GoofyDesky, GoofyEnvy and MacMini print the switch command, because the
 # user runs nh for the current machine. A host that needs another machine
 # prints manual:, and the run still names it in the output.
@@ -51,8 +51,8 @@ run() {
 }
 
 # deploy_action <host> prints run: lines to execute, print: lines to show, and
-# manual: lines for a host that needs another machine. Ramsay's sudo gate needs
-# the NOPASSWD rules in dendritic/hosts/Ramsay.nix, so it runs only on Ramsay.
+# manual: lines for a host that needs another machine. Ramsay's gate units need
+# root through polkit, so the action runs only on Ramsay.
 deploy_action() {
   local h=${1,,}
   case "$h" in
@@ -60,8 +60,8 @@ deploy_action() {
       if [ "$(hostname -s)" != Ramsay ]; then
         printf 'manual:%s deploy needs a session on Ramsay\n' "$h"
       else
-        printf 'run:sudo /run/current-system/sw/bin/ramsay-deploy-approve\n'
-        printf 'run:sudo /run/current-system/sw/bin/ramsay-deploy-switch\n'
+        printf 'run:systemctl start ramsay-deploy-approve.service\n'
+        printf 'run:systemctl start ramsay-deploy-switch.service\n'
       fi ;;
     goofeus)
       printf 'run:bash %s/scripts/deploy-goofeus.sh\n' "$main_path" ;;

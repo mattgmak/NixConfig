@@ -65,26 +65,29 @@ in
           hermes
           copyparty-client
           syncthing
-          ({
-            config,
-            ...
-          }: {
-            # copyparty on Goofeus, on-demand WebDAV via copyparty-mount (see programs.copyparty-client).
-            age.secrets.copyparty-goofy-pass = {
-              file = ../../secrets/copyparty-goofy-pass.age;
-              owner = "agent";
-              mode = "0400";
-            };
+          (
+            {
+              config,
+              ...
+            }:
+            {
+              # copyparty on Goofeus, on-demand WebDAV via copyparty-mount (see programs.copyparty-client).
+              age.secrets.copyparty-goofy-pass = {
+                file = ../../secrets/copyparty-goofy-pass.age;
+                owner = "agent";
+                mode = "0400";
+              };
 
-            programs.copyparty-client = {
-              enable = true;
-              url = "https://copyparty.dab-octatonic.ts.net/";
-              mountPoint = "/mnt/copyparty";
-              passwordFile = config.age.secrets.copyparty-goofy-pass.path;
-              webdavUser = "goofy";
-              localUser = "agent";
-            };
-          })
+              programs.copyparty-client = {
+                enable = true;
+                url = "https://copyparty.dab-octatonic.ts.net/";
+                mountPoint = "/mnt/copyparty";
+                passwordFile = config.age.secrets.copyparty-goofy-pass.path;
+                webdavUser = "goofy";
+                localUser = "agent";
+              };
+            }
+          )
           # qemu-vm.nix forces swapDevices = [], so zswap's swap-device assertion fails in the VM variant.
           {
             virtualisation.vmVariant = {
@@ -120,7 +123,12 @@ in
 
     # Agent coding workspace: pi + tmux orchestrator.
     homeConfigurations.RamsayAgent =
-      { lib, pkgs, config, ... }:
+      {
+        lib,
+        pkgs,
+        config,
+        ...
+      }:
       let
         # Panes spawned from a systemd-started tmux server inherit its PATH — must
         # include HM profile bins (starship/zoxide/…) or shells break.
@@ -168,7 +176,7 @@ in
         tools.nixconfigSync.enable = true;
 
         # Headless: no display, so the pi-ssh-image-clipboard extension owns ctrl+v.
-        piCodingAgent.clipboardPasteImageKeys = [];
+        piCodingAgent.clipboardPasteImageKeys = [ ];
 
         # pi's X11 clipboard backend for the ssh -X route. wl-clipboard needs a
         # live compositor, so it cannot serve a headless host.
@@ -453,11 +461,11 @@ in
                 }
               ];
             }
-            # The approval pane runs these two without a password, so a phone
-            # approval needs no typed secret. Keep them in a rule of their own,
-            # after the ALL rule. sudo emits one line per rule and sorts the
-            # command specs by option, so a NOPASSWD spec listed before
-            # "PASSWD: ALL" loses to it.
+            # A sudo fallback for the deploy gate. The units above run these
+            # scripts as root. Keep them in a rule of their own, after the
+            # ALL rule. sudo emits one line per rule and sorts the command
+            # specs by option, so a NOPASSWD spec listed before "PASSWD: ALL"
+            # loses to it.
             {
               users = [ "agent" ];
               commands = [
@@ -473,6 +481,36 @@ in
             }
           ];
         };
+
+        # The approval pane runs under the gateway tmux server, which can carry
+        # NoNewPrivileges. sudo then fails. The deploy gate triggers these units
+        # through polkit instead.
+        systemd.services.ramsay-deploy-approve = {
+          description = "Show the pending Ramsay diff and write the approval token";
+          after = [ "network-online.target" ];
+          wants = [ "network-online.target" ];
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "/run/current-system/sw/bin/ramsay-deploy-approve";
+          };
+        };
+        systemd.services.ramsay-deploy-switch = {
+          description = "Apply the approved Ramsay switch";
+          after = [ "network-online.target" ];
+          wants = [ "network-online.target" ];
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "/run/current-system/sw/bin/ramsay-deploy-switch";
+          };
+        };
+        security.polkit.extraConfig = ''
+          '
+                    polkit.addRule(function(action, subject) {
+                      if (action.id == "org.freedesktop.systemd1.manage-units" && subject.user == "agent") {
+                        return polkit.Result.YES;
+                      }
+                    });
+        '';
 
         environment.systemPackages = with pkgs; [
           inputs.agenix.packages.${pkgs.stdenv.hostPlatform.system}.agenix
@@ -604,115 +642,115 @@ in
           ];
           environment.SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
           script = ''
-            set -eu
-            export LC_ALL=C
-            root=/var/lib/inference/models
-            manifest=$(mktemp)
-            keep=$(mktemp)
-            found=$(mktemp)
+                        set -eu
+                        export LC_ALL=C
+                        root=/var/lib/inference/models
+                        manifest=$(mktemp)
+                        keep=$(mktemp)
+                        found=$(mktemp)
 
-            # Each manifest line is "url dest". Parallel fetch keeps the pack off
-            # the boot path. The keep list drives the prune at the end.
-            want() {
-              printf '%s %s\n' "$1" "$2" >> "$manifest"
-              printf '%s\n' "$2" >> "$keep"
-            }
+                        # Each manifest line is "url dest". Parallel fetch keeps the pack off
+                        # the boot path. The keep list drives the prune at the end.
+                        want() {
+                          printf '%s %s\n' "$1" "$2" >> "$manifest"
+                          printf '%s\n' "$2" >> "$keep"
+                        }
 
-            # curl --create-dirs creates 0750 dirs and ignores UMask. The serve units
-            # run as a DynamicUser, so mkdir plus chmod keeps every model dir 0755.
-            fetch() {
-              [ -s "$2" ] && exit 0
-              mkdir -p "$(dirname "$2")"
-              chmod 0755 "$(dirname "$2")"
-              curl -fL --retry 3 --retry-all-errors -o "$2.part" "$1"
-              mv "$2.part" "$2"
-            }
-            export -f fetch
+                        # curl --create-dirs creates 0750 dirs and ignores UMask. The serve units
+                        # run as a DynamicUser, so mkdir plus chmod keeps every model dir 0755.
+                        fetch() {
+                          [ -s "$2" ] && exit 0
+                          mkdir -p "$(dirname "$2")"
+                          chmod 0755 "$(dirname "$2")"
+                          curl -fL --retry 3 --retry-all-errors -o "$2.part" "$1"
+                          mv "$2.part" "$2"
+                        }
+                        export -f fetch
 
-            asr=https://huggingface.co/Qwen/Qwen3-ASR-1.7B/resolve/7278e1e70fe206f11671096ffdd38061171dd6e5
-            for file in \
-              chat_template.json \
-              config.json \
-              generation_config.json \
-              merges.txt \
-              model-00001-of-00002.safetensors \
-              model-00002-of-00002.safetensors \
-              model.safetensors.index.json \
-              preprocessor_config.json \
-              tokenizer_config.json \
-              vocab.json
-            do
-              want "$asr/$file" "$root/Qwen3-ASR-1.7B/$file"
-            done
+                        asr=https://huggingface.co/Qwen/Qwen3-ASR-1.7B/resolve/7278e1e70fe206f11671096ffdd38061171dd6e5
+                        for file in \
+                          chat_template.json \
+                          config.json \
+                          generation_config.json \
+                          merges.txt \
+                          model-00001-of-00002.safetensors \
+                          model-00002-of-00002.safetensors \
+                          model.safetensors.index.json \
+                          preprocessor_config.json \
+                          tokenizer_config.json \
+                          vocab.json
+                        do
+                          want "$asr/$file" "$root/Qwen3-ASR-1.7B/$file"
+                        done
 
-            # d1 answers decision questions over text, pictures and audio. The
-            # projector is optional for text, but the image path needs it.
-            d1=https://huggingface.co/LiquidAI/d1-Omni-2B-GGUF/resolve/c53ae0b1f92b17065e9158d34019c9ca1ea5bcf8
-            want "$d1/d1-Omni-2B-Q8_0.gguf" "$root/d1/d1-Omni-2B-Q8_0.gguf"
-            want "$d1/mmproj-d1-Omni-2B-BF16.gguf" "$root/d1/mmproj-d1-Omni-2B-BF16.gguf"
+                        # d1 answers decision questions over text, pictures and audio. The
+                        # projector is optional for text, but the image path needs it.
+                        d1=https://huggingface.co/LiquidAI/d1-Omni-2B-GGUF/resolve/c53ae0b1f92b17065e9158d34019c9ca1ea5bcf8
+                        want "$d1/d1-Omni-2B-Q8_0.gguf" "$root/d1/d1-Omni-2B-Q8_0.gguf"
+                        want "$d1/mmproj-d1-Omni-2B-BF16.gguf" "$root/d1/mmproj-d1-Omni-2B-BF16.gguf"
 
-            # Resident main model: Qwen4-35B-A3B ThinkingCap Heretic in halogen's
-            # own format. It scored 81.9 of 90 and refused 0 of 48 probes. The repo
-            # ships its own tokenizer directory and a drafter-v2 head that halogen
-            # picks up beside the checkpoint with no flag.
-            hs=https://huggingface.co/johnlockejrr/ThinkingCap-Qwen4-35B-A3B-Heretic-ht4-HGN/resolve/1ad3c4769a1f6cf36aec0ea0f8e26ac836a4dde7
-            for file in \
-              qwen4-35b-a3b-ht4.hgn \
-              qwen4-35b-a3b-ht4-ngram.hgn \
-              qwen4-35b-a3b-drafter-v2.hgn \
-              qwen4-35b-a3b-vision.hgn \
-              config.json
-            do
-              want "$hs/$file" "$root/halogen-thinkingcap/$file"
-            done
-            for file in \
-              chat_template.jinja \
-              generation_config.json \
-              merges.txt \
-              tokenizer.json \
-              tokenizer_config.json \
-              vocab.json
-            do
-              want "$hs/tokenizer/$file" "$root/halogen-thinkingcap/tokenizer/$file"
-            done
+                        # Resident main model: Qwen4-35B-A3B ThinkingCap Heretic in halogen's
+                        # own format. It scored 81.9 of 90 and refused 0 of 48 probes. The repo
+                        # ships its own tokenizer directory and a drafter-v2 head that halogen
+                        # picks up beside the checkpoint with no flag.
+                        hs=https://huggingface.co/johnlockejrr/ThinkingCap-Qwen4-35B-A3B-Heretic-ht4-HGN/resolve/1ad3c4769a1f6cf36aec0ea0f8e26ac836a4dde7
+                        for file in \
+                          qwen4-35b-a3b-ht4.hgn \
+                          qwen4-35b-a3b-ht4-ngram.hgn \
+                          qwen4-35b-a3b-drafter-v2.hgn \
+                          qwen4-35b-a3b-vision.hgn \
+                          config.json
+                        do
+                          want "$hs/$file" "$root/halogen-thinkingcap/$file"
+                        done
+                        for file in \
+                          chat_template.jinja \
+                          generation_config.json \
+                          merges.txt \
+                          tokenizer.json \
+                          tokenizer_config.json \
+                          vocab.json
+                        do
+                          want "$hs/tokenizer/$file" "$root/halogen-thinkingcap/tokenizer/$file"
+                        done
 
-            # The bench trees live on this filesystem and hold the same bytes, so
-            # a hardlink costs no space and no download. A dest that exists wins,
-            # and the bench file is only read as the link target.
-            seed() {
-              if [ -f "$1" ] && [ ! -e "$2" ]; then
-                mkdir -p "$(dirname "$2")"
-                ln -f "$1" "$2" 2>/dev/null || true
-              fi
-            }
-            bench=/home/agent/bench-models/halogen-packs
-            while read -r src dest; do
-              seed "$bench/$src" "$root/$dest"
-            done <<'SEED'
-SEED
+                        # The bench trees live on this filesystem and hold the same bytes, so
+                        # a hardlink costs no space and no download. A dest that exists wins,
+                        # and the bench file is only read as the link target.
+                        seed() {
+                          if [ -f "$1" ] && [ ! -e "$2" ]; then
+                            mkdir -p "$(dirname "$2")"
+                            ln -f "$1" "$2" 2>/dev/null || true
+                          fi
+                        }
+                        bench=/home/agent/bench-models/halogen-packs
+                        while read -r src dest; do
+                          seed "$bench/$src" "$root/$dest"
+                        done <<'SEED'
+            SEED
 
-            # Name bash by store path. A unit PATH carries coreutils, findutils,
-            # grep, sed and systemd, but not bash.
-            xargs -a "$manifest" -P 4 -n 2 ${pkgs.bash}/bin/bash -c 'fetch "$0" "$1"'
+                        # Name bash by store path. A unit PATH carries coreutils, findutils,
+                        # grep, sed and systemd, but not bash.
+                        xargs -a "$manifest" -P 4 -n 2 ${pkgs.bash}/bin/bash -c 'fetch "$0" "$1"'
 
-            # Drop files this unit does not name. A pinned URL change leaves the
-            # old build behind, and a 45 GiB shard is hard to find by hand. The
-            # Q8_0 set leaves the list once the requant output exists, so this
-            # reclaims 175 GiB.
-            sort "$keep" > "$keep.sorted"
-            if [ "$(wc -l < "$keep.sorted")" -lt 20 ]; then
-              echo "keep list holds fewer than 20 files, skip prune" >&2
-              exit 1
-            fi
-            find "$root" -type f | sort > "$found"
-            comm -13 "$keep.sorted" "$found" | while read -r f; do
-              echo "prune $f"
-              rm -f "$f"
-            done
-            find "$root" -mindepth 1 -type d -empty -delete
-            rm -f "$manifest" "$keep" "$keep.sorted" "$found"
+                        # Drop files this unit does not name. A pinned URL change leaves the
+                        # old build behind, and a 45 GiB shard is hard to find by hand. The
+                        # Q8_0 set leaves the list once the requant output exists, so this
+                        # reclaims 175 GiB.
+                        sort "$keep" > "$keep.sorted"
+                        if [ "$(wc -l < "$keep.sorted")" -lt 20 ]; then
+                          echo "keep list holds fewer than 20 files, skip prune" >&2
+                          exit 1
+                        fi
+                        find "$root" -type f | sort > "$found"
+                        comm -13 "$keep.sorted" "$found" | while read -r f; do
+                          echo "prune $f"
+                          rm -f "$f"
+                        done
+                        find "$root" -mindepth 1 -type d -empty -delete
+                        rm -f "$manifest" "$keep" "$keep.sorted" "$found"
 
-            chmod -R a+rX "$root"
+                        chmod -R a+rX "$root"
           '';
         };
 
@@ -773,10 +811,15 @@ SEED
         systemd.services.halogen-dashboard = {
           description = "Halogen dashboard Collector (thinkingcap stack)";
           wantedBy = [ "multi-user.target" ];
-          after = [ "network-online.target" "podman-halogen-thinkingcap.service" ];
+          after = [
+            "network-online.target"
+            "podman-halogen-thinkingcap.service"
+          ];
           wants = [ "network-online.target" ];
           serviceConfig = {
-            ExecStart = "${lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.halogen-dashboard} --halogen-url http://127.0.0.1:8751 --listen 127.0.0.1:8790 --db /var/lib/halogen-dashboard/halogen-dashboard.sqlite";
+            ExecStart = "${
+              lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.halogen-dashboard
+            } --halogen-url http://127.0.0.1:8751 --listen 127.0.0.1:8790 --db /var/lib/halogen-dashboard/halogen-dashboard.sqlite";
             DynamicUser = true;
             StateDirectory = "halogen-dashboard";
             Restart = "always";
@@ -788,7 +831,11 @@ SEED
         # Tailnet name from the named service: halogen-dashboard.dab-octatonic.ts.net
         # (serve entries consolidated in dendritic/nixos-modules/tailscale.nix)
         dendritic.tailscaleServe.entries = [
-          { service = "halogen-dashboard"; https = 443; target = "127.0.0.1:8790"; }
+          {
+            service = "halogen-dashboard";
+            https = 443;
+            target = "127.0.0.1:8790";
+          }
         ];
         dendritic.tailscaleServe.after = [ "halogen-dashboard.service" ];
 
@@ -876,14 +923,16 @@ SEED
         # lruvec_stat_mod_folio and hung the host, so move to 7.3. PSTORE_CONSOLE
         # saves the next oops in efivars, whose backend the kernel enables on its
         # own.
-        boot.kernelPackages = pkgs.linuxPackagesFor (pkgs.linux_7_3.override {
-          argsOverride = {
-            structuredExtraConfig = with lib.kernel; {
-              PSTORE = yes;
-              PSTORE_CONSOLE = yes;
+        boot.kernelPackages = pkgs.linuxPackagesFor (
+          pkgs.linux_7_3.override {
+            argsOverride = {
+              structuredExtraConfig = with lib.kernel; {
+                PSTORE = yes;
+                PSTORE_CONSOLE = yes;
+              };
             };
-          };
-        });
+          }
+        );
         # GTT caps the RAM the GPU may map. 29400781 pages = 112.15 GiB of
         # 124.9 GiB, which left 12.75 GiB for the kernel and all userspace. The
         # 2026-10-30 hang peaked at 95.5 GiB mapped, so 108 GiB keeps the
