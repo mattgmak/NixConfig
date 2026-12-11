@@ -130,10 +130,11 @@
         );
 
       # The alt tenant. A second user owns a second root, so the agent account
-      # has no path into the private profile. The module holds one option set, so
+      # has no path into it. The alt profile home is the DEFAULT home under the
+      # alt root, still hermes-alt-owned. The module holds one option set, so
       # these units copy the native unit shape by hand.
       altStateDir = "/var/lib/hermes-alt";
-      altProfileHome = "${altStateDir}/.hermes/profiles/private";
+      altProfileHome = "${altStateDir}/.hermes";
       # Upstream for tailscale serve --http=80 on svc:hermes-api-alt.
       altStaticPort = 8761;
       # The module's own renderers, so the alt config.yaml and .env match the
@@ -753,7 +754,10 @@
           "hermes-agent-alt.service"
           "hermes-webui-alt.service"
         ];
-        path = [ pkgs.coreutils ];
+        path = [
+          pkgs.coreutils
+          pkgs.systemd
+        ];
         serviceConfig = {
           Type = "oneshot";
           RemainAfterExit = true;
@@ -762,6 +766,33 @@
           root=${altStateDir}
           home=${altProfileHome}
           mkdir -p "$root" "$root/.hermes" "$home" "$root/workspace" "$root/webui"
+          # One-time migration of the old profiles/private home (runs as root).
+          old="$home/profiles/private"
+          if [ -d "$old" ]; then
+            echo "hermes-alt-home: migrating $old -> $home"
+            # Audit trail into the journal (the agent account cannot read the
+            # alt root directly, so this is the only way anyone sees the merge).
+            ls -la "$old"
+            du -sh "$old"/* "$old"/.[!.]* 2>/dev/null || true
+            systemctl stop --quiet hermes-agent-alt hermes-webui-alt hermes-ui-bridge-alt || true
+            for item in "$old"/* "$old"/.[!.]*; do
+              [ -e "$item" ] || continue
+              base=$(basename "$item")
+              case "$base" in config.yaml|.env) continue ;; esac  # reinstalled below
+              if [ -e "$home/$base" ]; then
+                if [ -d "$item" ]; then
+                  cp -a "$item/." "$home/$base/" || cp -a "$item" "$home/"
+                else
+                  cp -a "$item" "$home/$base.new" && mv -f "$home/$base.new" "$home/$base"
+                fi
+              else
+                mv "$item" "$home/"
+              fi
+            done
+            rm -rf "$old"
+            rmdir "$home/profiles" 2>/dev/null || true
+            systemctl try-restart --quiet hermes-agent-alt hermes-webui-alt hermes-ui-bridge-alt || true
+          fi
           for d in cron sessions logs memories plugins; do
             mkdir -p "$home/$d"
           done
@@ -916,10 +947,11 @@
         };
       };
 
-      # The alt webui. HERMES_HOME points at the profile home and
-      # ISOLATED_PROFILE pins it, so this instance never offers the main profile.
-      # Cookie names differ from the first instance because browsers key cookies
-      # by host, not port, so both ports on one host share a cookie jar.
+      # The alt webui. HERMES_HOME points at the alt DEFAULT home, so profile
+      # isolation never engages: HERMES_WEBUI_ISOLATED_PROFILE only gates
+      # isolation for */profiles/<name> homes. Cookie names differ from the
+      # first instance because browsers key cookies by host, not port, so both
+      # ports on one host share a cookie jar.
       systemd.services.hermes-webui-alt = {
         description = "Hermes Web UI (alt profile)";
         after = [
@@ -940,7 +972,6 @@
             "HERMES_WEBUI_PORT=8788"
             "HERMES_WEBUI_STATE_DIR=${altStateDir}/webui"
             "HERMES_HOME=${altProfileHome}"
-            "HERMES_WEBUI_ISOLATED_PROFILE=private"
             "HERMES_WEBUI_DEFAULT_WORKSPACE=${altStateDir}/workspace"
             "HERMES_WEBUI_COOKIE_NAME=hermes_webui_alt_session"
             "HERMES_WEBUI_PROFILE_COOKIE_NAME=hermes_profile_alt"
@@ -1006,7 +1037,7 @@
           UMask = "0077";
           Environment = [
             "HERMES_BASE_URL=http://127.0.0.1:8643"
-            "HERMES_HOME=/var/lib/hermes-alt/.hermes/profiles/private"
+            "HERMES_HOME=${altProfileHome}"
             "BRIDGE_PUBLIC_URL=https://hermes-bridge-alt.dab-octatonic.ts.net"
             "BRIDGE_STATE_DIR=/var/lib/hermes-alt/.local/state/hermes-ui-bridge"
             "BRIDGE_HERMES_PLUGIN_URL=http://127.0.0.1:8647"
