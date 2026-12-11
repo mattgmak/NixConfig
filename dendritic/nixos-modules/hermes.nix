@@ -86,6 +86,28 @@
         '';
       };
 
+      # hermes-genui: generative-UI boards (charts, tables, plans) drawn in
+      # Desktop and the webapp. desktop/ is the built plugin.js bundle the
+      # loader reads from desktop-plugins/, so it ships next to the runtime
+      # Python and hermes-main-desktop-plugins stages it like kanban's half.
+      hermesGenuiPlugin = pkgs.stdenv.mkDerivation {
+        pname = "hermes-genui";
+        version = "0.4.0";
+        src = pkgs.fetchurl {
+          url = "https://github.com/sagarmainkar/hermes-genui/archive/refs/tags/v0.4.0.tar.gz";
+          hash = "sha256-kjIULWTxr8+j0FKN6q12H2RHu5Yqd1kjPSQoyWTJstQ=";
+        };
+        sourceRoot = "hermes-genui-0.4.0";
+        dontConfigure = true;
+        dontBuild = true;
+        installPhase = ''
+          runHook preInstall
+          mkdir -p $out
+          cp -r --no-preserve=mode __init__.py plugin.yaml blocks core hooks recipes templates tools desktop $out/
+          runHook postInstall
+        '';
+      };
+
       # hindsightPlugin ships the Hermes memory provider from vectorize-io.
       # config_schema.py goes along: the generic desktop panel imports it to
       # render the settings form.
@@ -347,25 +369,9 @@
             '';
           })
           # hermes-genui: generative-UI boards (charts, tables, plans) drawn in Desktop.
-          # Only the runtime Python ships; the repo's web/desktop renderer, tests, evals
-          # and assets stay out of the store path.
-          (pkgs.stdenv.mkDerivation {
-            pname = "hermes-genui";
-            version = "0.4.0";
-            src = pkgs.fetchurl {
-              url = "https://github.com/sagarmainkar/hermes-genui/archive/refs/tags/v0.4.0.tar.gz";
-              hash = "sha256-kjIULWTxr8+j0FKN6q12H2RHu5Yqd1kjPSQoyWTJstQ=";
-            };
-            sourceRoot = "hermes-genui-0.4.0";
-            dontConfigure = true;
-            dontBuild = true;
-            installPhase = ''
-              runHook preInstall
-              mkdir -p $out
-              cp -r --no-preserve=mode __init__.py plugin.yaml blocks core hooks recipes templates tools $out/
-              runHook postInstall
-            '';
-          })
+          # Binding above: the desktop half must stay in the store path for the
+          # staging service. Tests, evals and the web source stay out.
+          hermesGenuiPlugin
           # kanban-empowered: structured asks, escalation and a Desktop dashboard for the
           # kanban fleet. Telegram is not configured, so its reminder sends stay dormant.
           # Runtime files only; docs/ and tests/ stay out of the store path.
@@ -675,14 +681,15 @@
       services.hermes-agent.restart = "on-failure";
       systemd.services.hermes-agent.serviceConfig.SuccessExitStatus = [ 75 ];
 
-      # The webapp's desktop-half reconcile (hermes_cli/desktop_plugin_halves.py)
-      # cannot publish a nix-store desktop half: shutil.copytree preserves the
-      # store's 0555 dir mode on the staging copy, so writing the
-      # .hermes-package.json marker fails EACCES (upstream bug). Stage the half
-      # ourselves — plugin.js plus the marker from Electron's on-disk contract —
-      # so the kanban tab serves and the reconcile pass adopts and skips it.
+      # Stage the desktop halves (built plugin.js + package marker) of the
+      # nix-managed plugins for the webapp: the browser bridge reads them from
+      # desktop-plugins/, and genui's ::blocks renderer lives in that half.
+      # Done here instead of via the webapp's reconcile
+      # (hermes_cli/desktop_plugin_halves.py): copytree preserves the store's
+      # 0555 dir mode on the staging copy, so writing the .hermes-package.json
+      # marker fails EACCES (upstream bug) and reconcile adopts nothing.
       systemd.services.hermes-main-desktop-plugins = {
-        description = "Stage the kanban-empowered desktop half for the webapp";
+        description = "Stage the nix-managed plugins' desktop halves for the webapp";
         wantedBy = [ "multi-user.target" ];
         before = [ "hermes-webui.service" ];
         path = [ pkgs.coreutils ];
@@ -690,15 +697,22 @@
           Type = "oneshot";
           RemainAfterExit = true;
         };
-        restartTriggers = [ kanbanEmpoweredPlugin ];
+        restartTriggers = [
+          kanbanEmpoweredPlugin
+          hermesGenuiPlugin
+        ];
         script = ''
-          dst=/home/agent/hermes/.hermes/desktop-plugins/nix-managed-kanban-empowered
-          src=${kanbanEmpoweredPlugin}/desktop/plugin.js
-          mkdir -p "$dst"
-          install -m 0644 "$src" "$dst/plugin.js"
-          printf '{\n  "package": "nix-managed-kanban-empowered",\n  "source": "/home/agent/hermes/.hermes/plugins/nix-managed-kanban-empowered/desktop",\n  "sourceMtimeMs": %s,\n  "linked": true\n}\n' \
-            "$(( $(stat -c %Y "$src") * 1000 ))" > "$dst/.hermes-package.json"
-          chown agent:agent "$dst" "$dst/plugin.js" "$dst/.hermes-package.json"
+          stage() {
+            local name=$1 src=$2
+            local dst=/home/agent/hermes/.hermes/desktop-plugins/$name
+            mkdir -p "$dst"
+            install -m 0644 "$src" "$dst/plugin.js"
+            printf '{\n  "package": "%s",\n  "source": "/home/agent/hermes/.hermes/plugins/%s/desktop",\n  "sourceMtimeMs": %s,\n  "linked": true\n}\n' \
+              "$name" "$name" "$(( $(stat -c %Y "$src") * 1000 ))" > "$dst/.hermes-package.json"
+            chown agent:agent "$dst" "$dst/plugin.js" "$dst/.hermes-package.json"
+          }
+          stage nix-managed-kanban-empowered ${kanbanEmpoweredPlugin}/desktop/plugin.js
+          stage nix-managed-hermes-genui ${hermesGenuiPlugin}/desktop/plugin.js
         '';
       };
 
