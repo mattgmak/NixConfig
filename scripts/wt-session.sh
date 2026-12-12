@@ -40,7 +40,7 @@ mkdir -p "$SCRATCH"
   echo
   echo "- Worktree: $WT"
   echo "- Repo main: $REPO"
-  echo "- Deploy gate (bottom-right pane, prefilled): sudo bash $WT/scripts/approve-and-deploy.sh $BR --hosts ramsay"
+  echo "- Deploy gate (bottom-right pane, prefilled): cd $WT && scripts/approve-and-deploy.sh $BR --hosts ramsay --caller <pi pane id>"
   [ -n "$NOTE" ] && { echo; echo "## Note"; echo; echo "$NOTE"; }
   if [ -n "$BRIEF" ] && [ -f "$BRIEF" ]; then echo; cat "$BRIEF"; fi
   echo; echo "## Commits vs origin/main"; git -C "$WT" log --oneline origin/main..HEAD | sed 's/^/- /'
@@ -51,6 +51,28 @@ mkdir -p "$SCRATCH"
   echo "branch and what the owner must review/approve."
 } > "$BRIEF_FILE"
 
+# tmux zsh-start race: input sent before readline attaches is lost. Probe for
+# readiness with an echo test, then type with retry until the pane echoes it.
+tm_ready() {
+  local i
+  for i in $(seq 1 15); do
+    tmux send-keys -t "$1" -l '#wtready'; sleep 0.2
+    tmux capture-pane -p -t "$1" 2>/dev/null | grep -q wtready && { tmux send-keys -t "$1" C-u; return 0; }
+    sleep 0.2
+  done
+  tmux send-keys -t "$1" C-u; return 1
+}
+tm_fill() { # pane text
+  tm_ready "$1"
+  local i probe
+  probe=$(printf '%s' "$2" | cut -c1-40)
+  for i in $(seq 1 8); do
+    tmux send-keys -t "$1" C-u; tmux send-keys -t "$1" -l "$2"; sleep 0.2
+    tmux capture-pane -p -t "$1" 2>/dev/null | grep -qF "$probe" && { tmux send-keys -t "$1" C-l; return 0; }
+  done
+  tmux send-keys -t "$1" C-l; return 1
+}
+
 if tmux has-session -t "$S" 2>/dev/null; then
   [ "$FRESH" = 1 ] || { echo "wt-session: $S exists; --fresh to replace"; exit 0; }
   tmux kill-session -t "$S"
@@ -59,14 +81,18 @@ fi
 COLS=220 ROWS=50
 tmux new-session -d -s "$S" -c "$WT" -n work -x "$COLS" -y "$ROWS"
 # LEFT: pi-local pre-prompted from the brief (pane-base-index=1: pi=1, lg=2, gate=3)
-tmux send-keys -t "$S" "pi-local \"\$(cat $BRIEF_FILE)\"" Enter
+tm_fill "$S:work.1" "pi-local \"\$(cat $BRIEF_FILE)\""
+tmux send-keys -t "$S:work.1" Enter
 tmux select-pane -t "$S:work.1" -T "pi:$BR" 2>/dev/null || true
 # RIGHT: top lazygit, bottom prefilled gate
-tmux split-window -h -t "$S" -c "$WT" -l $((COLS / 2)) lazygit -p "$WT"
+tmux split-window -h -t "$S" -c "$WT" -l $((COLS / 2)) zsh
 tmux select-pane -t "$S:work.2" -T "lg:$BR" 2>/dev/null || true
+tm_fill "$S:work.2" "cd $WT && lazygit"
+tmux send-keys -t "$S:work.2" Enter
 tmux split-window -v -t "$S:work.2" -c "$WT" -l 12 zsh
 tmux select-pane -t "$S:work.3" -T "GATE:$BR" 2>/dev/null || true
-tmux send-keys -t "$S:work.3" "sudo bash $WT/scripts/approve-and-deploy.sh $BR --hosts ramsay"
+PI_PANE=$(tmux display-message -p -t "$S:work.1" '#{pane_id}')
+tm_fill "$S:work.3" "cd \"$WT\" && scripts/approve-and-deploy.sh $BR --hosts ramsay --caller $PI_PANE"
 # geometry: gate ~12 rows, lazygit gets the rest of the right column
 tmux resize-pane -t "$S:work.3" -v -y 12 2>/dev/null || true
 tmux resize-pane -t "$S:work.2" -v -y $((ROWS - 14)) 2>/dev/null || true
