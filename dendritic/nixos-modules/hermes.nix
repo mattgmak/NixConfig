@@ -638,6 +638,9 @@
           HINDSIGHT_API_LLM_BASE_URL = "https://inference.dab-octatonic.ts.net/v1";
           HINDSIGHT_API_PORT = "18888";
           HINDSIGHT_CP_PORT = "19999";
+          # The control plane defaults to http://localhost:8888 for the
+          # dataplane; follow the API port above.
+          HINDSIGHT_CP_DATAPLANE_API_URL = "http://127.0.0.1:18888";
         };
         volumes = [ "hindsight-data:/home/hindsight/.pg0" ];
       };
