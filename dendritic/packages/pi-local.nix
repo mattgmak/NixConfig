@@ -98,6 +98,11 @@
           fi
           # bin/pi forces `exec -a pi`, so the wrapper execs the app and repeats the
           # env bin/pi sets. The name keeps tmux, ps, and agent-sesh on pi-local.
+          # pi-powerline-footer picks nerd glyphs from POWERLINE_NERD_FONTS,
+          # GHOSTTY_RESOURCES_DIR, or TERM_PROGRAM; tmux panes only see tmux's own
+          # TERM_PROGRAM=tmux and inherit no ghostty env, so without this every
+          # pane renders ASCII icons. An explicit 0 still wins.
+          export POWERLINE_NERD_FONTS="''${POWERLINE_NERD_FONTS:-1}"
           export LD_LIBRARY_PATH="${pkgs.stdenv.cc.cc.lib}/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           export PIBOLT_NPM=1
           export PI_TELEMETRY=0
