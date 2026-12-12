@@ -431,7 +431,7 @@
             provider = "custom";
             default = "halogen-qwen4-heretic";
             base_url = localBaseUrl;
-            context_length = 131072;
+            context_length = 98304;
             supports_vision = true;
           };
           # `hermes tools` and the webapp Capabilities toggle both write
@@ -534,10 +534,14 @@
             api_url = "http://127.0.0.1:18888";
             bank_id = "hermes-main";
           };
-          # Built-in compressor tuning. A sub-512K window floors threshold at
-          # 0.75, so compaction fires at 98304 tokens here. protect_first_n = 0
-          # keeps only the system prompt plus the rolling summary, and three real
-          # user turns stay verbatim so bulky tool output cannot evict them.
+          # Built-in compressor tuning. context_length 98304 is a deliberate
+          # per-conversation cap below the server's 131072 slot ceiling: 8 KV
+          # slots x 98304 stays inside the 1,048,576-position pool even at
+          # full concurrency, and compaction (threshold 0.75) then fires near
+          # 73,728 tokens, leaving max_tokens headroom under the slot ceiling.
+          # protect_first_n = 0 keeps only the system prompt plus the rolling
+          # summary, and three real user turns stay verbatim so bulky tool
+          # output cannot evict them.
           compression = {
             enabled = true;
             threshold = 0.75;
@@ -547,14 +551,14 @@
             proactive_prune_tokens = 48000;
           };
           # The summariser inherits the resident model (provider "auto"), so
-          # llama-swap never swaps for a compaction call. context_length pins the
-          # real 131072 window instead of the 200000 default, which is what sizes
-          # the summary. The 300s timeout covers a local model's latency.
+          # llama-swap never swaps for a compaction call. context_length must
+          # match the model pin above so the summary is sized against the same
+          # window. The 300s timeout covers a local model's latency.
           auxiliary.compression = {
             provider = "auto";
             model = "";
             base_url = "";
-            context_length = 131072;
+            context_length = 98304;
             timeout = 300;
           };
           # The webui reads this from the same config.yaml. Without it the
