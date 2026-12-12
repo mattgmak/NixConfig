@@ -294,7 +294,7 @@ in
               # Cap the engine so a runaway KV pool dies inside its own cgroup
               # instead of pushing the whole host into a stall. The server locks
               # the weights, so reclaim cannot take them. Qwen4 locks 17.1 GiB
-              # where Flash-Next locked 66, so 56 GiB covers 17.1 weights, 14.6
+              # where Flash-Next locked 66. So 56 GiB covers 17.1 weights, 18.3
               # KV, 8.2 working memory and 4.4 prompt cache. The rest returns to
               # page cache for the 19.1 GiB lookup table. An equal swap cap
               # disables swap: the server dies inside its cgroup and the host
@@ -330,9 +330,11 @@ in
               HALOGEN_KV_SLOTS = "8";
               # Each live conversation holds prompt + max_tokens between turns.
               # KV8 halves a position's bytes. Eight slots at the full 131072
-              # context need 1048576 positions, about 14.6 GiB.
+              # context need 1048576 positions. A 25% bump (1310720, ~18.3 GiB)
+              # keeps that fit plus max_tokens headroom at full concurrency;
+              # doubling to 2M was overkill.
               HALOGEN_KV8 = "1";
-              HALOGEN_KV_POOL_POSITIONS = "1048576";
+              HALOGEN_KV_POOL_POSITIONS = "1310720";
               HALOGEN_PROMPT_CACHE = "2";
               # A conversation the pool forgot restores from disk. This needs
               # O_DIRECT, so the mount must not compress the files.
