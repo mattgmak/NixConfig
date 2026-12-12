@@ -613,18 +613,31 @@
       # The retired alt instance's volume is cleaned up by the oneshot below.
       # A named volume holds the embedded Postgres cluster. A host bind mount
       # fails the image rootless UID check, so the volumes stay named.
+      # The container runs on the host network: the bridge netns cannot
+      # resolve the tailnet-only inference host (public DNS returns
+      # NXDOMAIN for *.ts.net), while the host resolves it fine.
+      # HINDSIGHT_API_PORT/HINDSIGHT_CP_PORT keep the host-side ports
+      # 18888/19999 that both tenants' plugin configs reference. The API
+      # therefore binds 0.0.0.0 instead of loopback-only; the host is a
+      # firewalled tailnet host.
       virtualisation.oci-containers.containers.hindsight = {
         image = "images.hindsight.ai/hindsight:latest";
         autoStart = true;
-        ports = [
-          "127.0.0.1:18888:8888"
-          "127.0.0.1:19999:9999"
+        # Host netns: the -p mappings are moot, the port env knobs below set
+        # the host-side ports instead.
+        extraOptions = [
+          "--network"
+          "host"
         ];
         environment = {
           HINDSIGHT_API_LLM_PROVIDER = "openai";
+          # The key is only needed for an external/embedded provider; the
+          # local model comes over the tailnet and needs no key.
           HINDSIGHT_API_LLM_API_KEY = "not-needed";
           HINDSIGHT_API_LLM_MODEL = "halogen-heretic/halogen-qwen4-heretic";
           HINDSIGHT_API_LLM_BASE_URL = "https://inference.dab-octatonic.ts.net/v1";
+          HINDSIGHT_API_PORT = "18888";
+          HINDSIGHT_CP_PORT = "19999";
         };
         volumes = [ "hindsight-data:/home/hindsight/.pg0" ];
       };
@@ -805,6 +818,13 @@
           # The HUI+ skill ships inside the bridge package, so link the store dir.
           mkdir -p "$home/skills"
           ln -sfn ${hermesUiSkillDir} "$home/skills/hermes-ui"
+          # Hindsight availability gate: without this file the provider falls
+          # back to mode=cloud and reports unavailable, costing the alt
+          # profile all hindsight tools. Bank hermes-alt serves this tenant.
+          mkdir -p "$home/hindsight"
+          cat <<'EOF' > "$home/hindsight/config.json"
+          {"mode":"local_external","api_url":"http://127.0.0.1:18888","bank_id":"hermes-alt"}
+          EOF
           chown -R hermes-alt:hermes-alt "$root"
           chmod 700 "$root" "$root/.hermes" "$home"
           install -o hermes-alt -g hermes-alt -m 0640 -D \
