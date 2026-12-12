@@ -23,7 +23,10 @@
     let
       repo = "/home/agent/NixConfig";
       # Root-owned, world-readable: the gate reads it, and no agent writes it.
-      approvalDir = "/var/lib/ramsay-deploy";
+      # /run, not /var/lib: the root subvolume mounts ro, so nothing under /var
+      # is writable at runtime. The token expires in 300 s and the log is a
+      # convenience copy, so losing both at reboot costs nothing.
+      approvalDir = "/run/ramsay-deploy";
       approvalFile = "${approvalDir}/approval";
       approvalSeconds = 300;
       gitCommon = "-c safe.directory=${repo}";
@@ -214,7 +217,7 @@
             ]}:/run/current-system/sw/bin
             repo=${repo}
             token=${approvalFile}
-            log=/var/log/ramsay-deploy.log
+            log=${approvalDir}/ramsay-deploy.log
             result_log=/home/agent/hermes/ramsay-deploy-results.log
             if [ ! -d "$repo/.git" ]; then
               echo "no clone at $repo" >&2

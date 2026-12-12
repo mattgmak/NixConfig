@@ -815,18 +815,22 @@ in
           '';
         };
 
-        # The initrd/stage-2 leaves /run mounted tmpfs ro,nosuid,nodev and
-        # nothing remounts it, so sudo's timestamp dir (/run/sudo) fails and
-        # every sudo invocation prints "Read-only file system". One oneshot
-        # per boot flips it back; remount,rw is a no-op when already rw.
+        # The initrd/stage-2 leaves / and /run mounted ro and nothing remounts
+        # them. sudo's timestamp dir (/run/sudo) then fails, and every sudo
+        # invocation prints "Read-only file system". A ro / also breaks the
+        # deploy gate, which writes its approval token at runtime. One oneshot
+        # per boot flips both back; remount,rw is a no-op when already rw.
         systemd.services.run-remount-rw = {
-          description = "Remount /run rw (initrd leaves it read-only)";
+          description = "Remount / and /run rw (initrd leaves them read-only)";
           wantedBy = [ "multi-user.target" ];
           after = [ "local-fs.target" ];
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
-            ExecStart = "${pkgs.util-linux}/bin/mount -o remount,rw /run";
+            ExecStart = pkgs.writeShellScript "run-remount-rw" ''
+              ${pkgs.util-linux}/bin/mount -o remount,rw /
+              ${pkgs.util-linux}/bin/mount -o remount,rw /run
+            '';
           };
         };
 

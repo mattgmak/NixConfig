@@ -116,7 +116,7 @@ cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // ""')
 case "$cmd" in
   *ramsay-deploy-switch*)
     now=$(date +%s)
-    expires=$(sed -n 's/^expires=//p' /var/lib/ramsay-deploy/approval 2>/dev/null | head -1)
+    expires=$(sed -n 's/^expires=//p' /run/ramsay-deploy/approval 2>/dev/null | head -1)
     if [ -n "$expires" ] && [ "$expires" -ge "$now" ] 2>/dev/null; then
       printf '{}\n'; exit 0
     fi
@@ -135,9 +135,10 @@ directive let the switch run with no human.
 | Rule | Reason |
 |---|---|
 | `ramsay-deploy-approve` needs root and a password | Hermes holds no sudo rule for it, so it cannot approve itself |
-| `/var/lib/ramsay-deploy/approval` is root-owned, 0644 | The gate reads it, and no agent writes it |
+| `/run/ramsay-deploy/approval` is root-owned, 0644 | The gate reads it, and no agent writes it |
 | The token names the tree hash of the pending change | The owner approves exact bytes |
 | The token expires in 300 s | A stale approval cannot unlock a later deploy |
+| The token lives in `/run`, not `/var/lib` | The root subvolume mounts ro, so `/var` takes no runtime write |
 | The switch deletes the token before `nh` | One approval, one switch |
 | The switch checks the token before any git write | A call without approval leaves the clone clean |
 | The switch recomputes the tree hash after `git add -A` | An edit after approval refuses, and the owner approves again |
@@ -237,7 +238,7 @@ printf '%s' '{"tool_name":"terminal","tool_input":{"command":"sudo /run/current-
   | /run/current-system/sw/bin/ramsay-gate
 # A fresh approval writes the token, and hermes can read it.
 sudo /run/current-system/sw/bin/ramsay-deploy-approve
-ls -l /var/lib/ramsay-deploy/approval
+ls -l /run/ramsay-deploy/approval
 # The checkout is a git-mode flake that evaluates.
 git -C /home/agent/NixConfig status --short
 # A raw root route is refused before a prompt.
