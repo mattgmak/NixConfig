@@ -209,6 +209,9 @@ Rules:
 - A third column exists only for a genuine third state, never for a mid-branch commit.
 - A Before cell with no base state reads "not captured at base" plus the reason, and the row keeps its After still.
 - The table holds no local path, no `/tmp` name, and no untracked file name.
+- Both sides hold the same resolution and the same aspect. One target, one device class, one orientation, so a cell overlays the other and a reader sees the change alone. A pair from two devices fails, even when both run iOS 26.
+- The body names the resolution once, as `402 × 874 pt`.
+- Crop or scale neither side. If a still needs a crop to be readable, capture both again at the same crop.
 
 ### Bundle reach
 
