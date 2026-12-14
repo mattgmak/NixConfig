@@ -4,6 +4,9 @@
 {
   flake.vtmuxOverlay =
     final: _:
+    # Droid (aarch64-linux) keeps the real tmux. The vtmux zig build under
+    # qemu emulation dominates the droid gen build.
+    if final.stdenv.hostPlatform.isLinux && !final.stdenv.hostPlatform.isx86_64 then { } else
     let
       system = final.stdenv.hostPlatform.system;
       vt = inputs.vtmux.packages.${system}.vtmux;
