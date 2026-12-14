@@ -190,6 +190,26 @@ A row earns its place only when the screen differs between the two cells. A row 
 
 A state that exists only after the change keeps its row. Its Before cell reads "not captured at base" with the reason, because a new state has no base to render.
 
+### The comparison table is fixed
+
+Every lane publishes its pair in one Markdown table. No prose list, no bare image links, no figure under a paragraph. A reviewer compares without scrolling.
+
+```
+| Screen | Before `<merge-base sha>` | After `<head sha>` |
+| --- | --- | --- |
+| <screen name>, <state> | <one short verdict><br>![before](<asset url>) | <one short verdict><br>![after](<asset url>) |
+```
+
+Rules:
+
+- One row per changed screen. The row name carries the state when the state matters, as in `Home, empty inbox`.
+- The verdict leads the cell, before the still, in three to eight words. `30 pt` against `46 pt`. `card holds 目前沒有未讀通知` against `card gone, caption in its place`.
+- The header names both commits in its own column titles. A reader sees base and head without reading prose.
+- A still sits inside its cell. An image after the table fails this rule, because the table then holds text only.
+- A third column exists only for a genuine third state, never for a mid-branch commit.
+- A Before cell with no base state reads "not captured at base" plus the reason, and the row keeps its After still.
+- The table holds no local path, no `/tmp` name, and no untracked file name.
+
 ### Bundle reach
 
 iOS App Transport Security refuses plain `http` to a tailnet name. The client then never reaches Metro, and every still shows a stale bundle.

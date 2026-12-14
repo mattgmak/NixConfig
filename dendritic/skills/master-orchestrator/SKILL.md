@@ -225,6 +225,7 @@ The lane runs these rules. A brief that leaves out a row turns it into a guess.
 | Push | Push the branch. Open one pull request against the base. Merge nothing. |
 | Surfaces | Name each screen, query, mutation, or schema table the diff touches. |
 | Device evidence | A diff that touches an app screen carries evidence before the pull request opens. The lane captures it on a leased simulator and publishes it on the pull request. Read `reference/evidence.md`. |
+| Evidence table | Every pair goes in one Markdown table: `| Screen | Before <base> | After <head> |`, one row per changed screen, a short verdict then the still inside each cell. Read `reference/evidence.md`. |
 | Device ladder | A leased iOS simulator on the mini is the default. The Android emulator on this host is the fallback, and it applies when the fleet does not answer. Name the device in the Evidence block. |
 | Simulator | The lane drives the iOS simulator itself through the manzanas MCP tools. It asks nothing. |
 | Emulator fallback | The lane asks the user before an emulator fallback, because that device differs from the shipped platform. |
