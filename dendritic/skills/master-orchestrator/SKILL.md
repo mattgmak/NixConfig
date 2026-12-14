@@ -612,14 +612,37 @@ Rules:
 
 ### Lease hygiene
 
-The fleet holds four targets. Six lanes can run at once, so a lease is a shared resource. A lane that keeps one idle starves the others.
+The fleet holds four targets. Six lanes can run at once, so a lease is a shared resource. A lane that keeps one idle starves the others. The manzanas dashboard reads lease rows, so every call carries the same parameters. A lane never picks its own values.
 
-- A call to `manzanas_lease_acquire` with `wait: false` returns a queue position at once. `wait: true` returns only when a target frees. A lane never polls the queue.
-- **Release the moment the last still lands.** A capture run needs minutes, and a lease holds 1800 s. That gap blocks another lane, so release as soon as the frame exists, not at report time.
-- Hold one target at a time. A second lease while one is live is a fault.
-- Renew only while work continues. Release an idle lease, and take a new one when the next capture starts.
+Canonical call. Copy it and change only `<TICKET>` and `<SCREEN>`:
+
+```
+manzanas_lease_acquire
+  labels: ["ios26"]
+  agent_id: "lane-<TICKET>"
+  purpose: "<TICKET> <SCREEN> <before|after>"
+  ttl_seconds: 900
+  wait: false
+  reset: "none"
+```
+
+The master uses `agent_id: "orch"`. No other value is valid.
+
+Why each field:
+
+- `agent_id` names the lane, so the dashboard reads one row per lane. A tool default such as `manzanas-mcp`, or a bare `agent`, hides which lane holds the target and blocks an audit.
+- `purpose` names the ticket, the screen and the side, so a reader knows which still that target serves. `TECH-1672 capture` twice tells nothing, and a duplicate purpose means a duplicate lease.
+- `ttl_seconds: 900` fits one capture pass. A long TTL on an idle lane is the whole starvation cause. Renew before it expires only while work continues.
+- `wait: false` returns at once with a queue position. Never poll that position.
+- `reset: "none"` keeps the target warm. Ask for `erase` only when a stale build confuses the capture, and say why in the report.
+- `record: "video"` only for a motion finding. A still pair needs no video.
+
+Rules:
+
+- Hold one target at a time. A second live lease, or a second queue row, is a fault. Release the queue row before a retry.
+- **Release the moment the last still lands.** A capture run needs minutes, and a lease holds 900 s. That gap blocks another lane, so release as soon as the frame exists, not at report time.
 - Capture in one pass: start the sandbox, capture every row and both sides, stop the sandbox, release, then write the body and attach.
-- A lane that must wait for a target reports the queue position and hands the capture to the master. The master leases once and passes the lease id to the lane.
+- A lane that must wait reports the queue position and hands the capture to the master. The master leases once and passes the lease id to the lane.
 - At report time, prove the release: name the lease id and say `released`.
 
 The master audits the fleet when a lane reports a queue wait above two:
