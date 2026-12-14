@@ -103,7 +103,7 @@
         installPhase = ''
           runHook preInstall
           mkdir -p $out
-          cp -r --no-preserve=mode __init__.py plugin.yaml blocks core hooks recipes templates tools desktop $out/
+          cp -r --no-preserve=mode __init__.py plugin.yaml blocks core hooks recipes templates tools dashboard desktop $out/
           runHook postInstall
         '';
       };
