@@ -120,22 +120,35 @@
 
           # Repo source is the cache key. Copy one named subtree, minus generated
           # directories, so an unrelated edit keeps every key stable.
-          srcOf = sub: builtins.path {
-            name = "pi-ext-src";
-            path = /. + builtins.unsafeDiscardStringContext "${self}/${sub}";
-            filter = p: _: !(builtins.elem (baseNameOf p) [ ".git" "node_modules" ".engram-deps" ]);
-          };
+          srcOf =
+            sub:
+            builtins.path {
+              name = "pi-ext-src";
+              path = /. + builtins.unsafeDiscardStringContext "${self}/${sub}";
+              filter =
+                p: _:
+                !(builtins.elem (baseNameOf p) [
+                  ".git"
+                  "node_modules"
+                  ".engram-deps"
+                ]);
+            };
 
           # Only allowlisted loaders feed the cache key, so a file-only loader add
           # does not recompile the bundle.
           extensionsRoot =
-            /. + builtins.unsafeDiscardStringContext
-              "${self}/dendritic/home-modules/pi-coding-agent/extensions";
+            /.
+            + builtins.unsafeDiscardStringContext "${self}/dendritic/home-modules/pi-coding-agent/extensions";
           extensionsDir = "${builtins.path {
             name = "pi-ext-src";
             path = extensionsRoot;
-            filter = p: type:
-              !(builtins.elem (baseNameOf p) [ ".git" "node_modules" ".engram-deps" ])
+            filter =
+              p: type:
+              !(builtins.elem (baseNameOf p) [
+                ".git"
+                "node_modules"
+                ".engram-deps"
+              ])
               && !(
                 type == "directory"
                 && builtins.dirOf p == extensionsRoot
@@ -155,17 +168,16 @@
           vendorRoot = "${builtins.path {
             name = "pi-vendor-src";
             path = vendorDir;
-            filter = p: _:
-              let rel = lib.removePrefix "${toString vendorDir}/" (toString p);
-              in lib.any (
-                r: r == rel || lib.hasPrefix "${rel}/" r || lib.hasPrefix "${r}/" rel
-              ) vendorPaths;
+            filter =
+              p: _:
+              let
+                rel = lib.removePrefix "${toString vendorDir}/" (toString p);
+              in
+              lib.any (r: r == rel || lib.hasPrefix "${rel}/" r || lib.hasPrefix "${r}/" rel) vendorPaths;
           }}";
           # The filter drops an absent path in silence, so name it before the build
           # fails on a bare `tar: Cannot stat`.
-          missingVendorPaths = builtins.filter (
-            p: !(builtins.pathExists "${vendorDir}/${p}")
-          ) vendorPaths;
+          missingVendorPaths = builtins.filter (p: !(builtins.pathExists "${vendorDir}/${p}")) vendorPaths;
           kitTree = "unpack/kit/tree";
 
           # Staged vendor contents that sit below a repo root. The whole repo would put
@@ -185,14 +197,22 @@
             "nicobailon/pi-mcp-adapter"
             "nicobailon/pi-web-access"
             "omaclaren/pi-markdown-preview"
+            "mattgmak/pi-vimify"
           ];
+
+          # rpiv-mono keeps every dependency under devDependencies, so a prod-only
+          # npm ci installs nothing and the stage copy finds no node_modules.
+          npmDepReposDev = [ "juicesharp/rpiv-mono" ];
 
           # These lockfiles record dev-only subtrees from bundled shrinkwraps, and those
           # entries carry no integrity, so importNpmLock cannot fetch them. Production
           # deps only: drop the dev entries and the manifest ranges that name them.
-          prodLock = lock: lock // {
-            packages = lib.filterAttrs (_: entry: !(entry.dev or false)) lock.packages;
-          };
+          prodLock =
+            lock:
+            lock
+            // {
+              packages = lib.filterAttrs (_: entry: !(entry.dev or false)) lock.packages;
+            };
 
           npmNodeModules =
             {
@@ -210,27 +230,24 @@
               manifest = lib.importJSON (root + "/package.json");
               lock = lib.importJSON (root + "/package-lock.json");
               patched = lock // {
-                packages = lib.filterAttrs (
-                  name: _: !(dropPackages name)
-                ) (lib.mapAttrs lockPatch lock.packages);
+                packages = lib.filterAttrs (name: _: !(dropPackages name)) (lib.mapAttrs lockPatch lock.packages);
               };
             in
             pkgs.importNpmLock.buildNodeModules {
+              npmRoot = root;
               package =
-                (
-                  builtins.removeAttrs manifest (
-                    lib.optional dropOverrides "overrides"
-                    ++ lib.optional (!devDeps) "devDependencies"
-                    ++ lib.optionals (dropPeers || !devDeps) [
-                      "peerDependencies"
-                      "peerDependenciesMeta"
-                    ]
-                  )
-                )
+                (builtins.removeAttrs manifest (
+                  lib.optional dropOverrides "overrides"
+                  ++ lib.optional (!devDeps) "devDependencies"
+                  ++ lib.optionals (dropPeers || !devDeps) [
+                    "peerDependencies"
+                    "peerDependenciesMeta"
+                  ]
+                ))
                 // lib.optionalAttrs (keepDevDeps != null) {
-                  devDependencies = lib.filterAttrs (
-                    name: _: builtins.elem name keepDevDeps
-                  ) (manifest.devDependencies or { });
+                  devDependencies = lib.filterAttrs (name: _: builtins.elem name keepDevDeps) (
+                    manifest.devDependencies or { }
+                  );
                 };
               packageLock = if devDeps then patched else prodLock patched;
               nodejs = pkgs.nodejs;
@@ -245,22 +262,30 @@
           # the manifest checksum.
           agentSteHex = pkgs.runCommand "agent-ste-hex-cache" { } ''
             mkdir -p $out
-            cp ${pkgs.fetchurl {
-              url = "https://repo.hex.pm/tarballs/gleam_json-3.1.0.tar";
-              hash = "sha256-RP2qiEe+j8SMp6HAiXBr1UutzExFsjepku3fnyzbKDY=";
-            }} $out/44FDAA8847BE8FC48CA7A1C089706BD54BADCC4C45B237A992EDDF9F2CDB2836.tar
-            cp ${pkgs.fetchurl {
-              url = "https://repo.hex.pm/tarballs/gleam_regexp-1.1.1.tar";
-              hash = "sha256-nCFcbKhKWzW7k0qbYamjBux0MVO+KwQloNAy5HewYqk=";
-            }} $out/9C215C6CA84A5B35BB934A9B61A9A306EC743153BE2B0425A0D032E477B062A9.tar
-            cp ${pkgs.fetchurl {
-              url = "https://repo.hex.pm/tarballs/gleam_stdlib-1.0.3.tar";
-              hash = "sha256-H1Q6+6XTPaST5gh/TkxPINiZQRNDUSaGyYqKuyljzyI=";
-            }} $out/1F543AFBA5D33DA493E6087F4E4C4F20D899411343512686C98A8ABB2963CF22.tar
-            cp ${pkgs.fetchurl {
-              url = "https://repo.hex.pm/tarballs/gleeunit-1.11.0.tar";
-              hash = "sha256-7DGrp0JWrqUx7fgWmTHXdbuzhP7QqKG9xN2TVOPiGCY=";
-            }} $out/EC31ABA74256AEA531EDF8169931D775BBB384FED0A8A1BDC4DD9354E3E21826.tar
+            cp ${
+              pkgs.fetchurl {
+                url = "https://repo.hex.pm/tarballs/gleam_json-3.1.0.tar";
+                hash = "sha256-RP2qiEe+j8SMp6HAiXBr1UutzExFsjepku3fnyzbKDY=";
+              }
+            } $out/44FDAA8847BE8FC48CA7A1C089706BD54BADCC4C45B237A992EDDF9F2CDB2836.tar
+            cp ${
+              pkgs.fetchurl {
+                url = "https://repo.hex.pm/tarballs/gleam_regexp-1.1.1.tar";
+                hash = "sha256-nCFcbKhKWzW7k0qbYamjBux0MVO+KwQloNAy5HewYqk=";
+              }
+            } $out/9C215C6CA84A5B35BB934A9B61A9A306EC743153BE2B0425A0D032E477B062A9.tar
+            cp ${
+              pkgs.fetchurl {
+                url = "https://repo.hex.pm/tarballs/gleam_stdlib-1.0.3.tar";
+                hash = "sha256-H1Q6+6XTPaST5gh/TkxPINiZQRNDUSaGyYqKuyljzyI=";
+              }
+            } $out/1F543AFBA5D33DA493E6087F4E4C4F20D899411343512686C98A8ABB2963CF22.tar
+            cp ${
+              pkgs.fetchurl {
+                url = "https://repo.hex.pm/tarballs/gleeunit-1.11.0.tar";
+                hash = "sha256-7DGrp0JWrqUx7fgWmTHXdbuzhP7QqKG9xN2TVOPiGCY=";
+              }
+            } $out/EC31ABA74256AEA531EDF8169931D775BBB384FED0A8A1BDC4DD9354E3E21826.tar
           '';
 
           agentSte = pkgs.stdenvNoCC.mkDerivation {
@@ -387,8 +412,7 @@
           # Native extension modules such as koffi dlopen against libstdc++, which the bun
           # binary does not carry and a bare shell does not export. macOS links libc++
           # from the system path, so only linux needs the flag.
-          wrapperLdFlag = lib.optionalString stdenv.hostPlatform.isLinux
-            "--prefix LD_LIBRARY_PATH : ${stdenv.cc.cc.lib}/lib";
+          wrapperLdFlag = lib.optionalString stdenv.hostPlatform.isLinux "--prefix LD_LIBRARY_PATH : ${stdenv.cc.cc.lib}/lib";
 
           appSrc = fetchurl {
             url = "${baseUrl}/pi-bolt-${attrs.variant}.tar.xz";
@@ -463,6 +487,14 @@
               ${lib.concatMapStrings (repo: ''
                 cp -a ${npmNodeModules { inherit repo; }}/node_modules $stage/vendor/${repo}/node_modules
               '') npmDepRepos}
+              ${lib.concatMapStrings (repo: ''
+                cp -a ${
+                  npmNodeModules {
+                    inherit repo;
+                    devDeps = true;
+                  }
+                }/node_modules $stage/vendor/${repo}/node_modules
+              '') npmDepReposDev}
               ${lib.concatMapStrings (dep: ''
                 cp -a ${pnpmNodeModules dep}/. $stage/vendor/${dep.repo}/
               '') pnpmDepRepos}
@@ -498,12 +530,15 @@
         assert lib.assertMsg (missingLoaders == [ ])
           "pi-bolt-compiled: loader dir absent from the flake source: ${lib.concatStringsSep ", " missingLoaders}. Run git add -N on each.";
         assert lib.assertMsg (missingVendorPaths == [ ])
-          "pi-bolt-compiled: vendor path absent from the flake source: ${
-            lib.concatStringsSep ", " missingVendorPaths
-          }. Run git add -N on each.";
+          "pi-bolt-compiled: vendor path absent from the flake source: ${lib.concatStringsSep ", " missingVendorPaths}. Run git add -N on each.";
         stdenv.mkDerivation {
           pname = "pi-compiled";
-          inherit version appSrc runtimeSrc compileStage;
+          inherit
+            version
+            appSrc
+            runtimeSrc
+            compileStage
+            ;
 
           nativeBuildInputs = [
             gnutar
@@ -522,7 +557,6 @@
 
           # The compile writes $out itself.
           dontInstall = true;
-
 
           unpackPhase = ''
             runHook preUnpack
