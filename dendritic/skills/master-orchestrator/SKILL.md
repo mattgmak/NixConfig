@@ -609,6 +609,20 @@ Rules:
 - A lane prefers an element matcher over a screen coordinate. A raw `manzanas_tap` needs the reason.
 - A lane reads each still and states what it sees before it publishes.
 - Two lanes share no target. Each lane leases its own.
+
+### Lease hygiene
+
+The fleet holds four targets. Six lanes can run at once, so a lease is a shared resource. A lane that keeps one idle starves the others.
+
+- A call to `manzanas_lease_acquire` with `wait: false` returns a queue position at once. `wait: true` returns only when a target frees. A lane never polls the queue.
+- **Release the moment the last still lands.** A capture run needs minutes, and a lease holds 1800 s. That gap blocks another lane, so release as soon as the frame exists, not at report time.
+- Hold one target at a time. A second lease while one is live is a fault.
+- Renew only while work continues. Release an idle lease, and take a new one when the next capture starts.
+- Capture in one pass: start the sandbox, capture every row and both sides, stop the sandbox, release, then write the body and attach.
+- A lane that must wait for a target reports the queue position and hands the capture to the master. The master leases once and passes the lease id to the lane.
+- At report time, prove the release: name the lease id and say `released`.
+
+The master audits the fleet when a lane reports a queue wait above two:
 - A failing fleet names the error string in the report. The lane then asks the user before it tries the Android emulator.
 
 ### Device ladder
@@ -618,6 +632,8 @@ The iOS simulator is the default device. It is not the only one.
 | Order | Device | Condition |
 |---|---|---|
 | 1 | leased iOS simulator on the mini | always try this first |
+
+A stale queue is not a busy fleet. When the queue sits above two for ten minutes and no lane holds a target, the daemon holds orphaned leases. Restart `manzanasd` on the mini, then ask again. `mattgmak@macmini` is the ssh target, and `kill` on the daemon pid clears the queue while its supervisor respawns it.
 | 2 | Android emulator on this host | the fleet does not answer, or it returns a black frame |
 | 3 | no device | name the gap in the body, and file a ticket |
 
