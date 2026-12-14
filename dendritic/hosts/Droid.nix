@@ -122,6 +122,7 @@
         # $HOME instead; the activation step lives in zsh.nix.
         age.secretsDir = lib.mkForce "\${HOME}/.local/state/agenix";
         age.secretsMountPoint = lib.mkForce "\${HOME}/.local/state/agenix.d";
+        age.identityPaths = [ "\${HOME}/.ssh/id_ed25519" ];
         programs.ssh = {
           enable = true;
           enableDefaultConfig = false;
