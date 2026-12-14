@@ -104,6 +104,11 @@ nothing more.
 Linear PR automation moves the ticket when the pull request links. Never set `In Review`,
 `Done`, `RC` or `In Prod` by hand. Report a broken link instead.
 
+## Ticket comments
+
+One comment per ticket. A correction edits that comment, and it never starts a second one. Read
+the comment back before you report, so the ticket holds one current record.
+
 ## Area docs
 
 A lane reads the area doc before its first edit.

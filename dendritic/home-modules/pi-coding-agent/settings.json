@@ -101,5 +101,8 @@
     "commandcode/inclusionai/ling-3.1-flash": "medium",
     "commandcode/minimax/minimax-m4": "medium",
     "ramsay/halogen-qwen4-heretic": "high"
+  },
+  "bashMode": {
+    "toggleShortcut": null
   }
 }
