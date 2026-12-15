@@ -39,6 +39,10 @@ A report covers a new head, a failed check, a conflict, a review, a comment, the
   `gh pr edit <n> --remove-label agent-ready`. Do that before the first edit, so
   a reader never sees a ready label over work in progress. The monitor adds it
   back only when the new head reads green. Add this line to every follow-up steer.
+- The master also removes the label in the same turn it steers a lane onto a
+  pull request: `gh pr edit <n> --remove-label agent-ready`. A capture pass, a
+  merge of the base, or a thread round is work in progress, so no ready label
+  stays up.
 - `BEHIND` and `BLOCKED` carry no report. Read both by hand after every report:
 
 ```bash
