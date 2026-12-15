@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "keywords": ["pi-package"],
-  "description": "Pi loader for pi-model-pick (vendored Pringled/pi-extensions submodule)",
+  "description": "Pi loader for pi-model-pick (vendored pi-extensions copy)",
   "pi": {
     "extensions": ["./index.ts"]
   }

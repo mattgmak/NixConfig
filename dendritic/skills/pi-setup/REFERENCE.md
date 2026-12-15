@@ -54,7 +54,7 @@ extensions/pi-nvim/index.ts          → ../vendor/carderne/pi-nvim/extension.ts
 
 ```
 extensions/pi-simplify/index.ts     → ../vendor/MattDevy/pi-extensions/...
-extensions/rpiv-todo/index.ts       → ../vendor/juicesharp/rpiv-mono/...
+extensions/rpiv-todo/index.ts       → ../vendor/mattgmak/rpiv-mono/...
 ```
 
 Use `./index.ts` in `pi.extensions` so pi shows `<name>/index.ts`, not nested vendor paths.
@@ -171,7 +171,7 @@ A lockfile change makes `fetchPnpmDeps` stop and print the new `hash`.
 
 ### Patches
 
-No patch remains. 1.0.5 compile maps `@sinclair/typebox` and the other Pi module names to the kit, so the `pi-interactive-subagents` patch went out. The rpiv patches went out at 1.0.3, which compiles top-level await. `vendor/juicesharp/rpiv-mono` stays on upstream.
+No patch remains. 1.0.5 compile maps `@sinclair/typebox` and the other Pi module names to the kit, so the `pi-interactive-subagents` patch went out. The rpiv patches went out at 1.0.3, which compiles top-level await. `vendor/mattgmak/rpiv-mono` stays on upstream.
 
 ### Extension set decisions
 
@@ -355,6 +355,8 @@ Extension submodules whose `.gitmodules` URL is **your fork** must be checked ag
 | `pi-prompt-frecency` (`vendor/mattgmak/pi-prompt-frecency`) | `mattgmak/pi-prompt-frecency` | *(your repo — no separate upstream)* | `main` |
 | `pi-vim` (`vendor/mattgmak/pi-vim`) | `mattgmak/pi-vim` | `https://github.com/justmytwospence/pi-plugins.git` | `main` — single-package fork of `packages/pi-vim` at `e5e6270d` |
 | `pi-copy` (`vendor/justmytwospence/pi-plugins`) | *(direct upstream)* | `https://github.com/justmytwospence/pi-plugins.git` | `main` |
+| `pi-away` (`extensions/pi-away`) | *(direct copy, no submodule)* | `https://github.com/Pringled/pi-extensions.git` | `pibolt-spacers` — fork branch holds the patch; dir README names upstream |
+| `rpiv-todo` (`extensions/rpiv-todo`) | *(direct copy, no submodule)* | `https://github.com/juicesharp/rpiv-mono.git` | `pibolt-spacers` — fork branch holds the patch; dir README names upstream |
 
 Add new rows here when vendoring through a fork.
 

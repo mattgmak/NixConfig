@@ -62,9 +62,18 @@
 
       # Loader folders and loader symlinks (pi-agent-sesh resolves into vendor); `vendor`
       # is added below with its own target, and the smoke-test script is not a loader.
+      # rpiv-config and rpiv-mono are support packages the binary compiles in, not
+      # loaders: pi would reject their index.ts as a factory-less extension.
+      supportPackages = [
+        "rpiv-config"
+        "rpiv-mono"
+      ];
       repoExtensionNames = builtins.attrNames (
         lib.filterAttrs (
-          name: type: name != "vendor" && (type == "directory" || type == "symlink")
+          name: type:
+          name != "vendor"
+          && !(builtins.elem name supportPackages)
+          && (type == "directory" || type == "symlink")
         ) (builtins.readDir ./extensions)
       );
 
@@ -124,7 +133,7 @@
         '') writablePresent}
         ${lib.concatMapStrings (name: ''
           ln -s ${compiledExtensionsDir}/${name} $out/${name}
-        '') (lib.subtractLists writablePresent compiledExtensions)}
+        '') (lib.subtractLists (writablePresent ++ supportPackages) compiledExtensions)}
         ${lib.concatMapStrings (name: ''
           ln -s ${extensionsDir}/${name} $out/${name}
         '') (lib.subtractLists (compiledExtensions ++ writablePresent) repoExtensionNames)}

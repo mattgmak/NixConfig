@@ -9,3 +9,4 @@ dist/
 pi-cursor-sdk/pi-bolt-bundle.js
 # HM/pi-ext-deps-install Stylix symlink — recreated on activation
 pi-powerline-footer/theme.json
+!rpiv-mono/package-lock.json

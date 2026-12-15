@@ -13,9 +13,6 @@
 [submodule "utensils/mcp-nixos"]
 	path = vendor/utensils/mcp-nixos
 	url = https://github.com/utensils/mcp-nixos.git
-[submodule "juicesharp/rpiv-mono"]
-	path = vendor/juicesharp/rpiv-mono
-	url = https://github.com/juicesharp/rpiv-mono.git
 [submodule "MattDevy/pi-extensions"]
 	path = vendor/MattDevy/pi-extensions
 	url = https://github.com/MattDevy/pi-extensions.git
@@ -80,9 +77,6 @@
 [submodule "mattgmak/pi-nvim-bridge"]
 	path = vendor/mattgmak/pi-nvim-bridge
 	url = https://github.com/mattgmak/pi-nvim-bridge.git
-[submodule "Pringled/pi-extensions"]
-	path = vendor/Pringled/pi-extensions
-	url = https://github.com/Pringled/pi-extensions.git
 [submodule "mattgmak/pi-autoname"]
 	path = vendor/mattgmak/pi-autoname
 	url = https://github.com/mattgmak/pi-autoname.git

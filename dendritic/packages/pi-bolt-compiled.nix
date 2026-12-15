@@ -83,6 +83,9 @@
             "pr-monitor-pi"
             "prompt-snippets"
             "rpiv-ask-user-question"
+            "rpiv-config"
+            "rpiv-i18n"
+            "rpiv-mono"
             "rpiv-todo"
             "shell-wait-guard"
             "tool-allowlist"
@@ -96,7 +99,6 @@
             "gotgenes/pi-packages"
             "JayPokale/Chisle"
             "jellydn/pi-clinepass-provider"
-            "juicesharp/rpiv-mono"
             "k0valik/pi-blackhole"
             "MattDevy/pi-extensions"
             "mattgmak/agent-sesh"
@@ -113,7 +115,6 @@
             "omaclaren/pi-markdown-preview"
             "pasky/pi-ssh-image-clipboard"
             "patlux/pi-commandcode-provider"
-            "Pringled/pi-extensions"
             "sesori-ai/pr-monitor-plugin"
             "vndv/pi-codegraph"
           ];
@@ -202,7 +203,12 @@
 
           # rpiv-mono keeps every dependency under devDependencies, so a prod-only
           # npm ci installs nothing and the stage copy finds no node_modules.
-          npmDepReposDev = [ "juicesharp/rpiv-mono" ];
+          npmDepReposDev = [
+            {
+              repo = "mattgmak/rpiv-mono";
+              sub = "dendritic/home-modules/pi-coding-agent/extensions/rpiv-mono";
+            }
+          ];
 
           # These lockfiles record dev-only subtrees from bundled shrinkwraps, and those
           # entries carry no integrity, so importNpmLock cannot fetch them. Production
@@ -217,6 +223,7 @@
           npmNodeModules =
             {
               repo,
+              sub ? "vendor/${repo}",
               devDeps ? false,
               extraFlags ? [ ],
               lockPatch ? (_: entry: entry),
@@ -226,7 +233,7 @@
               keepDevDeps ? null,
             }:
             let
-              root = srcOf "vendor/${repo}";
+              root = srcOf sub;
               manifest = lib.importJSON (root + "/package.json");
               lock = lib.importJSON (root + "/package-lock.json");
               patched = lock // {
@@ -395,7 +402,7 @@
               '';
             };
 
-          rpivRoot = "stage/extensions/vendor/juicesharp/rpiv-mono";
+          rpivRoot = "stage/extensions";
 
           # The release binaries ask for /lib64/ld-linux-x86-64.so.2, which the sandbox does
           # not have. --set-interpreter only grows the file and leaves the AOT trailer valid;
@@ -488,12 +495,13 @@
                 cp -a ${npmNodeModules { inherit repo; }}/node_modules $stage/vendor/${repo}/node_modules
               '') npmDepRepos}
               ${lib.concatMapStrings (repo: ''
+                mkdir -p $stage/vendor/${repo.repo}
                 cp -a ${
                   npmNodeModules {
-                    inherit repo;
+                    inherit (repo) repo sub;
                     devDeps = true;
                   }
-                }/node_modules $stage/vendor/${repo}/node_modules
+                }/node_modules $stage/vendor/${repo.repo}/node_modules
               '') npmDepReposDev}
               ${lib.concatMapStrings (dep: ''
                 cp -a ${pnpmNodeModules dep}/. $stage/vendor/${dep.repo}/
@@ -511,7 +519,7 @@
               # copies under .pibolt-plugins, not the vendor tree, so only the kit's
               # node_modules is on its path.
               mkdir -p ${kitTree}/node_modules/@juicesharp
-              cp -a ${rpivRoot}/packages/rpiv-config ${rpivRoot}/packages/rpiv-i18n \
+              cp -a ${rpivRoot}/rpiv-config ${rpivRoot}/rpiv-i18n \
                 ${kitTree}/node_modules/@juicesharp/
 
               cp -a unpack/kit kit

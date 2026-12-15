@@ -1,1 +1,1 @@
-export { default } from "../vendor/Pringled/pi-extensions/packages/pi-model-pick/extensions/model-pick.ts";
+export { default } from "./model-pick.ts";

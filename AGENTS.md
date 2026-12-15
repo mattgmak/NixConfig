@@ -1,6 +1,11 @@
 # Vendoring convention
 
 Third-party repos = git submodules. All under root `vendor/` — nothing else.
+Two exceptions: `pi-away`/`pi-model-pick` (Pringled/pi-extensions) and
+`rpiv-todo`/`rpiv-ask-user-question` plus their `rpiv-i18n`, `rpiv-config` and
+`rpiv-mono` manifest dirs are direct copies under
+`dendritic/home-modules/pi-coding-agent/extensions/`, not submodules. Each dir
+README names its upstream repo.
 
 ## Skill authoring
 
