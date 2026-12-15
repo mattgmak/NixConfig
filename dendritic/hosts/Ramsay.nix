@@ -277,7 +277,7 @@ in
             stack,
           }:
           {
-            image = "ghcr.io/peonist-ai/halogen-flash-server:0.23.1";
+            image = "ghcr.io/peonist-ai/halogen-flash-server:0.23.4";
             # Host networking shares the host stack, so the API answers the
             # tailnet. The engine keeps its loopback bind, because the engine
             # protocol has no authentication.
