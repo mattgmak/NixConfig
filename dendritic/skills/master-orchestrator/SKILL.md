@@ -608,7 +608,8 @@ Rules:
 
 - The lane renews a lease before `ttl_seconds` runs out, and releases it before the report.
 - A lane prefers an element matcher over a screen coordinate. A raw `manzanas_tap` needs the reason.
-- A lane reads each still and states what it sees before it publishes.
+- A lane states what each still holds before it publishes. It reads that from `manzanas_ui_tree` or an element query, not from the image. A lane model that takes no image input dies on the first read, and the session cannot resume: history keeps the image. A vision model or the master reads pixels when the state needs eyes.
+- No lane reads a PNG of the app unless its model takes image input. Name the state from the tree, and name the still by its path.
 - Two lanes share no target. Each lane leases its own.
 
 ### Lease hygiene
