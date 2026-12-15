@@ -173,11 +173,13 @@ function windowOf(value: unknown): Window | undefined {
  */
 export async function commandCodeQuota(key: string): Promise<ProviderQuota | undefined> {
   const base = process.env.COMMAND_CODE_API_BASE ?? "https://api.commandcode.ai";
-  const [json, summary] = await Promise.all([
+  const [json, summary, subscription] = await Promise.all([
     getJson(`${base}/alpha/billing/credits`, key),
     getJson(`${base}/alpha/usage/summary`, key),
+    getJson(`${base}/alpha/billing/subscriptions`, key),
   ]);
   if (!json && !summary) return undefined;
+  const periodEnd = epochSeconds(record(record(subscription)?.data)?.currentPeriodEnd);
   const limits = record(json?.windowLimits);
   const found: Array<[WindowKind, Window]> = [
     ["five_hour", windowOf(limits?.fiveHour)],
@@ -202,7 +204,7 @@ export async function commandCodeQuota(key: string): Promise<ProviderQuota | und
     resetAt: entry.reset ?? null,
   }));
   if (poolPercent !== undefined) {
-    windows.push({ kind: "monthly", percent: Math.min(100, poolPercent), resetAt: null });
+    windows.push({ kind: "monthly", percent: Math.min(100, poolPercent), resetAt: periodEnd ?? null });
   }
   const resets = windows
     .map((window) => window.resetAt)

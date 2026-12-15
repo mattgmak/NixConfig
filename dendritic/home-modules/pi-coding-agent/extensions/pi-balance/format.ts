@@ -53,17 +53,31 @@ function percentText(percent: number): string {
   return `${Math.round(Math.min(100, Math.max(0, percent)))}%`;
 }
 
-/** One 16-character cell: `5h 31% ██░░░░░░`. */
-function cell(kind: WindowKind, window: QuotaWindow | undefined): string {
+/** Time until reset, one unit only: `4m`, `3h`, `9d`. Empty when unknown. */
+function resetText(resetAt: number | null, now: number): string {
+  if (resetAt === null) return "";
+  const ms = resetAt * 1000 - now;
+  if (ms <= 0) return "(0m)";
+  const minutes = Math.floor(ms / 60_000);
+  if (minutes < 60) return `(${minutes}m)`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return `(${hours}h)`;
+  return `(${Math.floor(hours / 24)}d)`;
+}
+
+/** One cell: `5h 12% (3h) █░░░░░░░`. Reset time omitted when unknown. */
+function cell(kind: WindowKind, window: QuotaWindow | undefined, now: number): string {
   const label = CELL_LABELS[kind].padStart(LABEL_WIDTH);
   const percent = window ? percentText(window.percent) : "--";
   const blocks = window ? bar(window.percent) : "░".repeat(BAR_WIDTH);
-  return `${label} ${percent.padStart(PERCENT_WIDTH)} ${blocks}`;
+  const reset = window ? resetText(window.resetAt, now) : "";
+  return `${label} ${percent.padStart(PERCENT_WIDTH)}${reset ? ` ${reset}` : ""} ${blocks}`;
 }
 
 function renderRow(row: UsageRow): string {
+  const now = Date.now();
   const cells = CELL_ORDER.map((kind) =>
-    cell(kind, row.windows.find((window) => window.kind === kind)),
+    cell(kind, row.windows.find((window) => window.kind === kind), now),
   );
   const line = [row.label.padEnd(PROVIDER_WIDTH), ...cells].join(" ").trimEnd();
   const suffix = [row.rank === undefined ? undefined : `#${row.rank}`, row.tail]
