@@ -191,6 +191,10 @@ in
         home.packages = with pkgs; [
           android-tools
           xclip
+          # tui-shot.sh renders the picker headless: Xvfb + kitty + aha.
+          xorg-server
+          kitty
+          aha
         ];
 
         # Headless: no tray, so the indicator unit fails. Start kdeconnectd from
