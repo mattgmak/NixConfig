@@ -35,6 +35,10 @@ A report covers a new head, a failed check, a conflict, a review, a comment, the
 - The monitor adds an `agent-ready` label when CI is green, the pull request is
   mergeable, and every reply carries its reply prefix. The flow does not gate on
   that label. Section 5 checks the head sha and the gate exits.
+- A lane that starts a follow-up on a pull request removes the label first:
+  `gh pr edit <n> --remove-label agent-ready`. Do that before the first edit, so
+  a reader never sees a ready label over work in progress. The monitor adds it
+  back only when the new head reads green. Add this line to every follow-up steer.
 - `BEHIND` and `BLOCKED` carry no report. Read both by hand after every report:
 
 ```bash
