@@ -24,8 +24,8 @@ The base is `staging`. Never `mattmak/staging`, never `main`.
 | Fact | Detail |
 |---|---|
 | Scratch path | Write scratch files under `/tmp/agent-tmp/<project>`. `$TMPDIR` stays empty on this host, so `$TMPDIR/agent-tmp` fails with a permission error. |
-| Install exit | `pnpm install` exits 1 on `uniwind: No credentials found` when this host holds no Pro token. The packages still link, so keep going and name the exit. |
-| Uniwind check | `nurse-station#check-types` fails for the same missing token. Name that exit before you read the sibling exits. |
+| Install exit | `pnpm install` exits 1 on `uniwind: No credentials found` when `~/.config/uniwind/env` holds no token. Run `reference/uniwind-auth.md`, then repeat the install. |
+| Uniwind check | `nurse-station#check-types` fails on the same missing token. After the Individual-seat provision in `reference/uniwind-auth.md`, `pnpm check-types` exits 0. |
 
 ## `<gate list>`
 

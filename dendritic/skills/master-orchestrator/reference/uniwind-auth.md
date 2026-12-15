@@ -19,6 +19,12 @@ throw new Error('No credentials found')
 
 The var name is `UNIWIND_AUTH_TOKEN`. The postinstall error prints only its tail, as `n_AUTH_TOKEN`.
 
+## The two license seats bring two download paths
+
+`downloadFromCI` fetches `/uniwind-pro/ci/{version}/{token}`. That path needs a CI/CD seat bound to the account. An Individual seat returns 400 with `Access denied: You don't have permission to install this package`.
+
+`downloadFromCLI` fetches `/uniwind-pro/cli/{handle}/{project}/{version}/{token}`. The Individual seat owns that path. On this host the env var wins the lookup first, so the postinstall tries `/ci/` and fails. Call `downloadFromCLI` yourself instead.
+
 ## Why the keyring path fails here
 
 `@zowe/secrets-for-zowe-sdk` ships `keyring.linux-arm64-gnu.node`. The Linux backend writes only to an unlocked secret-service collection. A probe on this host returns:
@@ -44,26 +50,36 @@ The token is a JWT. `pre/cli/utils.js` runs `jwtDecode` on it, and `downloadFrom
 
 ## Install the token
 
+This host holds no `python3`, so use the shell:
+
 ```bash
-python3 - <<'EOF'
-import re, os
-tok = re.search(r"^TOKEN (\S+)$", open("/tmp/agent-tmp/uniwind/login.log").read(), re.M).group(1)
-d = os.path.expanduser("~/.config/uniwind"); os.makedirs(d, exist_ok=True)
-p = os.path.join(d, "env")
-open(p, "w").write(f'export UNIWIND_AUTH_TOKEN="{tok}"\n')
-os.chmod(p, 0o600)
-EOF
+tok=$(rg -o '^TOKEN (\S+)' -r '$1' /tmp/agent-tmp/uniwind/login.log | head -1)
+mkdir -p ~/.config/uniwind && umask 077
+printf 'export UNIWIND_AUTH_TOKEN="%s"\n' "$tok" > ~/.config/uniwind/env
+chmod 600 ~/.config/uniwind/env
 ```
 
 `/home/agent/drpom/tcm/.envrc` sources that file. It sits above the repo, so no tracked path carries the secret.
 
+## Provision the engine with the Individual seat
+
+Run the helper from the worktree root:
+
+```bash
+. ~/.config/uniwind/env
+node <skill>/scripts/uniwind-cli-install.mjs "$PWD"
+```
+
+It calls `downloadFromCLI` with handle `DrPOM`. The line `Fetching v<version> for project "<name>"...` then `done` means the download and checksum check passed.
+
 ## Confirm
 
 ```bash
-node node_modules/uniwind/scripts/postinstall.js
+pnpm --filter nurse-station check-types
+pnpm check-types
 ```
 
-`Uniwind Pro 1.9.0 is already installed.` means the worktree already held the engine, so the run proves nothing about the token. To force a real fetch, remove `node_modules/uniwind-pro` in that worktree and run the postinstall again.
+Both exit 0 with the engine in place. Before the engine, `nurse-station#check-types` fails on `className` missing from `react-native` `Text` props.
 
 ## Restore from a sibling worktree
 
