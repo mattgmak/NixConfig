@@ -1,3 +1,39 @@
+## Sub-command: wind-down
+
+`/skill:master-orchestrator wind-down` finds leftover dev children from finished lanes. It starts no lane, opens no pull request, and touches no ticket.
+
+Run `scripts/wind-down.sh` first. It closes nothing. It prints one line per item in these groups:
+
+| Item | Meaning |
+|---|---|
+| `orphan` | a dev process whose worktree path is gone |
+| `stale-lane` | a dev process whose owner is an idle `lane-*` or `sandbox-dev` shell pane |
+| `unowned` | a dev process with no worktree path, such as a `next-server` or a `tail -f` on a log |
+| `detached` | a dev process under a worktree with no matching tmux pane |
+| `live` | a dev process under a live lane, or a non-shell user pane |
+| `idle-session` | a `lane-*` or `sandbox-dev` tmux session whose pane holds a shell only |
+| `stale-tunnel` | a node-level `tailscale serve` entry with no listening port |
+| `zombie` | a process in state `Z` |
+
+The scan reads six sources: dev processes (`expo start`, `dev-mock.ts`, `supervisor.ts`, `convex-local-backend`, `next dev`, `next-server`, `metro8.log`, `emulator -avd`), zombie rows, port listeners, tmux sessions, `tailscale serve status`, and `podman ps`.
+
+Run `scripts/wind-down.sh kill` to close the closeable rows:
+
+| Row | Action |
+|---|---|
+| `orphan`, `stale-lane` | `kill -TERM` on the pid |
+| `idle-session` | `tmux kill-session` |
+| `stale-tunnel` | `tailscale serve --https=<port> off` |
+
+The scan resolves a child process through its parent when its cwd is a `/tmp/<project>-sandbox-*` store. So a convex backend carries the worktree root of its tsx parent.
+
+Rules:
+
+- The scan never touches a `live` process, a `detached` process, a user tmux session, a container, or a `svc:` tailscale entry. Report those to the user.
+- `wind-down kill` never runs `tailscale serve reset`.
+- An `unowned` row needs a look by hand. Check its cwd with `readlink /proc/<pid>/cwd` before a kill.
+- Run it after the last lane reports, and after the worktree removals in section 13.
+
 ## Sub-command: reflect
 
 `/skill:master-orchestrator reflect` studies past subagent sessions and drafts skill changes. It starts no lane, opens no pull request, and touches no ticket.

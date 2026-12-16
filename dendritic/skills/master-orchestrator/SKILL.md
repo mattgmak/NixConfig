@@ -505,6 +505,7 @@ tailscale serve status
 - A generated file left changed, such as `packages/backend/convex/_generated/api.d.ts`, reverts with `git checkout -- <path>` before removal.
 - The base worktree keeps no sandbox when no lane runs on it. Kill that sandbox with the rest.
 - Report one line per removal: branch, commit, and what left with it.
+- After the last lane reports, run `scripts/wind-down.sh` to find leftover dev children. Read `reference/subcommands.md`, `## Sub-command: wind-down`.
 
 ## 14. Background gates
 
@@ -829,6 +830,8 @@ The profile holds the commands. `tcm` runs `pnpm dev:mock`. `mono` runs `pnpm sa
 `pnpm --filter drpom-mobile-app dev:mock --clear`.
 
 `sandbox-dev reset` clears the sandbox data, then seeds fresh rows. Read `## Sandbox dev`.
+
+`wind-down` finds leftover dev children from finished lanes. `wind-down kill` closes the orphans. Read `reference/subcommands.md`.
 
 ## Sandbox dev
 
