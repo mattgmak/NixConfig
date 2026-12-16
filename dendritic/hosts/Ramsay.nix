@@ -326,6 +326,9 @@ in
               HALOGEN_MODEL_ID = modelId;
               HALOGEN_CHECKPOINT = checkpoint;
               HALOGEN_NGRAM_TABLE = "/models/qwen4-35b-a3b-ht4-ngram.hgn";
+              # Load the 19 GiB lookup table in the background at startup, so the
+              # first long prefill does not read it cold from disk.
+              HALOGEN_NGRAM_PREWARM = "1";
               HALOGEN_VISION_TOWER = "1";
               HALOGEN_CTX = "131072";
               HALOGEN_MAX_TOK = "16384";
