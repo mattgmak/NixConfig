@@ -10,6 +10,7 @@ import type { QuotaWindow, WindowKind } from "./quota.ts";
 
 const LABEL_WIDTH = 2;
 const PERCENT_WIDTH = 4;
+const RESET_WIDTH = 5;
 const BAR_WIDTH = 8;
 const PROVIDER_WIDTH = 11;
 const MAX_LINE = 74;
@@ -65,13 +66,18 @@ function resetText(resetAt: number | null, now: number): string {
   return `(${Math.floor(hours / 24)}d)`;
 }
 
-/** One cell: `5h 12% (3h) █░░░░░░░`. Reset time omitted when unknown. */
+/**
+ * One cell: `5h 12% (3h) █░░░░░░░`.
+ *
+ * The reset column keeps its width when the time is unknown, so the bars of
+ * every row line up.
+ */
 function cell(kind: WindowKind, window: QuotaWindow | undefined, now: number): string {
   const label = CELL_LABELS[kind].padStart(LABEL_WIDTH);
   const percent = window ? percentText(window.percent) : "--";
   const blocks = window ? bar(window.percent) : "░".repeat(BAR_WIDTH);
-  const reset = window ? resetText(window.resetAt, now) : "";
-  return `${label} ${percent.padStart(PERCENT_WIDTH)}${reset ? ` ${reset}` : ""} ${blocks}`;
+  const reset = (window ? resetText(window.resetAt, now) : "").padEnd(RESET_WIDTH);
+  return `${label} ${percent.padStart(PERCENT_WIDTH)} ${reset} ${blocks}`;
 }
 
 function renderRow(row: UsageRow): string {
