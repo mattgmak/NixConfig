@@ -650,33 +650,6 @@
         };
         volumes = [ "hindsight-data:/home/hindsight/.pg0" ];
       };
-      # Remove the old pilot and alt hindsight containers and volumes. The
-      # tailscale serve clear call removes the stale tailnet serve entry for
-      # svc:hindsight-alt, which tailscale-serve-all would otherwise never
-      # clean. Failures stay non-fatal so the switch survives a missing
-      # container or volume.
-      systemd.services.hindsight-pilot-cleanup = {
-        description = "Remove the old hindsight-pilot and hindsight-alt containers and volumes";
-        wantedBy = [ "multi-user.target" ];
-        before = [ "podman-hindsight-alt.service" ];
-        path = [
-          pkgs.podman
-          pkgs.tailscale
-        ];
-        serviceConfig = {
-          Type = "oneshot";
-          RemainAfterExit = true;
-        };
-        script = ''
-          systemctl disable --now podman-hindsight-pilot.service 2>/dev/null || true
-          podman rm -f hindsight-pilot || true
-          podman volume rm hindsight-pilot-data || true
-          systemctl disable --now podman-hindsight-alt.service 2>/dev/null || true
-          podman rm -f hindsight-alt || true
-          podman volume rm hindsight-alt-data || true
-          tailscale serve clear svc:hindsight-alt || true
-        '';
-      };
 
       # The gateway reads config.yaml once at start. The module writes that file
       # in an activation script, and the unit text stays the same, so NixOS keeps
