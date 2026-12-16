@@ -47,9 +47,11 @@
       imports = [
         "${modulesPath}/installer/cd-dvd/installation-cd-minimal.nix"
       ];
-      nixpkgs.hostPlatform = "x86_64-linux";
-      nixpkgs.overlays = common-overlays;
-      nixpkgs.config = common-nixpkgs-config;
+      nixpkgs = {
+        hostPlatform = "x86_64-linux";
+        overlays = common-overlays;
+        config = common-nixpkgs-config;
+      };
 
       home-manager = {
         useGlobalPkgs = true;
@@ -65,13 +67,33 @@
 
       home-manager.users.${username} = self.homeConfigurations.minimalIso;
 
-      environment.shells = with pkgs; [
-        nushell
-        bash
-      ];
-      # nixpkgs defaults this to `ls -alh` in /etc/bashrc, and an alias shadows
-      # the lazygit shell function of the same name.
-      environment.shellAliases.l = null;
+      environment = {
+        shells = with pkgs; [
+          nushell
+          bash
+        ];
+        shellAliases = {
+          # nixpkgs defaults this to `ls -alh` in /etc/bashrc, and an alias shadows
+          # the lazygit shell function of the same name.
+          l = null;
+        };
+        systemPackages = with pkgs; [
+          fzf
+          ripgrep
+          zip
+          unzip
+          nh
+          nvd
+          nix-output-monitor
+          fastfetch
+          nitch
+          zenity
+          gh
+          dua
+          parted
+          tparted
+        ];
+      };
 
       # Set your time zone.
       time.timeZone = "Asia/Hong_Kong";
@@ -108,22 +130,6 @@
         plugins = with pkgs; [ networkmanager-openvpn ];
       };
 
-      environment.systemPackages = with pkgs; [
-        fzf
-        ripgrep
-        zip
-        unzip
-        nh
-        nvd
-        nix-output-monitor
-        fastfetch
-        nitch
-        zenity
-        gh
-        dua
-        parted
-        tparted
-      ];
     };
 
   flake.homeConfigurations.minimalIso = {

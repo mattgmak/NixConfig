@@ -1,6 +1,6 @@
 # Seed LearnHarness provider config (ramsay halogen-heretic endpoint, keyless) on
 # first activation; the app owns auth.json/settings.json afterwards.
-{ ... }:
+_:
 {
   flake.homeModules.learnharness-seed =
     { lib, config, ... }:

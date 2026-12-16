@@ -20,7 +20,7 @@
 #
 # TODO: fold the table into the pi-clip protocol once it gains open and write
 # verbs. The socket is read-only today, so ssh carries these two calls.
-{ ... }:
+_:
 {
   perSystem =
     { pkgs, ... }:

@@ -158,7 +158,7 @@ in
   };
 
   perSystem =
-    { pkgs, system, ... }:
+    { pkgs, ... }:
     let
       themesDir = ../home-modules/pi-coding-agent/themes;
       # The one palette of the repo, read from the same source as every host.

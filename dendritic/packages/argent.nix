@@ -1,11 +1,7 @@
-{
-  inputs,
-  self,
-  ...
-}:
+_:
 {
   perSystem =
-    { pkgs, system, ... }:
+    { pkgs, ... }:
     let
       argent =
         pkgs.callPackage

@@ -193,38 +193,112 @@
           };
           backupFileExtension = "hm-backup-1";
         };
-        # Use the systemd-boot EFI boot loader.
-        boot.loader.systemd-boot.enable = true;
-        boot.loader.efi.canTouchEfiVariables = true;
-
-        networking.hostName = hostname;
-        networking.firewall.enable = true;
-
-        # Configure network connections interactively with nmcli or nmtui.
-        networking.networkmanager.enable = true;
-
-        # unbound answers queries for Goofeus and does not serve the ts.net zone,
-        # so pin Ramsay to its tailnet IPv4 for ssh and HTTP alike.
-        networking.extraHosts = ''
-          100.76.193.66 ramsay.dab-octatonic.ts.net ramsay
-        '';
-
-        environment.sessionVariables =
-          let
-            homeDir = if username == "root" then "/root" else "/home/${username}";
-          in
-          {
-            NH_OS_FLAKE = "${homeDir}/NixConfig";
+        boot = {
+          loader = {
+            systemd-boot = {
+              # Use the systemd-boot EFI boot loader.
+              enable = true;
+            };
+            efi = {
+              canTouchEfiVariables = true;
+            };
           };
-        environment.shells = with pkgs; [
-          nushell
-          zsh
-          bash
-        ];
-        # nixpkgs defaults this to `ls -alh` in /etc/zshrc, and an alias
-        # shadows the lazygit shell function of the same name.
-        environment.shellAliases.l = null;
-        programs.zsh.enable = true;
+          initrd = {
+            availableKernelModules = [
+              "xhci_pci"
+              "ahci"
+              "usbhid"
+              "usb_storage"
+              "sd_mod"
+            ];
+            kernelModules = [ ];
+          };
+          kernelModules = [ "kvm-intel" ];
+          extraModulePackages = [ ];
+        };
+
+        networking = {
+          hostName = hostname;
+          firewall = {
+            enable = true;
+          };
+          networkmanager = {
+            # Configure network connections interactively with nmcli or nmtui.
+            enable = true;
+          };
+          # unbound answers queries for Goofeus and does not serve the ts.net zone,
+          # so pin Ramsay to its tailnet IPv4 for ssh and HTTP alike.
+          extraHosts = ''
+        100.76.193.66 ramsay.dab-octatonic.ts.net ramsay
+        '';
+        };
+
+
+
+        environment = {
+          sessionVariables =
+            let
+              homeDir = if username == "root" then "/root" else "/home/${username}";
+            in
+            {
+              NH_OS_FLAKE = "${homeDir}/NixConfig";
+            };
+          shells = with pkgs; [
+            nushell
+            zsh
+            bash
+          ];
+          shellAliases = {
+            # nixpkgs defaults this to `ls -alh` in /etc/zshrc, and an alias
+            # shadows the lazygit shell function of the same name.
+            l = null;
+          };
+          systemPackages = with pkgs; [
+            fzf
+            ripgrep
+            zip
+            unzip
+            nh
+            nvd
+            nix-output-monitor
+            dua
+            lazyjournal
+            btop
+            powertop
+            lazydocker
+            systemctl-tui
+            jq
+          ];
+          # Client TERMs (xterm-ghostty, xterm-kitty, wezterm, …) have no terminfo
+          # entry in the system profile, so TUIs fail or degrade on them.
+          enableAllTerminfo = true;
+        };
+        programs = {
+          zsh = {
+            enable = true;
+          };
+          ssh = {
+            # ssh matches known_hosts entries by the name on the command line, so the
+            # FQDN and the tailnet IP each need one. nix buildMachines passes
+            # publicHostKey, but plain ssh from this host reads this file instead.
+            knownHosts = with self.sshKeys; {
+              ramsay = {
+              hostNames = [ "ramsay.dab-octatonic.ts.net" ];
+              publicKey = Ramsay;
+              };
+              ramsay-ip = {
+              hostNames = [ "100.76.193.66" ];
+              publicKey = Ramsay;
+              };
+            };
+          };
+          nix-ld = {
+            # This host skips nixosModules.common, so nix-ld is not inherited from it.
+            # Needed because pi is the native Pi-Bolt ELF, which hardcodes the generic
+            # /lib64/ld-linux-x86-64.so.2 interpreter that NixOS only provides as a stub.
+            enable = true;
+          };
+        };
 
         # Set your time zone.
         time.timeZone = "Asia/Hong_Kong";
@@ -254,78 +328,61 @@
           ];
         };
 
-        environment.systemPackages = with pkgs; [
-          fzf
-          ripgrep
-          zip
-          unzip
-          nh
-          nvd
-          nix-output-monitor
-          dua
-          lazyjournal
-          btop
-          powertop
-          lazydocker
-          systemctl-tui
-          jq
-        ];
 
-        # Define a user account. Don't forget to set a password with ‘passwd’.
-        users.users.${username} = {
-          shell = pkgs.zsh;
-          openssh.authorizedKeys.keys = with self.sshKeys; [
-            GoofyDesky
-            GoofyEnvy
-            Droid
-            RamsayAgentSsh
-          ];
-        };
-
-        # Agent coding workspace user (AFK / phone-driven pi).
-        users.users.agent = {
-          isNormalUser = true;
-          extraGroups = [ "networkmanager" ];
-          shell = pkgs.zsh;
-          openssh.authorizedKeys.keys = with self.sshKeys; [
-            GoofyDesky
-            GoofyEnvy
-            Droid
-          ];
-        };
-
-        # Primary group for the agent user (agenix chowns agent-age-key to
-        # agent:agent; isNormalUser alone does not create a same-named group).
-        users.groups.agent = { };
-
-        # ssh matches known_hosts entries by the name on the command line, so the
-        # FQDN and the tailnet IP each need one. nix buildMachines passes
-        # publicHostKey, but plain ssh from this host reads this file instead.
-        programs.ssh.knownHosts = with self.sshKeys; {
-          ramsay = {
-            hostNames = [ "ramsay.dab-octatonic.ts.net" ];
-            publicKey = Ramsay;
+        users = {
+          users = {
+            # Define a user account. Don't forget to set a password with ‘passwd’.
+            ${username} = {
+              shell = pkgs.zsh;
+              openssh.authorizedKeys.keys = with self.sshKeys; [
+              GoofyDesky
+              GoofyEnvy
+              Droid
+              RamsayAgentSsh
+              ];
+            };
+            # Agent coding workspace user (AFK / phone-driven pi).
+            agent = {
+              isNormalUser = true;
+              extraGroups = [ "networkmanager" ];
+              shell = pkgs.zsh;
+              openssh.authorizedKeys.keys = with self.sshKeys; [
+              GoofyDesky
+              GoofyEnvy
+              Droid
+              ];
+            };
           };
-          ramsay-ip = {
-            hostNames = [ "100.76.193.66" ];
-            publicKey = Ramsay;
+          groups = {
+            # Primary group for the agent user (agenix chowns agent-age-key to
+            # agent:agent; isNormalUser alone does not create a same-named group).
+            agent = { };
           };
         };
 
-        # Enable the OpenSSH daemon.
-        services.openssh = {
-          enable = true;
-          # sshd copies no variables by default (TERM always arrives), so COLORTERM
-          # never reaches remote TUIs — nvim gates truecolor on it, tcell too.
-          settings.AcceptEnv = [
+
+
+
+        services = {
+          # Enable the OpenSSH daemon.
+          openssh = {
+            enable = true;
+            # sshd copies no variables by default (TERM always arrives), so COLORTERM
+            # never reaches remote TUIs — nvim gates truecolor on it, tcell too.
+            settings.AcceptEnv = [
             "COLORTERM"
             "TERM_PROGRAM"
-          ];
+            ];
+          };
+          transmissionGluetun = {
+            enable = true;
+            serverRegions = "Netherlands";
+          };
+          immich-ml = {
+            enable = true;
+          };
         };
 
-        # Client TERMs (xterm-ghostty, xterm-kitty, wezterm, …) have no terminfo
-        # entry in the system profile, so TUIs fail or degrade on them.
-        environment.enableAllTerminfo = true;
 
         home-manager.users.${username} = self.homeConfigurations.Goofeus;
         home-manager.users.agent = self.homeConfigurations.GoofeusAgent;
@@ -341,19 +398,8 @@
         virtualisation.docker.enable = true;
         virtualisation.podman.enable = true;
 
-        # This host skips nixosModules.common, so nix-ld is not inherited from it.
-        # Needed because pi is the native Pi-Bolt ELF, which hardcodes the generic
-        # /lib64/ld-linux-x86-64.so.2 interpreter that NixOS only provides as a stub.
-        programs.nix-ld.enable = true;
 
-        services.transmissionGluetun = {
-          enable = true;
-          serverRegions = "Netherlands";
-        };
 
-        services.immich-ml = {
-          enable = true;
-        };
 
         system.stateVersion = "26.05";
       };
@@ -373,16 +419,6 @@
           (modulesPath + "/installer/scan/not-detected.nix")
         ];
 
-        boot.initrd.availableKernelModules = [
-          "xhci_pci"
-          "ahci"
-          "usbhid"
-          "usb_storage"
-          "sd_mod"
-        ];
-        boot.initrd.kernelModules = [ ];
-        boot.kernelModules = [ "kvm-intel" ];
-        boot.extraModulePackages = [ ];
 
         fileSystems."/" = {
           device = "/dev/disk/by-label/NIXROOT";

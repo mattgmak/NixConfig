@@ -1,4 +1,4 @@
-{ ... }:
+_:
 {
   perSystem =
     { pkgs, ... }:
@@ -154,7 +154,7 @@
     in
     {
       # Upstream ships no darwin tarball; darwin hosts keep nixpkgs' vesktop.
-      packages = pkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.isLinux) {
+      packages = pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
         inherit vesktop;
       };
     };

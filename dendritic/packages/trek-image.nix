@@ -10,7 +10,7 @@
       trekRev = builtins.substring 0 7 trekSrc.rev;
       # The Dockerfile writes APP_VERSION into /app/server/VERSION, and the server reads
       # that file, so the build has to pass the real release number instead of a dev tag.
-      version = (builtins.fromJSON (builtins.readFile (trekSrc + "/package.json"))).version;
+      inherit ((builtins.fromJSON (builtins.readFile (trekSrc + "/package.json")))) version;
       imageName = "trek";
       imageTag = "v${version}-${trekRev}";
       fullName = "${imageName}:${imageTag}";

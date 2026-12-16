@@ -10,28 +10,30 @@
         ...
       }:
       {
-        home.stateVersion = "26.05"; # Please read the comment before changing.
+        home = {
+          stateVersion = "26.05"; # Please read the comment before changing.
+          file = {
+            ".npmrc" = {
+              # npm cache stays on the internal disk, and a slow fetch fails in 30s
+              # instead of parking home-manager activation for 5 minutes.
+              text = ''
+                cache=${config.home.homeDirectory}/.npm
+                fetch-timeout=30000
+              '';
+            };
+          };
+          # nh reads these from the environment; session vars so zsh (nh darwin
+          # switch / nh os switch) sees them too, not just nu.
+          sessionVariables = {
+            NH_OS_FLAKE = lib.mkIf pkgs.stdenv.hostPlatform.isLinux "${config.home.homeDirectory}/NixConfig";
+            NH_DARWIN_FLAKE = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin "${config.home.homeDirectory}/NixConfig#darwinConfigurations.MacMini";
+          };
+        };
         programs.home-manager.enable = true;
 
         # Stylix still writes the renamed programs.rofi.font option. Rofi is not
         # installed, so skip the target instead of bumping the Stylix input.
         stylix.targets.rofi.enable = false;
-
-        # npm cache stays on the internal disk, and a slow fetch fails in 30s
-        # instead of parking home-manager activation for 5 minutes.
-        home.file.".npmrc".text = ''
-          cache=${config.home.homeDirectory}/.npm
-          fetch-timeout=30000
-        '';
-
-        # nh reads these from the environment; session vars so zsh (nh darwin
-        # switch / nh os switch) sees them too, not just nu.
-        home.sessionVariables = {
-          NH_OS_FLAKE = lib.mkIf pkgs.stdenv.hostPlatform.isLinux "${config.home.homeDirectory}/NixConfig";
-          NH_DARWIN_FLAKE = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
-            "${config.home.homeDirectory}/NixConfig#darwinConfigurations.MacMini"
-          );
-        };
 
         # Skip installing the HM reference manpage. Its drv embeds
         # `${hmOptionsDocs.optionsJSON}/share/doc/nixos/options.json`

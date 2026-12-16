@@ -16,7 +16,7 @@
 # directive in the exec worker, so the gate returns `block` and reads a token
 # that only a root-owned file can supply. The agent account can read that file
 # and cannot write it. See docs/hermes-deploy-gate.md.
-{ ... }:
+_:
 {
   perSystem =
     { pkgs, ... }:

@@ -1,6 +1,6 @@
 {
   flake.homeModules.hyprlock =
-    { config, hostname, lib, ... }:
+    { config, hostname, ... }:
     let
       c = config.lib.stylix.colors;
       labelColor = color: "rgb(${color})";

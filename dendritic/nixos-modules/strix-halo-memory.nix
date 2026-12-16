@@ -11,10 +11,10 @@
 # swapfile adds capacity outside RAM. zswap keeps a fast compressed path in
 # front of it with a bounded pool. nixpkgs asserts zswap and zram apart for
 # the same reason.
-{ ... }:
+_:
 {
   flake.nixosModules.strixHaloMemory =
-    { config, lib, pkgs, ... }:
+    _:
     {
       # The mkswap unit skips a file of the configured size, so creation runs
       # once. On btrfs it calls `btrfs filesystem mkswapfile`, which sets the
@@ -50,18 +50,35 @@
         settings.interval = 60;
       };
 
-      # oomd reacts to PSI memory pressure, not to raw usage. This box idles
-      # above 95% used, so a usage-based killer fires all the time.
-      systemd.oomd = {
-        enable = true;
-        # Kill inside user slices: agent panes, containers, shells. system.slice
-        # stays unmanaged so oomd never evicts the inference stack.
-        enableUserSlices = true;
-        settings.OOM = {
+      systemd = {
+        # oomd reacts to PSI memory pressure, not to raw usage. This box idles
+        # above 95% used, so a usage-based killer fires all the time.
+        oomd = {
+          enable = true;
+          # Kill inside user slices: agent panes, containers, shells. system.slice
+          # stays unmanaged so oomd never evicts the inference stack.
+          enableUserSlices = true;
+          settings.OOM = {
           DefaultMemoryPressureLimit = "80%";
           # 15 s acts before the stall. The 2026-11-20 crash reached 0 available
           # while the 45 s window waited out a model swap that never ended.
           DefaultMemoryPressureDurationSec = 15;
+          };
+        };
+        services = {
+          llama-swap = {
+            # Keep the inference stack out of both OOM paths.
+            serviceConfig = {
+              OOMScoreAdjust = -700;
+              ManagedOOMPreference = "avoid";
+            };
+          };
+          gufo-asr = {
+            serviceConfig = {
+              OOMScoreAdjust = -700;
+              ManagedOOMPreference = "avoid";
+            };
+          };
         };
       };
 
@@ -78,14 +95,5 @@
         "vm.min_free_kbytes" = 2 * 1024 * 1024;
       };
 
-      # Keep the inference stack out of both OOM paths.
-      systemd.services.llama-swap.serviceConfig = {
-        OOMScoreAdjust = -700;
-        ManagedOOMPreference = "avoid";
-      };
-      systemd.services.gufo-asr.serviceConfig = {
-        OOMScoreAdjust = -700;
-        ManagedOOMPreference = "avoid";
-      };
     };
 }

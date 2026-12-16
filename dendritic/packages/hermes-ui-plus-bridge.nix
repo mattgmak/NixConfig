@@ -8,10 +8,10 @@
 # The published tarball ships no package-lock.json, so the lockfile comes from the
 # v0.3.1 tag of the source repo and is dropped into the source tree in postPatch,
 # where the deps fetch and the build both see it.
-{ self, ... }:
+_:
 {
   perSystem =
-    { pkgs, system, ... }:
+    { pkgs, ... }:
     {
       packages.hermesUiPlusBridge = pkgs.buildNpmPackage {
         pname = "hermes-ui-plus-bridge";

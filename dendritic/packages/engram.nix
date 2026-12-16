@@ -1,4 +1,4 @@
-{ inputs, ... }:
+_:
 {
   perSystem =
     { pkgs, ... }:
@@ -47,7 +47,7 @@
 
           src = fetchurl {
             url = "${baseUrl}/engram_${version}_${attrs.asset}.tar.gz";
-            hash = attrs.hash;
+            inherit (attrs) hash;
           };
 
           # Release archives are flat (binary + docs at archive root).

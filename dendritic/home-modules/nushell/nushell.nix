@@ -2,7 +2,6 @@
 {
   flake.homeModules.nushell =
     {
-      username,
       pkgs,
       lib,
       hostname,

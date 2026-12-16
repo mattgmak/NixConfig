@@ -115,7 +115,9 @@ in
       # domain once per login. Running apps keep the old env until relaunch.
       caEnvSetenv = pkgs.writeShellScript "ca-env-setenv" (
         lib.concatStrings (
-          lib.mapAttrsToList (name: value: "/bin/launchctl setenv ${name} ${lib.escapeShellArg value}\n") caEnv
+          lib.mapAttrsToList (
+            name: value: "/bin/launchctl setenv ${name} ${lib.escapeShellArg value}\n"
+          ) caEnv
         )
       );
       # Apple ships its own /etc/ssl/cert.pem and it keeps both revoked roots.
@@ -548,7 +550,12 @@ in
             "-c"
             "/bin/wait4path /nix/store && exec ${pkgs.nh}/bin/nh clean all --keep 3 --optimise --no-direnv"
           ];
-          StartCalendarInterval = [ { Hour = 4; Minute = 0; } ];
+          StartCalendarInterval = [
+            {
+              Hour = 4;
+              Minute = 0;
+            }
+          ];
           RunAtLoad = true;
           EnvironmentVariables = caEnv // {
             PATH = "/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin";
@@ -589,7 +596,12 @@ in
             "3"
             "--no-direnv"
           ];
-          StartCalendarInterval = [ { Hour = 4; Minute = 0; } ];
+          StartCalendarInterval = [
+            {
+              Hour = 4;
+              Minute = 0;
+            }
+          ];
           RunAtLoad = true;
           EnvironmentVariables.PATH = "/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin";
           StandardOutPath = "/Users/${username}/Library/Logs/nix-gc.stdout.log";
@@ -814,22 +826,25 @@ in
       # mini gets nothing from it. The owner is the login user, so the agent
       # daemons and every shell can read the files. argent-server-token is the
       # bearer token for the shared argent tool-server below.
-      age.secrets = lib.genAttrs [
-        "argent-server-token"
-        "cline-api-key"
-        "commandcode-api-key"
-        "context7-api-key"
-        "deepseek-api-key"
-        "github-mcp-token"
-        "immich-mcp-api-key"
-        "mercury-ai-token"
-        "opencode-api-key"
-        "openrouter-api-key"
-        "pi-mcp-adapter-oauth-file-key"
-      ] (name: {
-        file = ../../secrets/${name}.age;
-        owner = username;
-      });
+      age.secrets =
+        lib.genAttrs
+          [
+            "argent-server-token"
+            "cline-api-key"
+            "commandcode-api-key"
+            "context7-api-key"
+            "deepseek-api-key"
+            "github-mcp-token"
+            "immich-mcp-api-key"
+            "mercury-ai-token"
+            "opencode-api-key"
+            "openrouter-api-key"
+            "pi-mcp-adapter-oauth-file-key"
+          ]
+          (name: {
+            file = ../../secrets/${name}.age;
+            owner = username;
+          });
 
       # Shared argent tool-server. Run the bundled entry directly: the
       # `argent server start` CLI mints its own token and prints it to stdout,
@@ -919,7 +934,8 @@ in
         VISUAL = "nvim";
         DEVELOPER_DIR = "/Applications/Xcode.app/Contents/Developer";
         SHELL = "${pkgs.zsh}/bin/zsh";
-      } // caEnv;
+      }
+      // caEnv;
 
       launchd.user.agents.ca-env-setenv = {
         serviceConfig = {

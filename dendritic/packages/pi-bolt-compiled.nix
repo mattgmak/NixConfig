@@ -1,7 +1,7 @@
 { self, ... }:
 {
   perSystem =
-    { pkgs, system, ... }:
+    { pkgs, ... }:
     let
       piCompiled = pkgs.callPackage (
         {
@@ -257,7 +257,7 @@
                   );
                 };
               packageLock = if devDeps then patched else prodLock patched;
-              nodejs = pkgs.nodejs;
+              inherit (pkgs) nodejs;
               derivationArgs = {
                 pname = "${builtins.baseNameOf repo}-node-modules${lib.optionalString devDeps "-dev"}";
                 npmInstallFlags = (lib.optional (!devDeps) "--omit=dev") ++ extraFlags;

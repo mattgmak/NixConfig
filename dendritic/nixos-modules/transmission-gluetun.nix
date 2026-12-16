@@ -80,100 +80,92 @@
             "127.0.0.1," + lib.concatStringsSep "," (map cidrToRpcWildcard (map (s: s.subnet) podmanSubnets));
         in
         {
-          # arr.nix omits services.transmission when this module is on, but a prior
-          # generation may still have the native unit running on the same RPC port.
-          systemd.services.transmission.enable = lib.mkForce false;
-
-          systemd.services."podman-transmission-gluetun" = {
-            conflicts = [ "transmission.service" ];
-            after = [ "transmission.service" ];
-          };
-
-          users.users.transmission = {
-            isSystemUser = true;
-            group = "transmission";
-            home = transmissionRoot;
-            createHome = false;
-          };
-
-          users.groups.transmission = { };
-
-          systemd.services.transmission-gluetun-dirs = {
-            description = "Create Transmission VPN state directories on the HDD";
-            path = [ pkgs.util-linux ];
-            requires = [ "mnt-2TBSeagateHDD.mount" ];
-            after = [ "mnt-2TBSeagateHDD.mount" ];
-            wantedBy = [ "multi-user.target" ];
-            before = [
-              "podman-transmission-gluetun.service"
-              "podman-transmission.service"
-            ];
-            unitConfig.RequiresMountsFor = [ mediaMount ];
-            serviceConfig = {
-              Type = "oneshot";
-            };
-            script = ''
-                            if mountpoint -q ${mediaMount}; then
-                              mkdir -p ${gluetunState}
-                              chown transmission:transmission ${gluetunState}
-                              chmod 0750 ${gluetunState}
-                              cat > ${gluetunState}/set-transmission-port.sh <<'EOF'
-              #!/bin/sh
-              set -eu
-              port="$1"
-              case "$port" in
+          systemd = {
+            services = {
+              transmission = {
+                # arr.nix omits services.transmission when this module is on, but a prior
+                # generation may still have the native unit running on the same RPC port.
+                enable = lib.mkForce false;
+              };
+              "podman-transmission-gluetun" = {
+                conflicts = [ "transmission.service" ];
+                after = [ "transmission.service" ];
+              };
+              transmission-gluetun-dirs = {
+                description = "Create Transmission VPN state directories on the HDD";
+                path = [ pkgs.util-linux ];
+                requires = [ "mnt-2TBSeagateHDD.mount" ];
+                after = [ "mnt-2TBSeagateHDD.mount" ];
+                wantedBy = [ "multi-user.target" ];
+                before = [
+                "podman-transmission-gluetun.service"
+                "podman-transmission.service"
+                ];
+                unitConfig.RequiresMountsFor = [ mediaMount ];
+                serviceConfig = {
+                Type = "oneshot";
+                };
+                script = ''
+                if mountpoint -q ${mediaMount}; then
+                mkdir -p ${gluetunState}
+                chown transmission:transmission ${gluetunState}
+                chmod 0750 ${gluetunState}
+                cat > ${gluetunState}/set-transmission-port.sh <<'EOF'
+                #!/bin/sh
+                set -eu
+                port="$1"
+                case "$port" in
                 ""|*[!0-9]*|0) echo "set-transmission-port: refusing invalid peer port: $port" >&2; exit 1 ;;
-              esac
-              rpc="http://127.0.0.1:${toString cfg.rpcPort}/transmission/rpc"
-              for attempt in $(seq 1 40); do
+                esac
+                rpc="http://127.0.0.1:${toString cfg.rpcPort}/transmission/rpc"
+                for attempt in $(seq 1 40); do
                 session=$(
-                  wget -S --spider "$rpc" 2>&1 \
-                    | grep -i "X-Transmission-Session-Id:" \
-                    | head -1 \
-                    | awk '{print $NF}' \
-                    | tr -d '\r'
+                wget -S --spider "$rpc" 2>&1 \
+                | grep -i "X-Transmission-Session-Id:" \
+                | head -1 \
+                | awk '{print $NF}' \
+                | tr -d '\r'
                 ) || true
                 if [ -n "''${session:-}" ]; then
-                  response=$(wget -qO- --retry-connrefused \
-                    --header="X-Transmission-Session-Id: ''${session}" \
-                    --header="Content-Type: application/json" \
-                    --post-data="{\"method\":\"session-set\",\"arguments\":{\"peer-port\":''${port}}}" \
-                    "$rpc") || true
-                  case "$response" in
-                    *'"result":"success"'*) exit 0 ;;
-                  esac
+                response=$(wget -qO- --retry-connrefused \
+                --header="X-Transmission-Session-Id: ''${session}" \
+                --header="Content-Type: application/json" \
+                --post-data="{\"method\":\"session-set\",\"arguments\":{\"peer-port\":''${port}}}" \
+                "$rpc") || true
+                case "$response" in
+                *'"result":"success"'*) exit 0 ;;
+                esac
                 fi
                 sleep 3
-              done
-              echo "set-transmission-port: transmission RPC not ready" >&2
-              exit 1
-              EOF
-                              chmod 0755 ${gluetunState}/set-transmission-port.sh
-                              chown transmission:transmission ${gluetunState}/set-transmission-port.sh
-                            fi
-            '';
-          };
-
-          systemd.services.transmission-vpn-rpc-settings = {
-            description = "Ensure Transmission RPC listens inside the Gluetun netns";
-            requires = [ "mnt-2TBSeagateHDD.mount" ];
-            after = [
-              "mnt-2TBSeagateHDD.mount"
-              "servarr-media-dirs.service"
-            ];
-            wantedBy = [ "multi-user.target" ];
-            before = [ "podman-transmission.service" ];
-            unitConfig.RequiresMountsFor = [ mediaMount ];
-            serviceConfig = {
-              Type = "oneshot";
-              RemainAfterExit = true;
-            };
-            script = ''
-              settings="${transmissionRoot}/settings.json"
-              if [ ! -f "$settings" ]; then
+                done
+                echo "set-transmission-port: transmission RPC not ready" >&2
+                exit 1
+                EOF
+                chmod 0755 ${gluetunState}/set-transmission-port.sh
+                chown transmission:transmission ${gluetunState}/set-transmission-port.sh
+                fi
+                '';
+              };
+              transmission-vpn-rpc-settings = {
+                description = "Ensure Transmission RPC listens inside the Gluetun netns";
+                requires = [ "mnt-2TBSeagateHDD.mount" ];
+                after = [
+                "mnt-2TBSeagateHDD.mount"
+                "servarr-media-dirs.service"
+                ];
+                wantedBy = [ "multi-user.target" ];
+                before = [ "podman-transmission.service" ];
+                unitConfig.RequiresMountsFor = [ mediaMount ];
+                serviceConfig = {
+                Type = "oneshot";
+                RemainAfterExit = true;
+                };
+                script = ''
+                settings="${transmissionRoot}/settings.json"
+                if [ ! -f "$settings" ]; then
                 ${pkgs.transmission_4}/bin/transmission-daemon --config-dir ${transmissionRoot} --dump-settings > "$settings"
-              fi
-              ${pkgs.jq}/bin/jq \
+                fi
+                ${pkgs.jq}/bin/jq \
                 '.["rpc_bind_address"] = "0.0.0.0"
                 | .["rpc_host_whitelist_enabled"] = true
                 | .["rpc_host_whitelist"] = "${rpcHostWhitelist}"
@@ -190,107 +182,123 @@
                 | .["ratio_limit"] = 2
                 | del(.["rpc-bind-address"], .["rpc-host-whitelist-enabled"], .["rpc-host-whitelist"], .["rpc-whitelist-enabled"], .["rpc-whitelist"], .["rpc-port"], .["download-dir"], .["incomplete-dir"], .["incomplete-dir-enabled"], .["peer-port-random-on-start"], .["ratio-limit-enabled"], .["ratio-limit"])' \
                 "$settings" > "$settings.tmp"
-              mv "$settings.tmp" "$settings"
-              chown transmission:transmission "$settings"
-              chmod 0600 "$settings"
-              rm -f "${transmissionRoot}/custom-cont-init.d/99-disable-rpc-ip-whitelist.sh"
-            '';
-          };
-
-          systemd.services.transmission-vpn-port-sync = {
-            description = "Sync Transmission peer port with Gluetun PIA port forward";
-            # Soft ordering only: Requires here deadlocks with podman-transmission
-            # ExecStartPost (parent cannot be active until post finishes).
-            after = [
-              "podman-transmission-gluetun.service"
-              "podman-transmission.service"
-            ];
-            path = [
-              pkgs.podman
-              pkgs.jq
-              pkgs.coreutils
-            ];
-            serviceConfig = {
-              Type = "oneshot";
-              RemainAfterExit = true;
-              TimeoutStartSec = 240;
-            };
-            script = ''
-              for attempt in $(seq 1 36); do
+                mv "$settings.tmp" "$settings"
+                chown transmission:transmission "$settings"
+                chmod 0600 "$settings"
+                rm -f "${transmissionRoot}/custom-cont-init.d/99-disable-rpc-ip-whitelist.sh"
+                '';
+              };
+              transmission-vpn-port-sync = {
+                description = "Sync Transmission peer port with Gluetun PIA port forward";
+                # Soft ordering only: Requires here deadlocks with podman-transmission
+                # ExecStartPost (parent cannot be active until post finishes).
+                after = [
+                "podman-transmission-gluetun.service"
+                "podman-transmission.service"
+                ];
+                path = [
+                pkgs.podman
+                pkgs.jq
+                pkgs.coreutils
+                ];
+                serviceConfig = {
+                Type = "oneshot";
+                RemainAfterExit = true;
+                TimeoutStartSec = 240;
+                };
+                script = ''
+                for attempt in $(seq 1 36); do
                 port=$(
-                  podman exec transmission-gluetun wget -qO- http://127.0.0.1:8000/v1/portforward 2>/dev/null \
-                    | ${pkgs.jq}/bin/jq -r .port
+                podman exec transmission-gluetun wget -qO- http://127.0.0.1:8000/v1/portforward 2>/dev/null \
+                | ${pkgs.jq}/bin/jq -r .port
                 ) || true
                 if [ -n "''${port:-}" ] && [ "''${port}" != "null" ] && [ "''${port}" -gt 0 ] 2>/dev/null; then
-                  if podman exec transmission-gluetun /bin/sh /gluetun/set-transmission-port.sh "''${port}"; then
-                    echo "transmission-vpn-port-sync: peer port set to ''${port}"
-                    exit 0
-                  fi
+                if podman exec transmission-gluetun /bin/sh /gluetun/set-transmission-port.sh "''${port}"; then
+                echo "transmission-vpn-port-sync: peer port set to ''${port}"
+                exit 0
+                fi
                 fi
                 sleep 5
-              done
-              echo "transmission-vpn-port-sync: failed to apply forwarded port" >&2
-              exit 1
-            '';
-          };
+                done
+                echo "transmission-vpn-port-sync: failed to apply forwarded port" >&2
+                exit 1
+                '';
+              };
+              "podman-transmission" = {
+                serviceConfig.ExecStartPost = lib.mkAfter [
+                "+${pkgs.systemd}/bin/systemctl start --no-block transmission-vpn-port-sync.service"
+                ];
+              };
+              transmission-gluetun-watchdog = {
+                description = "Restart Gluetun when VPN health stays failed (escalates past in-container loops)";
+                path = [
+                pkgs.podman
+                pkgs.coreutils
+                pkgs.systemd
+                ];
+                serviceConfig = {
+                Type = "oneshot";
+                };
+                script = ''
+                statefile=/var/lib/transmission-gluetun/unhealthy-streak
+                mkdir -p /var/lib/transmission-gluetun
 
-          systemd.services."podman-transmission" = {
-            serviceConfig.ExecStartPost = lib.mkAfter [
-              "+${pkgs.systemd}/bin/systemctl start --no-block transmission-vpn-port-sync.service"
-            ];
-          };
-
-          systemd.services.transmission-gluetun-watchdog = {
-            description = "Restart Gluetun when VPN health stays failed (escalates past in-container loops)";
-            path = [
-              pkgs.podman
-              pkgs.coreutils
-              pkgs.systemd
-            ];
-            serviceConfig = {
-              Type = "oneshot";
-            };
-            script = ''
-              statefile=/var/lib/transmission-gluetun/unhealthy-streak
-              mkdir -p /var/lib/transmission-gluetun
-
-              if ! podman container exists transmission-gluetun 2>/dev/null; then
+                if ! podman container exists transmission-gluetun 2>/dev/null; then
                 echo 0 > "$statefile"
                 exit 0
-              fi
+                fi
 
-              health=$(podman inspect transmission-gluetun --format '{{.State.Health.Status}}' 2>/dev/null || echo unknown)
-              if [ "$health" = healthy ]; then
+                health=$(podman inspect transmission-gluetun --format '{{.State.Health.Status}}' 2>/dev/null || echo unknown)
+                if [ "$health" = healthy ]; then
                 echo 0 > "$statefile"
                 exit 0
-              fi
+                fi
 
-              streak=$(cat "$statefile" 2>/dev/null || echo 0)
-              streak=$((streak + 1))
-              echo "$streak" > "$statefile"
+                streak=$(cat "$statefile" 2>/dev/null || echo 0)
+                streak=$((streak + 1))
+                echo "$streak" > "$statefile"
 
-              # Timer fires every 2 min; 3 strikes ≈ 6 min unhealthy before restart.
-              if [ "$streak" -ge 3 ]; then
+                # Timer fires every 2 min; 3 strikes ≈ 6 min unhealthy before restart.
+                if [ "$streak" -ge 3 ]; then
                 echo "transmission-gluetun-watchdog: unhealthy ($health) for $streak checks, restarting VPN stack" >&2
                 echo 0 > "$statefile"
                 systemctl restart podman-transmission-gluetun.service
                 systemctl restart podman-transmission.service
                 systemctl start --no-block transmission-vpn-port-sync.service
-              else
+                else
                 echo "transmission-gluetun-watchdog: unhealthy ($health), streak $streak/3" >&2
-              fi
-            '';
-          };
-
-          systemd.timers.transmission-gluetun-watchdog = {
-            description = "Periodic Gluetun VPN health check";
-            wantedBy = [ "timers.target" ];
-            timerConfig = {
-              OnBootSec = "5min";
-              OnUnitActiveSec = "2min";
-              AccuracySec = "30s";
+                fi
+                '';
+              };
+            };
+            timers = {
+              transmission-gluetun-watchdog = {
+                description = "Periodic Gluetun VPN health check";
+                wantedBy = [ "timers.target" ];
+                timerConfig = {
+                OnBootSec = "5min";
+                OnUnitActiveSec = "2min";
+                AccuracySec = "30s";
+                };
+              };
             };
           };
+
+
+          users.users.transmission = {
+            isSystemUser = true;
+            group = "transmission";
+            home = transmissionRoot;
+            createHome = false;
+          };
+
+          users.groups.transmission = { };
+
+
+
+
+
+
 
           virtualisation.oci-containers.containers.transmission-gluetun = {
             image = cfg.gluetunImage;

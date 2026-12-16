@@ -19,7 +19,7 @@
       d1Mmproj = "${modelsDir}/d1/mmproj-d1-Omni-2B-BF16.gguf";
 
       # Upstream helper: same flags as the CLI, so no flag name is retyped here.
-      gufoServe = args: inputs.gufo.lib.mkGufoServe ({ gufo = pkgs.gufo; } // args);
+      gufoServe = args: inputs.gufo.lib.mkGufoServe ({ inherit (pkgs) gufo; } // args);
     in
     {
       services.llama-swap = {

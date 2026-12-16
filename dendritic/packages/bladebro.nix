@@ -34,8 +34,8 @@
         inherit version;
 
         src = pkgs.fetchurl {
-          url = attrs.url;
-          hash = attrs.hash;
+          inherit (attrs) url;
+          inherit (attrs) hash;
         };
 
         nativeBuildInputs = [

@@ -16,7 +16,6 @@
 
   flake.stylixCommon =
     {
-      lib,
       pkgs,
       ...
     }:

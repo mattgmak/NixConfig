@@ -39,7 +39,7 @@
 
           src = fetchurl {
             url = "https://github.com/opensec-git/Pi-Bolt/releases/download/bolt-v${version}/${asset}.tar.xz";
-            hash = attrs.hash;
+            inherit (attrs) hash;
           };
 
           nativeBuildInputs = [

@@ -27,9 +27,9 @@
 
       # The ramsay loadout comes from the same file the home-manager module calls.
       loadout = self.piLoadout pkgs;
-      settings = loadout.settings;
-      autoname = loadout.autoname;
-      blackholeConfig = loadout.blackholeConfig;
+      inherit (loadout) settings;
+      inherit (loadout) autoname;
+      inherit (loadout) blackholeConfig;
 
       # Extension loaders come from the compiled tree. The shell lists them at
       # build time, so a pi bump updates the set without an edit here.

@@ -59,29 +59,36 @@ let
   };
 in
 {
-  flake.constants = {
-    username = "goofy";
-    laptopName = "GoofyEnvy";
-    wslName = "GoofyWSL";
-    vmName = "GoofyVM";
-    macMiniName = "MacMini";
-    desktopName = "GoofyDesky";
-    serverName = "Goofeus";
-    ramsayName = "Ramsay";
+  flake = {
+    constants = {
+      username = "goofy";
+      laptopName = "GoofyEnvy";
+      wslName = "GoofyWSL";
+      vmName = "GoofyVM";
+      macMiniName = "MacMini";
+      desktopName = "GoofyDesky";
+      serverName = "Goofeus";
+      ramsayName = "Ramsay";
+    };
+    inherit builderSites;
+    builderPublicKeys = builtins.map (site: site.nixPublicKey) (builtins.attrValues builderSites);
+    # One builderSites entry to one nix.buildMachines entry. buildMachines checks
+    # the SSH host key; nix checks the signing key through trusted-public-keys.
+    mkBuilder =
+      site: extra:
+      {
+        inherit (site)
+          hostName
+          sshUser
+          systems
+          maxJobs
+          speedFactor
+          supportedFeatures
+          ;
+        protocol = "ssh-ng";
+        publicHostKey = site.sshPublicKey;
+      }
+      // extra;
   };
 
-  flake.builderSites = builderSites;
-  flake.builderPublicKeys =
-    builtins.map (site: site.nixPublicKey) (builtins.attrValues builderSites);
-
-  # One builderSites entry to one nix.buildMachines entry. buildMachines checks
-  # the SSH host key; nix checks the signing key through trusted-public-keys.
-  flake.mkBuilder =
-    site: extra:
-    {
-      inherit (site) hostName sshUser systems maxJobs speedFactor supportedFeatures;
-      protocol = "ssh-ng";
-      publicHostKey = site.sshPublicKey;
-    }
-    // extra;
 }

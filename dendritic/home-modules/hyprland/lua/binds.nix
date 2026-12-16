@@ -4,7 +4,7 @@
   woomerLaunch,
 }:
 let
-  allWorkspacesIndex = lib.map (i: toString i) (lib.range 1 10);
+  allWorkspacesIndex = lib.map toString (lib.range 1 10);
 
   # Ramsay HM starts the "agents" tmux session on boot; -A attaches to it.
   ramsayTerm = "ghostty --class=com.mitchellh.ghostty.e -e ssh -t agent@ramsay.dab-octatonic.ts.net 'tmux new-session -A -s agents'";

@@ -3,7 +3,7 @@
 { inputs, ... }:
 {
   flake.nixosModules.gufo =
-    { pkgs, ... }:
+    _:
     {
       nixpkgs.overlays = [
         (final: _prev: {

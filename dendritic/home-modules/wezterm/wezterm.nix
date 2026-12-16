@@ -1,6 +1,6 @@
 {
   flake.homeModules.wezterm =
-    { ... }:
+    _:
     {
       stylix.targets.wezterm.enable = true;
 

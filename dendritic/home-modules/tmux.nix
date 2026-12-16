@@ -73,8 +73,6 @@
       sessionBgHex = hexOr "base0D" "#6bb8ff";
       sessionPrefixHex = hexOr "base0A" "#ff9470";
       sessionCopyHex = hexOr "base0C" "#8af5ff";
-      sessionSearchHex = hexOr "base09" "#ffc387";
-      sessionCommandHex = sessionBgHex;
       accentHex = hexOr "base0E" "#cba6f7";
       # Hosts must stay clear of the session pill mode colors: base0D normal,
       # base0A prefix, base0C copy, base09 search, base0F command.
@@ -114,7 +112,7 @@
       '';
       tmuxPowerkit = pkgs.tmuxPlugins.mkTmuxPlugin {
         pluginName = "tmux-powerkit";
-        version = tmuxPowerkitBase.version;
+        inherit (tmuxPowerkitBase) version;
         src = tmuxPowerkitSrc;
         rtpFilePath = "tmux-powerkit.tmux";
       };

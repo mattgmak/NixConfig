@@ -3,7 +3,6 @@
 {
   flake.nixosModules.unbound =
     {
-      config,
       lib,
       ...
     }:

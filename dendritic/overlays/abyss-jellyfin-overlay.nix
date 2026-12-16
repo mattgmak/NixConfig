@@ -1,9 +1,9 @@
 # Abyss Jellyfin theme overlay — https://github.com/AumGupta/abyss-jellyfin
 # Patches jellyfin-web: CDN CSS in index.html, spotlight assets, home-html chunk.
-{ ... }:
+_:
 {
   flake.abyssJellyfinOverlay =
-    final: prev:
+    _final: prev:
     let
       # Current rev: 968961e, verifies against jellyfin-web ~10.11.x (webpack chunk 8372, module 5939)
       abyssSrc = prev.fetchFromGitHub {

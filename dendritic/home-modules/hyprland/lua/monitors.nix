@@ -11,7 +11,7 @@ let
     internal = "eDP-1";
     external = "DP-1";
   };
-  allWorkspacesIndex = lib.map (i: toString i) (lib.range 1 10);
+  allWorkspacesIndex = lib.map toString (lib.range 1 10);
   primaryWorkspaces = lib.take 5 allWorkspacesIndex;
   secondaryWorkspaces = lib.drop 5 allWorkspacesIndex;
 in

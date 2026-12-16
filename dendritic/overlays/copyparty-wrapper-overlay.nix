@@ -6,7 +6,7 @@
 #   --prefix PATH : /nix/store/...-util-linux-...-bin/bin:...
 # The nixpkgs 2026-08-13 stdenv keeps the string form, so only the homelab
 # channel breaks. Pass the four arguments explicitly.
-{ ... }:
+_:
 {
   flake.copypartyWrapperOverlay =
     final: prev:

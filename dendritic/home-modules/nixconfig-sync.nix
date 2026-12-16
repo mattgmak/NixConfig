@@ -8,9 +8,7 @@
 #     2. git fetch origin, fast-forward main (if not dirty)
 #     3. git submodule update --init --recursive
 # - Never auto-push. Never touch worktrees. Never force anything.
-{
-  ...
-}:
+_:
 {
   flake.homeModules.nixconfig-sync =
     {

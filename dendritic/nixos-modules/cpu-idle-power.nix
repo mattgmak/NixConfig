@@ -11,7 +11,7 @@
 # A driver clamp can win over the min limit, so verify after the switch:
 #   cpupower frequency-info | grep -e limits -e current
 #   cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference
-{ ... }:
+_:
 {
   flake.nixosModules.cpuIdlePower =
     { lib, ... }:

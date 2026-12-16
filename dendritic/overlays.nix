@@ -65,7 +65,7 @@
       # Wraps upstream's electron 45 bundle; see dendritic/packages/vesktop.nix.
       vesktopOverlay =
         _final: prev:
-        prev.lib.optionalAttrs (prev.stdenv.hostPlatform.isLinux) {
+        prev.lib.optionalAttrs prev.stdenv.hostPlatform.isLinux {
           vesktop = self.packages.${system}.vesktop;
         };
 

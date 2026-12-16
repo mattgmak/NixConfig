@@ -2,7 +2,7 @@
 {
   flake.nixosModules.vr = moduleWithSystem (
     perSystem@{ self' }:
-    { ... }:
+    _:
     let
       mv = perSystem.self'.legacyPackages.mv;
     in

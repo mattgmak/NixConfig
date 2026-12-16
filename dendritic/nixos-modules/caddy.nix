@@ -211,8 +211,10 @@
       services.tailscale.permitCertUid = "caddy";
 
       # Explicitly inject env file; nixpkgs module may not apply it with custom package
-      systemd.services.caddy.serviceConfig.EnvironmentFile =
-        lib.mkForce [ config.age.secrets.cloudflare-caddy.path config.age.secrets.immich-api-key.path ];
+      systemd.services.caddy.serviceConfig.EnvironmentFile = lib.mkForce [
+        config.age.secrets.cloudflare-caddy.path
+        config.age.secrets.immich-api-key.path
+      ];
 
       age.secrets.cloudflare-caddy = {
         file = ../../secrets/cloudflare-caddy.age;

@@ -2,12 +2,12 @@
 # in the same shape as flake.mkBuilder. dendritic/home-modules/pi-coding-agent/pi-coding-agent.nix
 # and dendritic/packages/pi-local.nix both call it, so the model set cannot drift
 # between the home-manager activation and the wrapper.
-{ ... }:
+_:
 {
   flake.piLoadout =
     pkgs:
     let
-      lib = pkgs.lib;
+      inherit (pkgs) lib;
       provider = "ramsay";
       modelId = "halogen-qwen4-heretic";
       model = "${provider}/${modelId}";
@@ -21,10 +21,7 @@
         map (m: { name = m.id; value = m; }) modelsJson.providers.${provider}.models
       );
       modelEntry =
-        if providerModels ? ${modelId} then
-          providerModels.${modelId}
-        else
-          throw "pi-loadout: model '${modelId}' is not in models.json provider '${provider}'";
+        providerModels.${modelId} or (throw "pi-loadout: model '${modelId}' is not in models.json provider '${provider}'");
 
       # Keep only the levels of models that still exist, so a dropped model leaves no
       # stale key behind.
@@ -75,7 +72,7 @@
           id = modelId;
           inherit thinking;
           cooldownHours = 2;
-          contextWindow = modelEntry.contextWindow;
+          inherit (modelEntry) contextWindow;
         };
       blackholeConfig = pkgs.writeText "pi-local-pi-blackhole-config.json" (
         builtins.toJSON (

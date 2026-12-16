@@ -263,7 +263,7 @@
       # gets rewritten to loadout.model. The rest of each file stays as the repo defines it.
       piLocalAgents = pkgs.runCommand "pi-local-agents" {
         src = ./agents;
-        model = loadout.model;
+        inherit (loadout) model;
       } ''
         mkdir -p $out
         for f in $src/*.md; do
@@ -743,83 +743,89 @@
           ]
           ++ markdownPreviewDeps;
 
-        systemd.user.services.crawl4ai = lib.mkIf (!pkgs.stdenv.hostPlatform.isDarwin) {
-          Unit = {
-            Description = "Crawl4AI fetch server for pi-web-access";
-            After = [ "network-online.target" ];
-            Wants = [ "network-online.target" ];
-            StartLimitIntervalSec = "30min";
-            StartLimitBurst = 5;
-          };
-          Service = {
-            Type = "simple";
-            Restart = "on-failure";
-            RestartSec = "30s";
-            TimeoutStartSec = "10min";
-            # --replace breaks rootless podman pasta port forwarding (host gets RST).
-            ExecStartPre = [
-              "-${lib.getExe podmanLoadImage} ${crawl4aiImage} ${crawl4aiImageDrv}"
-              "-${lib.getExe pkgs.podman} rm -f pi-crawl4ai"
-            ];
-            ExecStart =
-              let
+        systemd = {
+          user = {
+            services = {
+              crawl4ai = {
+                Unit = {
+                Description = "Crawl4AI fetch server for pi-web-access";
+                After = [ "network-online.target" ];
+                Wants = [ "network-online.target" ];
+                StartLimitIntervalSec = "30min";
+                StartLimitBurst = 5;
+                };
+                Service = {
+                Type = "simple";
+                Restart = "on-failure";
+                RestartSec = "30s";
+                TimeoutStartSec = "10min";
+                # --replace breaks rootless podman pasta port forwarding (host gets RST).
+                ExecStartPre = [
+                "-${lib.getExe podmanLoadImage} ${crawl4aiImage} ${crawl4aiImageDrv}"
+                "-${lib.getExe pkgs.podman} rm -f pi-crawl4ai"
+                ];
+                ExecStart =
+                let
                 hostPort = toString crawl4aiPort;
-              in
-              # The pool monitor reports host memory (89% from the resident model server),
-              # so cap the container to keep crawl4ai's browsers from adding to the pressure.
-              "${lib.getExe pkgs.podman} run --rm --pull=never --name pi-crawl4ai --memory=6g --shm-size=1g -p 127.0.0.1:${hostPort}:11235 -e CRAWL4AI_API_TOKEN=${crawl4aiApiToken} ${crawl4aiImage}";
-            ExecStop = "-${lib.getExe pkgs.podman} stop -t 10 pi-crawl4ai";
-          };
-          Install.WantedBy = [ "default.target" ];
-        };
-
-        # Granian binds :::8080 and ignores server.bind_address; loopback-only via host publish.
-        systemd.user.services.searxng = lib.mkIf (!pkgs.stdenv.hostPlatform.isDarwin) {
-          Unit = {
-            Description = "SearXNG metasearch server for pi-web-access";
-            After = [ "network-online.target" ];
-            Wants = [ "network-online.target" ];
-            StartLimitIntervalSec = "30min";
-            StartLimitBurst = 5;
-          };
-          Service = {
-            Type = "simple";
-            Restart = "on-failure";
-            RestartSec = "30s";
-            TimeoutStartSec = "10min";
-            # --replace breaks rootless podman pasta port forwarding (host gets RST).
-            ExecStartPre = [
-              "-${lib.getExe podmanLoadImage} ${searxngImage} ${searxngImageDrv}"
-              "-${lib.getExe pkgs.podman} rm -f pi-searxng"
-            ];
-            ExecStart =
-              let
+                in
+                # The pool monitor reports host memory (89% from the resident model server),
+                # so cap the container to keep crawl4ai's browsers from adding to the pressure.
+                "${lib.getExe pkgs.podman} run --rm --pull=never --name pi-crawl4ai --memory=6g --shm-size=1g -p 127.0.0.1:${hostPort}:11235 -e CRAWL4AI_API_TOKEN=${crawl4aiApiToken} ${crawl4aiImage}";
+                ExecStop = "-${lib.getExe pkgs.podman} stop -t 10 pi-crawl4ai";
+                };
+                Install.WantedBy = [ "default.target" ];
+              };
+              # Granian binds :::8080 and ignores server.bind_address; loopback-only via host publish.
+              searxng = {
+                Unit = {
+                Description = "SearXNG metasearch server for pi-web-access";
+                After = [ "network-online.target" ];
+                Wants = [ "network-online.target" ];
+                StartLimitIntervalSec = "30min";
+                StartLimitBurst = 5;
+                };
+                Service = {
+                Type = "simple";
+                Restart = "on-failure";
+                RestartSec = "30s";
+                TimeoutStartSec = "10min";
+                # --replace breaks rootless podman pasta port forwarding (host gets RST).
+                ExecStartPre = [
+                "-${lib.getExe podmanLoadImage} ${searxngImage} ${searxngImageDrv}"
+                "-${lib.getExe pkgs.podman} rm -f pi-searxng"
+                ];
+                ExecStart =
+                let
                 hostPort = toString searxngPort;
-              in
-              "${lib.getExe pkgs.podman} run --rm --pull=never --name pi-searxng -p 127.0.0.1:${hostPort}:8080 -v ${searxngSettingsFile}:/etc/searxng/settings.yml:ro ${searxngImage}";
-            ExecStop = "-${lib.getExe pkgs.podman} stop -t 10 pi-searxng";
+                in
+                "${lib.getExe pkgs.podman} run --rm --pull=never --name pi-searxng -p 127.0.0.1:${hostPort}:8080 -v ${searxngSettingsFile}:/etc/searxng/settings.yml:ro ${searxngImage}";
+                ExecStop = "-${lib.getExe pkgs.podman} stop -t 10 pi-searxng";
+                };
+                Install.WantedBy = [ "default.target" ];
+              };
+              # The pi wrapper passes ENGRAM_URL=http://127.0.0.1:7437, which stops the
+              # gentle-engram plugin from starting its own server. Without a server every
+              # prompt pays the plugin's fail-and-retry loop, about 9s. MacMini mirrors this
+              # with a launchd agent, because darwin has no user systemd.
+              engram = {
+                Unit = {
+                Description = "Engram HTTP memory server for pi";
+                After = [ "network-online.target" ];
+                Wants = [ "network-online.target" ];
+                };
+                Service = {
+                Type = "simple";
+                Restart = "always";
+                RestartSec = 2;
+                ExecStart = "${lib.getExe self.packages.${system}.engram} serve";
+                };
+                Install.WantedBy = [ "default.target" ];
+              };
+            };
           };
-          Install.WantedBy = [ "default.target" ];
         };
 
-        # The pi wrapper passes ENGRAM_URL=http://127.0.0.1:7437, which stops the
-        # gentle-engram plugin from starting its own server. Without a server every
-        # prompt pays the plugin's fail-and-retry loop, about 9s. MacMini mirrors this
-        # with a launchd agent, because darwin has no user systemd.
-        systemd.user.services.engram = lib.mkIf (!pkgs.stdenv.hostPlatform.isDarwin) {
-          Unit = {
-            Description = "Engram HTTP memory server for pi";
-            After = [ "network-online.target" ];
-            Wants = [ "network-online.target" ];
-          };
-          Service = {
-            Type = "simple";
-            Restart = "always";
-            RestartSec = 2;
-            ExecStart = "${lib.getExe self.packages.${system}.engram} serve";
-          };
-          Install.WantedBy = [ "default.target" ];
-        };
+
 
         home.activation.autoExtDepsInstall = lib.mkIf autoExtDepsInstall.enable (
           inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" "ensureNixConfig" ] ''

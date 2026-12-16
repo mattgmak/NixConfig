@@ -214,7 +214,10 @@
                   };
                   # autoPatchelf reads only buildInputs and nativeBuildInputs.
                   # libcuda.so.1 comes from /run/opengl-driver at runtime.
-                  nativeBuildInputs = [ pkgs.autoPatchelfHook pkgs.patchelf ];
+                  nativeBuildInputs = [
+                    pkgs.autoPatchelfHook
+                    pkgs.patchelf
+                  ];
                   buildInputs = [
                     pkgs.stdenv.cc.cc.lib
                     pkgs.openssl
@@ -248,11 +251,11 @@
               in
               {
                 llama-cpp = goofyCudaLlamaCpp;
-                llama-cpp-prism = llama-cpp-prism;
+                inherit llama-cpp-prism;
 
                 # The fork's CMake project version is 0.3.0; whisper-cpp asks for
                 # 0.6.0 when WHISPER_USE_SYSTEM_LLAMA is on.
-                whisper-cpp = pkgs.whisper-cpp.override { llama-cpp = pkgs.llama-cpp; };
+                whisper-cpp = pkgs.whisper-cpp.override { inherit (pkgs) llama-cpp; };
 
                 # llama-swap from GitHub releases
                 llama-swap = pkgs.runCommand "llama-swap" { } ''
@@ -574,7 +577,6 @@
             ControlPersist yes
             ServerAliveInterval 30
         '';
-
 
         boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
 
