@@ -175,6 +175,113 @@
         ];
       };
 
+      systemd.services.fprintd = {
+        wantedBy = [ "multi-user.target" ];
+        serviceConfig.Type = "simple";
+      };
+      services.fprintd = {
+        enable = true;
+      };
+
+      security.polkit.enable = true;
+      # security.pam.services.gdm-fingerprint = lib.mkIf (config.services.fprintd.enable) {
+      #   text = ''
+      #     auth       required                    pam_shells.so
+      #     auth       requisite                   pam_nologin.so
+      #     auth       requisite                   pam_faillock.so      preauth
+      #     auth       required                    ${pkgs.fprintd}/lib/security/pam_fprintd.so
+      #     auth       optional                    pam_permit.so
+      #     auth       required                    pam_env.so
+      #     auth       [success=ok default=1]      ${pkgs.gdm}/lib/security/pam_gdm.so
+      #     auth       optional                    ${pkgs.gnome-keyring}/lib/security/pam_gnome_keyring.so
+
+      #     account    include                     login
+
+      #     password   required                    pam_deny.so
+
+      #     session    include                     login
+      #     session    optional                    ${pkgs.gnome-keyring}/lib/security/pam_gnome_keyring.so auto_start
+      #   '';
+      # };
+      services.gnome.gnome-keyring.enable = true;
+      programs.seahorse.enable = true;
+      security.pam.services = {
+        # greetd.enableGnomeKeyring = true;
+        # greetd-password.enableGnomeKeyring = true;
+        login = {
+          # fprintAuth = true;
+          enableGnomeKeyring = true;
+        };
+        gdm.enableGnomeKeyring = true;
+        gdm-password.enableGnomeKeyring = true;
+        hyprlock.enableGnomeKeyring = true;
+      };
+      services.dbus.packages = with pkgs; [
+        gnome-keyring
+        gcr_4
+      ];
+
+      # Set your time zone.
+      time.timeZone = "Asia/Hong_Kong";
+
+      # Select internationalisation properties.
+      i18n.defaultLocale = "en_HK.UTF-8";
+
+      # Enable the X11 windowing system.
+      services.xserver.enable = true;
+
+      # Enable the GNOME Desktop Environment.
+      services.displayManager.gdm.enable = true;
+      services.desktopManager.gnome.enable = true;
+
+      # Configure keymap in X11
+      services.xserver.xkb = {
+        layout = "us";
+        variant = "";
+      };
+
+      # Enable sound with pipewire.
+      security.rtkit.enable = true;
+      services.pipewire = {
+        enable = true;
+        alsa.enable = true;
+        alsa.support32Bit = true;
+        pulse.enable = true;
+        jack.enable = true;
+        extraConfig.pipewire."50-combine-stream" = {
+          "context.modules" = [
+            {
+              name = "libpipewire-module-combine-stream";
+              args = {
+                "combine.mode" = "sink";
+                "node.name" = "combined_sink";
+                "node.description" = "All Connected Outputs";
+                "combine.props" = {
+                  "audio.position" = [
+                    "FL"
+                    "FR"
+                  ];
+                };
+                "stream.rules" = [
+                  {
+                    matches = [
+                      {
+                        "media.class" = "Audio/Sink";
+                      }
+                    ];
+                    actions = {
+                      "create-stream" = { };
+                    };
+                  }
+                ];
+              };
+            }
+          ];
+        };
+      };
+
+      security.sudo.enable = true;
+
       programs.gpu-screen-recorder.enable = true;
 
       services.gvfs.enable = true;

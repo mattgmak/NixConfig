@@ -84,7 +84,9 @@
       writableExtensions = [
         "pi-permission-system" # permission audit trail: writes logs/ beside its config
       ];
-      writablePresent = lib.filter (name: lib.elem name (compiledExtensions ++ repoExtensionNames)) writableExtensions;
+      writablePresent = lib.filter (
+        name: lib.elem name (compiledExtensions ++ repoExtensionNames)
+      ) writableExtensions;
       writableSource =
         name:
         if lib.elem name compiledExtensions then
@@ -110,7 +112,8 @@
         let
           src = writableSource name;
           top = writableList name "";
-          link = entry:
+          link =
+            entry:
             if top.${entry} == "directory" then
               ''
                 mkdir -p $out/${name}/${entry}
@@ -143,10 +146,12 @@
       # Same guard as the overlay in overlays.nix: only the compiled binary's systems
       # run from the store tree. Elsewhere the plain binary keeps reading the repo tree.
       piAgentExtensions =
-        if builtins.elem system [
-          "x86_64-linux"
-          "aarch64-darwin"
-        ] then
+        if
+          builtins.elem system [
+            "x86_64-linux"
+            "aarch64-darwin"
+          ]
+        then
           piExtensionsDir
         else
           config.lib.file.mkOutOfStoreSymlink extensionsDir;
@@ -179,16 +184,17 @@
       ];
 
       # The shared list as an attrset, every name mapped to its path in ~/.pi/agent.
-      agentSharedFiles = lib.listToAttrs (map (
-        path: lib.nameValuePair path "${config.home.homeDirectory}/.pi/agent/${path}"
-      ) agentSharedPaths);
+      agentSharedFiles = lib.listToAttrs (
+        map (path: lib.nameValuePair path "${config.home.homeDirectory}/.pi/agent/${path}") agentSharedPaths
+      );
 
       # Activation entry that fills `dir` from agentSharedPaths plus `overrides`.
       # An agent dir is a real directory, never a store symlink: pi writes sessions,
       # cache and auth.json into it at run time. A nested path needs its parent dir
       # first, so the app keeps a writable place beside the link. An override value of
       # null drops a name when a deeper entry takes its place.
-      agentDir = dir: overrides:
+      agentDir =
+        dir: overrides:
         let
           entries = lib.filterAttrs (_: source: source != null) (agentSharedFiles // overrides);
           paths = lib.attrNames entries;
@@ -207,9 +213,13 @@
               run mkdir -p ${path}
             ''
           ) parents;
-          lines = [ "run mkdir -p ${lib.escapeShellArg dir}" ]
-            ++ parentLines
-            ++ map (path: "run ln -sfn ${lib.escapeShellArg entries.${path}} ${lib.escapeShellArg "${dir}/${path}"}") paths;
+          lines = [
+            "run mkdir -p ${lib.escapeShellArg dir}"
+          ]
+          ++ parentLines
+          ++ map (
+            path: "run ln -sfn ${lib.escapeShellArg entries.${path}} ${lib.escapeShellArg "${dir}/${path}"}"
+          ) paths;
         in
         inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ] (lib.concatStringsSep "\n" lines);
 
@@ -261,15 +271,18 @@
       # Subagent definitions for the loadout. pi-interactive-subagents hands the frontmatter
       # model to the child pi as --model, which bypasses enabledModels, so every model line
       # gets rewritten to loadout.model. The rest of each file stays as the repo defines it.
-      piLocalAgents = pkgs.runCommand "pi-local-agents" {
-        src = ./agents;
-        inherit (loadout) model;
-      } ''
-        mkdir -p $out
-        for f in $src/*.md; do
-          sed "s|^model:.*|model: $model|" "$f" > "$out/$(basename "$f")"
-        done
-      '';
+      piLocalAgents =
+        pkgs.runCommand "pi-local-agents"
+          {
+            src = ./agents;
+            inherit (loadout) model;
+          }
+          ''
+            mkdir -p $out
+            for f in $src/*.md; do
+              sed "s|^model:.*|model: $model|" "$f" > "$out/$(basename "$f")"
+            done
+          '';
 
       # Second binary on the same compiled package, same shape as pi-stock. The
       # derivation now lives in dendritic/packages/pi-local.nix as piLocal, so the
@@ -313,7 +326,10 @@
       # active load keeps its dir mtime fresh, so the 5 minute floor skips it.
       podmanLoadImage = pkgs.writeShellApplication {
         name = "pi-podman-load-image";
-        runtimeInputs = with pkgs; [ coreutils podman ];
+        runtimeInputs = with pkgs; [
+          coreutils
+          podman
+        ];
         text = ''
           d="''${XDG_DATA_HOME:-$HOME/.local/share}/containers/storage/overlay/tempdirs"
           if [ -d "$d" ]; then
@@ -745,61 +761,61 @@
 
         systemd = {
           user = {
-            services = {
+            services = lib.mkIf (!pkgs.stdenv.hostPlatform.isDarwin) {
               crawl4ai = {
                 Unit = {
-                Description = "Crawl4AI fetch server for pi-web-access";
-                After = [ "network-online.target" ];
-                Wants = [ "network-online.target" ];
-                StartLimitIntervalSec = "30min";
-                StartLimitBurst = 5;
+                  Description = "Crawl4AI fetch server for pi-web-access";
+                  After = [ "network-online.target" ];
+                  Wants = [ "network-online.target" ];
+                  StartLimitIntervalSec = "30min";
+                  StartLimitBurst = 5;
                 };
                 Service = {
-                Type = "simple";
-                Restart = "on-failure";
-                RestartSec = "30s";
-                TimeoutStartSec = "10min";
-                # --replace breaks rootless podman pasta port forwarding (host gets RST).
-                ExecStartPre = [
-                "-${lib.getExe podmanLoadImage} ${crawl4aiImage} ${crawl4aiImageDrv}"
-                "-${lib.getExe pkgs.podman} rm -f pi-crawl4ai"
-                ];
-                ExecStart =
-                let
-                hostPort = toString crawl4aiPort;
-                in
-                # The pool monitor reports host memory (89% from the resident model server),
-                # so cap the container to keep crawl4ai's browsers from adding to the pressure.
-                "${lib.getExe pkgs.podman} run --rm --pull=never --name pi-crawl4ai --memory=6g --shm-size=1g -p 127.0.0.1:${hostPort}:11235 -e CRAWL4AI_API_TOKEN=${crawl4aiApiToken} ${crawl4aiImage}";
-                ExecStop = "-${lib.getExe pkgs.podman} stop -t 10 pi-crawl4ai";
+                  Type = "simple";
+                  Restart = "on-failure";
+                  RestartSec = "30s";
+                  TimeoutStartSec = "10min";
+                  # --replace breaks rootless podman pasta port forwarding (host gets RST).
+                  ExecStartPre = [
+                    "-${lib.getExe podmanLoadImage} ${crawl4aiImage} ${crawl4aiImageDrv}"
+                    "-${lib.getExe pkgs.podman} rm -f pi-crawl4ai"
+                  ];
+                  ExecStart =
+                    let
+                      hostPort = toString crawl4aiPort;
+                    in
+                    # The pool monitor reports host memory (89% from the resident model server),
+                    # so cap the container to keep crawl4ai's browsers from adding to the pressure.
+                    "${lib.getExe pkgs.podman} run --rm --pull=never --name pi-crawl4ai --memory=6g --shm-size=1g -p 127.0.0.1:${hostPort}:11235 -e CRAWL4AI_API_TOKEN=${crawl4aiApiToken} ${crawl4aiImage}";
+                  ExecStop = "-${lib.getExe pkgs.podman} stop -t 10 pi-crawl4ai";
                 };
                 Install.WantedBy = [ "default.target" ];
               };
               # Granian binds :::8080 and ignores server.bind_address; loopback-only via host publish.
               searxng = {
                 Unit = {
-                Description = "SearXNG metasearch server for pi-web-access";
-                After = [ "network-online.target" ];
-                Wants = [ "network-online.target" ];
-                StartLimitIntervalSec = "30min";
-                StartLimitBurst = 5;
+                  Description = "SearXNG metasearch server for pi-web-access";
+                  After = [ "network-online.target" ];
+                  Wants = [ "network-online.target" ];
+                  StartLimitIntervalSec = "30min";
+                  StartLimitBurst = 5;
                 };
                 Service = {
-                Type = "simple";
-                Restart = "on-failure";
-                RestartSec = "30s";
-                TimeoutStartSec = "10min";
-                # --replace breaks rootless podman pasta port forwarding (host gets RST).
-                ExecStartPre = [
-                "-${lib.getExe podmanLoadImage} ${searxngImage} ${searxngImageDrv}"
-                "-${lib.getExe pkgs.podman} rm -f pi-searxng"
-                ];
-                ExecStart =
-                let
-                hostPort = toString searxngPort;
-                in
-                "${lib.getExe pkgs.podman} run --rm --pull=never --name pi-searxng -p 127.0.0.1:${hostPort}:8080 -v ${searxngSettingsFile}:/etc/searxng/settings.yml:ro ${searxngImage}";
-                ExecStop = "-${lib.getExe pkgs.podman} stop -t 10 pi-searxng";
+                  Type = "simple";
+                  Restart = "on-failure";
+                  RestartSec = "30s";
+                  TimeoutStartSec = "10min";
+                  # --replace breaks rootless podman pasta port forwarding (host gets RST).
+                  ExecStartPre = [
+                    "-${lib.getExe podmanLoadImage} ${searxngImage} ${searxngImageDrv}"
+                    "-${lib.getExe pkgs.podman} rm -f pi-searxng"
+                  ];
+                  ExecStart =
+                    let
+                      hostPort = toString searxngPort;
+                    in
+                    "${lib.getExe pkgs.podman} run --rm --pull=never --name pi-searxng -p 127.0.0.1:${hostPort}:8080 -v ${searxngSettingsFile}:/etc/searxng/settings.yml:ro ${searxngImage}";
+                  ExecStop = "-${lib.getExe pkgs.podman} stop -t 10 pi-searxng";
                 };
                 Install.WantedBy = [ "default.target" ];
               };
@@ -809,23 +825,21 @@
               # with a launchd agent, because darwin has no user systemd.
               engram = {
                 Unit = {
-                Description = "Engram HTTP memory server for pi";
-                After = [ "network-online.target" ];
-                Wants = [ "network-online.target" ];
+                  Description = "Engram HTTP memory server for pi";
+                  After = [ "network-online.target" ];
+                  Wants = [ "network-online.target" ];
                 };
                 Service = {
-                Type = "simple";
-                Restart = "always";
-                RestartSec = 2;
-                ExecStart = "${lib.getExe self.packages.${system}.engram} serve";
+                  Type = "simple";
+                  Restart = "always";
+                  RestartSec = 2;
+                  ExecStart = "${lib.getExe self.packages.${system}.engram} serve";
                 };
                 Install.WantedBy = [ "default.target" ];
               };
             };
           };
         };
-
-
 
         home.activation.autoExtDepsInstall = lib.mkIf autoExtDepsInstall.enable (
           inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" "ensureNixConfig" ] ''
@@ -836,9 +850,8 @@
         # Runs after the deps install, because that install discards untracked vendor
         # files. The link itself is such a file, so a later install must not win.
         home.activation.linkPiPowerlineTheme =
-          inputs.home-manager.lib.hm.dag.entryAfter (
-            [ "writeBoundary" ] ++ lib.optional autoExtDepsInstall.enable "autoExtDepsInstall"
-          )
+          inputs.home-manager.lib.hm.dag.entryAfter
+            ([ "writeBoundary" ] ++ lib.optional autoExtDepsInstall.enable "autoExtDepsInstall")
             ''
               mkdir -p ${lib.escapeShellArg "${extensionsDir}/pi-powerline-footer"}
               ln -sfn ${lib.escapeShellArg piPowerlineThemeFile} ${lib.escapeShellArg "${extensionsDir}/pi-powerline-footer/theme.json"}
@@ -910,10 +923,14 @@
           if clipboardPasteImageKeys == [ "ctrl+v" ] then
             config.lib.file.mkOutOfStoreSymlink "${piAgentRoot}/keybindings.json"
           else
-            pkgs.writeText "pi-keybindings.json" (builtins.toJSON (
-              builtins.fromJSON (builtins.readFile ./keybindings.json)
-              // { "app.clipboard.pasteImage" = clipboardPasteImageKeys; }
-            ));
+            pkgs.writeText "pi-keybindings.json" (
+              builtins.toJSON (
+                builtins.fromJSON (builtins.readFile ./keybindings.json)
+                // {
+                  "app.clipboard.pasteImage" = clipboardPasteImageKeys;
+                }
+              )
+            );
         home.file.".pi/agent/agents".source = config.lib.file.mkOutOfStoreSymlink "${piAgentRoot}/agents";
         # pr-monitor reads the user-global config, not an agent-dir file, so all three
         # loadouts share this one link. Watch tuning stays in the repo.
