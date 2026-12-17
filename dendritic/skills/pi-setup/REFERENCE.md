@@ -187,7 +187,7 @@ Cline has no first-party pi package. Three community packages register Cline as 
 
 | Package | Version | Weekly downloads | Verdict |
 |---------|---------|------------------|---------|
-| `pi-clinepass-provider` (jellydn) | 1.7.0, 2 Nov 2026 | 280 | Chosen: CI, per-module unit tests, `npm run test:e2e` against the live gateway, `npm run check:catalog` diff against Cline's `recommended-models` feed, 0 dependencies and 2 peers, explicit `cline-pass/deepseek-v4.1-flash-1017` id |
+| `pi-clinepass-provider` (jellydn) | 1.7.0, 2 Nov 2026 | 280 | Chosen: CI, per-module unit tests, `npm run test:e2e` against the live gateway, `npm run check:catalog` diff against Cline's `recommended-models` feed, 0 dependencies and 2 peers, explicit `cline-pass/deepseek-v4.1-flash-1214` id |
 | `@maxpaulus/pi-cline` | 0.9.1, 14 Aug 2026 | 47 | Also registers the `cline` provider and `/cline-org`. Reads the live `clinePass` list with a bundled fallback. Last publish sits three months before the pick |
 | `pi-clinepass` (fifidayone) | 0.1.7, 1 Oct 2026 | 47 | Reports the 5-hour, weekly, and monthly plan caps plus price calibration. README shows `npm test` and `npm run typecheck`, with no CI badge |
 
@@ -195,7 +195,7 @@ The earlier removal (d308592) came from compile scoping, not from a defect.
 
 Auth sources, tried in order: `CLINE_API_KEY`, `~/.cline/data/settings/providers.json` (WorkOS OAuth from the Cline CLI), then `~/.pi/agent/auth.json`. The repo secret is `secrets/cline-api-key.age`. `CLINE_API_BASE` overrides the endpoint, default `https://api.cline.bot`.
 
-Model ids sit under provider `clinepass` with a `cline-pass/` model prefix: `pi --model clinepass/cline-pass/deepseek-v4.1-flash-1017`.
+Model ids sit under provider `clinepass` with a `cline-pass/` model prefix: `pi --model clinepass/cline-pass/deepseek-v4.1-flash-1214`.
 
 ### Balance virtual model (4 Nov 2026)
 
@@ -205,7 +205,7 @@ Model ids sit under provider `clinepass` with a `cline-pass/` model prefix: `pi 
 |-------|----------------|-------------|
 | Command Code GOAT | `commandcode/deepseek/deepseek-v4.1-flash` | `GET https://api.commandcode.ai/alpha/billing/credits` |
 | OpenCode Go | `opencode-go/deepseek-v4.1-flash` | `GET https://opencode.ai/zen/go/v1/usage` |
-| ClinePass | `clinepass/cline-pass/deepseek-v4.1-flash-1017` | `GET https://api.cline.bot/api/v1/users/me/plan/usage-limits` |
+| ClinePass | `clinepass/cline-pass/deepseek-v4.1-flash-1214` | `GET https://api.cline.bot/api/v1/users/me/plan/usage-limits` |
 
 Each probe returns the percentage used in the tightest window. Command Code also reports remaining credits, and a balance under `$0.01` marks that route exhausted. Probes run when the extension loads and refresh at most once per minute. `route()` reads the cache, so a slow API never blocks a request beyond the first one.
 
