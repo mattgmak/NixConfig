@@ -64,7 +64,7 @@ const ROUTES: readonly Route[] = [
   {
     key: "clinepass",
     provider: "clinepass",
-    modelId: "cline-pass/deepseek-v4.1-flash-1017",
+    modelId: "cline-pass/deepseek-v4.1-flash-1214",
     secret: () => apiKey("CLINE_API_KEY", "clinepass", "cline"),
     probe: clinepassQuota,
   },
