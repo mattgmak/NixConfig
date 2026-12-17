@@ -3,10 +3,10 @@
  * that serves DeepSeek V4.1 Flash.
  *
  * Register `balance/deepseek-v4.1-flash` as a virtual model. `route` picks the
- * least used route on the first request and keeps it for the whole session. A
+ * best route on the first request and keeps it for the whole session. A
  * route changes only when it exhausts or fails, because every switch costs a
- * prompt-cache miss. Between routes of similar usage, `route` prefers the one
- * whose quota expires soonest.
+ * prompt-cache miss. Ranking weighs monthly usage against days until the
+ * monthly reset, so a cycle that ends soon gets used first.
  *
  * /balanced-usage prints every window of every route plus the route it picks.
  * /balanced-route prints the route the current session uses.
@@ -34,9 +34,6 @@ const CACHE_TTL_MS = 60_000;
 const FIRST_WAIT_MS = 4_000;
 const FALLBACK_COOLDOWN_MS = 600_000;
 const UNKNOWN_PERCENT = 100.5;
-
-/** Within this percentage gap, the route whose quota resets first wins. */
-const RESET_TIE_PCT = 10;
 
 interface Route {
   key: QuotaKey;
@@ -95,33 +92,38 @@ function percentOf(quotas: Quotas, key: QuotaKey): number {
   return quotas[key]?.usedPercent ?? UNKNOWN_PERCENT;
 }
 
-/** Reset time of the window that sets `usedPercent`, or null when unknown. */
-function tightestReset(quota: ProviderQuota | undefined): number | null {
-  let percent = -1;
-  let reset: number | null = null;
-  for (const window of quota?.windows ?? []) {
-    if (window.percent > percent && window.resetAt !== null) {
-      percent = window.percent;
-      reset = window.resetAt;
-    }
-  }
-  return reset;
+/**
+ * Monthly usage when the provider reports it, else the tightest window. The
+ * monthly cycle is the pool that ends, so its usage carries the ranking.
+ */
+function monthlyPercent(quota: ProviderQuota | undefined): number {
+  const monthly = quota?.windows.find((window) => window.kind === "monthly");
+  return monthly?.percent ?? quota?.usedPercent ?? UNKNOWN_PERCENT;
 }
 
+/** Reset time of the monthly window, or null when unknown. */
+function monthlyReset(quota: ProviderQuota | undefined): number | null {
+  return quota?.windows.find((window) => window.kind === "monthly")?.resetAt ?? null;
+}
+
+/** Time constant of the reset pull, in days. Smaller concentrates harder. */
+const RESET_TAU_DAYS = 7;
+
 /**
- * Order two routes. Usage decides first. Inside a small gap, the route whose
- * quota expires soonest wins, so its remaining allowance gets used instead of
- * expiring.
+ * Ranking score, low first. Unused monthly quota times an exponential of
+ * days until the monthly reset. A route near its reset scores far below the
+ * rest, so routing floods it until the quota runs out or the reset lands.
+ * Unknown reset counts as 30 days.
  */
+function routeScore(quota: ProviderQuota | undefined): number {
+  const percent = monthlyPercent(quota);
+  const reset = monthlyReset(quota);
+  const days = reset === null ? 30 : Math.max(0, (reset - Date.now()) / 86_400_000);
+  return (100 - percent) * Math.exp(days / RESET_TAU_DAYS);
+}
+
 function compareRoutes(a: Route, b: Route, quotas: Quotas): number {
-  const pa = percentOf(quotas, a.key);
-  const pb = percentOf(quotas, b.key);
-  const gap = pa - pb;
-  if (Math.abs(gap) > RESET_TIE_PCT) return gap;
-  const ra = tightestReset(quotas[a.key]);
-  const rb = tightestReset(quotas[b.key]);
-  if (ra !== null && rb !== null && ra !== rb) return ra - rb;
-  return gap;
+  return routeScore(quotas[a.key]) - routeScore(quotas[b.key]);
 }
 
 function sleep(ms: number): Promise<void> {
