@@ -587,7 +587,7 @@ A change that ships code also ships proof of its effect. The lane captures the s
 
 A lane runs `scripts/preflight-evidence.sh` before the first capture, and pastes its four checks. A `FOREIGN` line names another checkout, so the device proves nothing.
 
-`work-mode=direct` is the one exception: the lane captures its own Android still with no ask, and the still serves no review. Read `## Work mode`.
+`work-mode=direct` is the one exception: the lane captures its own Android still with no ask, and the still serves no review. That still comes from the lane's own emulator instance. Read `## Work mode`.
 
 ### Simulator access
 
@@ -670,6 +670,10 @@ A fleet that answers with a booted target ends the search. The Android emulator 
 A fallback names four facts in the body: the reason with the fleet error string, the device as
 `android-emulator:<avd>`, the bundle check, and the Metro url. Read `reference/evidence.md` for
 the detection signals and the preflight commands.
+
+A fallback runs on the lane's own emulator instance and serial. Never point `adb` at a device the
+user connected. Use no user phone serial. This holds when you resume or steer a lane onto an `adb`
+target.
 
 ### Where the evidence lives
 
@@ -779,9 +783,16 @@ Per change:
 A `direct` change writes no Linear record, opens no pull request, and spawns no review. Read
 section 13 for the removal and the kill.
 
-Evidence: in `direct` mode a lane captures its own still on the Android emulator of this host,
-with no user ask. The still serves visual verification, not a review gate. The lane looks at the
-still, states what it sees, and fixes a fault before it reports.
+Evidence: in `direct` mode a lane captures its own still on its own Android emulator instance of
+this host, with no user ask. The still serves visual verification, not a review gate. The lane
+looks at the still, states what it sees, and fixes a fault before it reports.
+
+- A direct lane uses its own device only. Lease an iOS simulator through manzanas, or start its
+  own Android emulator instance and serial for its own worktree.
+- Never run `adb` against a device the user connected. That rule covers install, launch, logcat,
+  tap, screenshot, port reverse, and `adb shell`. Name no user phone serial.
+- The same rule applies when a resume or steer message points a lane at an `adb` target. Check the
+  serial first, and stop when it is a user phone.
 
 - Route: the dev server of the lane worktree, plus the AVD on this host. Read the **Metro port**
   rule in `## Sandbox dev`. Each worktree gets its own port, and `dev:mock` passes it as
@@ -801,8 +812,8 @@ A `direct` lane owns its own sandbox and its own stills.
 - The lane kills every window it opened before it reports, and proves the ports are free.
 - The lane reads its own Metro port from `pnpm sandbox:status`, as the **Metro port** rule says. It
   never stops the Metro of another worktree.
-- The lane boots the AVD it needs and captures the stills itself. It reads each still and fixes a
-  fault before it reports.
+- The lane starts its own AVD instance, with its own serial, and captures the stills itself. It
+  reads each still and fixes a fault before it reports.
 - The lane stops the sandbox it started. It leaves no service behind.
 - `work-mode=standard` keeps the old rule: a lane runs neither action.
 
@@ -930,10 +941,12 @@ tmux new-window -d -t sandbox-dev -n emu -c "$PWD" \
 
 `$SDK` is the sdk path in `apps/tcm-app/android/local.properties`. The tmux server carries no `ANDROID_HOME`, so the emulator stops with `FATAL | Cannot find AVD system path` when the prefix is absent.
 
+This route runs the lane's own emulator instance only. Never target a device the user connected over `adb`. Add `-s <serial>` to every `adb` call in this section.
+
 Wait for the boot in one blocking command:
 
 ```bash
-adb wait-for-device && adb shell \
+adb -s <serial> wait-for-device && adb -s <serial> shell \
   'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done; echo booted'
 ```
 
@@ -941,14 +954,14 @@ The emulator reaches the sandbox through `adb reverse` on each loopback port. Re
 
 ```bash
 for p in <metroPort> <convexPort> <sitePort> <backendPort> <issuerPort>; do
-  adb reverse tcp:$p tcp:$p
+  adb -s <serial> reverse tcp:$p tcp:$p
 done
 ```
 
 Then start the app on the Metro url:
 
 ```bash
-adb shell am start -a android.intent.action.VIEW \
+adb -s <serial> shell am start -a android.intent.action.VIEW \
   -d "exp+easy-tcm://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A<metroPort>"
 ```
 

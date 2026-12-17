@@ -52,6 +52,8 @@ A fallback to the Android emulator needs four things in the report and in the bo
 
 Name the route in the Evidence block. A reviewer must know which device drew the frame.
 
+A lane never runs `adb` against a phone the user connected. Capture from the lane's own emulator instance and serial. This applies when a resume or steer message names an `adb` target: check the serial first, and stop when it is a user phone.
+
 ### Dashboard stills
 
 The dashboard is a web app, so it takes no simulator. Drive it with the bladebro MCP server, which carries its own Chromium. A lane needs no local Chrome binary and installs no browser package.
