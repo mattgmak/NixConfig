@@ -817,6 +817,10 @@ A `direct` lane owns its own sandbox and its own stills.
 - The lane stops the sandbox it started. It leaves no service behind.
 - `work-mode=standard` keeps the old rule: a lane runs neither action.
 
+Commit is part of the change. A direct lane commits its coherent change before it reports. This
+also applies in a shared base worktree or on a resumed branch. An uncommitted working tree is a
+defect. The lane merges nothing, and it pushes only when the user asks.
+
 The gate list does not change. A direct merge runs `pnpm check-types`, `pnpm biome check --write`,
 and the package tests before it merges.
 
