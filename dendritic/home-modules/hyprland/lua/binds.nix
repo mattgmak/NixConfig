@@ -81,6 +81,7 @@ let
     (bind "SUPER + SHIFT + C" "hl.dsp.exec_cmd(\"hyprpicker -a\")" null)
     (bind "ALT + N" "hl.dsp.global(\"caelestia:clearNotifs\")" null)
     (bind "ALT + B" "hl.dsp.exec_cmd(\"caelestia shell drawers toggle sidebar\")" null)
+    (bind "ALT + period" "hl.dsp.exec_cmd(\"caelestia shell notifsAction invokeLatest\")" null)
     (bind "SUPER + R" "hl.dsp.exec_cmd(\"zen-beta\")" null)
     (bind "SUPER + E" "hl.dsp.exec_cmd(\"${ramsayTerm}\")" null)
     (bind "SUPER + W" "hl.dsp.exec_cmd(\"ghostty --class=com.mitchellh.ghostty.w\")" null)

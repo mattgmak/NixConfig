@@ -11,6 +11,22 @@
     let
       system = pkgs.stdenv.hostPlatform.system;
 
+      # Alt + . runs the newest notification's first action, like clicking its popup.
+      # The shell exposes no IPC for this, so the handler is patched into Shortcuts.qml.
+      patchedShell =
+        (inputs.caelestia-shell.packages.${system}.with-cli.override {
+          caelestia-cli = patchedCli;
+        }).overrideAttrs
+          (
+            old: {
+              patchPhase =
+                (old.patchPhase or "")
+                + ''
+                  sed -i '$ s/^}$/\n    IpcHandler {\n        function invokeLatest(): void {\n            const l = Notifs.list\n            const n = l[l.length - 1]\n            if (n \&\& n.actions.length > 0)\n                n.actions[0].invoke()\n        }\n\n        target: "notifsAction"\n    }\n}/' modules/Shortcuts.qml
+                '';
+            }
+          );
+
       # Workarounds for caelestia-dots/shell#2096: export the pretend version, and
       # send gpu-screen-recorder's output to DEVNULL. The recorder inherits the
       # shell's stderr pipe; when caelestia exits the pipe closes and the recorder
@@ -40,9 +56,7 @@
         };
         caelestia = {
           enable = true;
-          package = inputs.caelestia-shell.packages.${system}.with-cli.override {
-          caelestia-cli = patchedCli;
-          };
+          package = patchedShell;
           systemd.enable = false;
           settings = {
           appearance.font = {
