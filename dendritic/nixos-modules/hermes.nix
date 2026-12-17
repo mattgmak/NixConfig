@@ -434,6 +434,12 @@
               fail_closed = true;
             }
           ];
+          # Pin equals HALOGEN_CTX (131072), so the window matches the engine.
+          # compression.threshold_tokens below is the real trigger dial: the
+          # trigger is min(0.75 * pin, threshold_tokens), and the cap only
+          # lowers it. Keep the cap near 0.73 * HALOGEN_CTX. The local estimator
+          # counts utf8_bytes/4 and under-counts the halogen tokenizer, so a pin
+          # sized trigger overflowed first: 132k-token 400s on media-man.
           model = {
             provider = "custom";
             default = "halogen-qwen4-heretic";
@@ -542,12 +548,16 @@
             bank_id = "hermes-main";
           };
           # Built-in compressor tuning. A sub-512K window floors threshold at
-          # 0.75, so compaction fires at 98304 tokens here. protect_first_n = 0
+          # 0.75 and never raises it, so threshold_tokens is the only dial that
+          # moves the trigger down. Compaction fires at 96256 tokens here, which
+          # leaves 1.36x of estimator margin under the 131072 ceiling.
+          # protect_first_n = 0
           # keeps only the system prompt plus the rolling summary, and three real
           # user turns stay verbatim so bulky tool output cannot evict them.
           compression = {
             enabled = true;
             threshold = 0.75;
+            threshold_tokens = 96256;
             min_tail_user_messages = 3;
             protect_first_n = 0;
             hygiene_max_turn_hold_seconds = 300;
