@@ -36,7 +36,7 @@
               };
               "${newPhoneName}" = {
                 id = "M2AD4LO-2NGIORW-VNCEI7E-JL422PI-3UUQIIG-YQBKEV7-LF7SWBQ-ELMI6Q7";
-                addresses = [ "tcp://nothingoofy:22000" ];
+                addresses = [ "tcp://nothinggoofy:22000" ];
                 autoAcceptFolders = autoAccept;
               };
             }
