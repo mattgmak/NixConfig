@@ -3,6 +3,7 @@ name: researcher
 description: Web researcher — searches the web and synthesizes findings
 tools: web_search, fetch_content, safe_bash
 model: commandcode/tencent/hy4-flash
+alt_models: commandcode/reflection/beam-contributor:free, opencode-go/subq-savant-1.4-free, commandcode/stealth/glyph-cluster:free, opencode-go/iceman-contributor-free, commandcode/stealth/crux-alpha:free, commandcode/recursive/flint-v1.1:free, balance/deepseek-v4.1-flash
 thinking: medium
 system-prompt: append
 auto-exit: true

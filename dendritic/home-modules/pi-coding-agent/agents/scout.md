@@ -3,6 +3,7 @@ name: scout
 description: Fast codebase recon — explores files, finds patterns, maps architecture
 tools: read, grep, find, ls, bash, todo
 model: commandcode/tencent/hy4-flash
+alt_models: commandcode/reflection/beam-contributor:free, opencode-go/subq-savant-1.4-free, commandcode/stealth/glyph-cluster:free, opencode-go/iceman-contributor-free, commandcode/stealth/crux-alpha:free, commandcode/recursive/flint-v1.1:free, balance/deepseek-v4.1-flash
 thinking: low
 session-mode: lineage-only
 permission:
