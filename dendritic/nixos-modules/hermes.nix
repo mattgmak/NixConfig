@@ -721,9 +721,11 @@
       # root-owned token keeps the gate honest. The NixConfig mirror and clone
       # go away with the hermes user: the deploy scripts now read
       # /home/agent/NixConfig, the one checkout.
+      # agentPackage ships the hermes CLI (same package the gateway unit runs) on the system PATH.
       environment.systemPackages = [
         pkgs.createWorktree
         pkgs.ramsayDeploy
+        agentPackage
       ];
 
       services.hermes-webui = {
