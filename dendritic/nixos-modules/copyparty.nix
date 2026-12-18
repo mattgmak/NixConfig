@@ -34,6 +34,9 @@
           xff-hdr = "X-Forwarded-For";
           xff-src = "127.0.0.1";
           rproxy = 1;
+          # Index DB (up2k.db): [search] tab, dedup and unpost need it; e2ts parses ID3/EXIF tags.
+          e2dsa = true;
+          e2ts = true;
         };
 
         volumes."/" = {
