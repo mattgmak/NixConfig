@@ -22,7 +22,7 @@
               patchPhase =
                 (old.patchPhase or "")
                 + ''
-                  sed -i '$ s/^}$/\n    IpcHandler {\n        function invokeLatest(): void {\n            const l = Notifs.list\n            const n = l[l.length - 1]\n            if (n \&\& n.actions.length > 0)\n                n.actions[0].invoke()\n        }\n\n        target: "notifsAction"\n    }\n}/' modules/Shortcuts.qml
+                  sed -i '$ s/^}$/\n    IpcHandler {\n        function invokeLatest(): void {\n            const l = Notifs.notClosed\n            const n = l[0]\n            if (n \&\& n.actions.length > 0)\n                n.actions[0].invoke()\n        }\n\n        target: "notifsAction"\n    }\n}/' modules/Shortcuts.qml
                 '';
             }
           );
