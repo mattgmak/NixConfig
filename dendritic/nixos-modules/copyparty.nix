@@ -46,8 +46,9 @@
           e2ts = true;
           # Dedup duplicates on upload; ext4 has no reflinks, and hardlinks stay
           # real files for the rclone/WebDAV clients (symlinks would leak them).
+          # CLI/conf flag is hardlink-only (dash); volflag form is hardlinkonly.
           dedup = true;
-          hardlinkonly = true;
+          hardlink-only = true;
           # Pregen jpeg+webm thumbs at startup (no audio transcodes) and keep
           # the cache ~1y instead of the 1w default; startup scan gets slower.
           th-pregen = "j,w";
