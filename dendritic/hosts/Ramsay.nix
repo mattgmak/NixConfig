@@ -332,6 +332,10 @@ in
               HALOGEN_VISION_TOWER = "1";
               HALOGEN_CTX = "131072";
               HALOGEN_MAX_TOK = "16384";
+              # The image bakes HALOGEN_MAX_TOKENS_CAP=65536. Hermes pins
+              # max_tokens to the 131072 context, so the 400 killed every
+              # compression call and the media-man session growth-looped.
+              HALOGEN_MAX_TOKENS_CAP = "131072";
               # Eight slots keep every request drafted: HALOGEN_CONC_MODE drafts
               # up to 8 and serves 9 to 16 without it.
               HALOGEN_KV_SLOTS = "8";
