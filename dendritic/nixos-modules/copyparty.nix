@@ -4,9 +4,16 @@
 {
   flake.nixosModules.copyparty = moduleWithSystem (
     perSystem@{ self' }:
-    { config, ... }:
+    {
+      config,
+      pkgs,
+      ...
+    }:
     let
       mv = perSystem.self'.legacyPackages.mv;
+      # Stylix rice: browser-side CSS built from the da-one-ocean palette
+      # (dendritic/nixos-modules/style/style.nix); store path is world-readable.
+      stylixCss = pkgs.writeText "copyparty-stylix.css" (builtins.readFile ./copyparty-stylix.css);
     in
     {
       imports = [ inputs.copyparty.nixosModules.default ];
@@ -37,16 +44,38 @@
           # Index DB (up2k.db): [search] tab, dedup and unpost need it; e2ts parses ID3/EXIF tags.
           e2dsa = true;
           e2ts = true;
+          # Dedup duplicates on upload; ext4 has no reflinks, and hardlinks stay
+          # real files for the rclone/WebDAV clients (symlinks would leak them).
+          dedup = true;
+          hardlinkonly = true;
+          # Pregen jpeg+webm thumbs at startup (no audio transcodes) and keep
+          # the cache ~1y instead of the 1w default; startup scan gets slower.
+          th-pregen = "j,w";
+          th-maxage = 31536000;
+          # Rice: classic-dark base reskinned by copyparty-stylix.css (da-one-ocean).
+          theme = 0;
+          css-browser = "${stylixCss}";
         };
 
         volumes."/" = {
           path = "/mnt/2TBSeagateHDD/copyparty";
           access.A = [ "goofy" ];
           # WebDAV (rclone, etc.) editing files expects delete-on-replace semantics; see copyparty README §webdav.
-          flags.daw = true;
+          # Group-own uploads so agent/rclone mounts can write (gid must be a
+          # group the copyparty user belongs to; uid volflags need root).
+          flags = {
+            daw = true; # delete-on-replace for WebDAV editors
+            gid = 100;
+            chmod_f = "664";
+            chmod_d = "775";
+          };
         };
 
       };
+
+      # Media on sdb is uid 1000 / gid 100 (users); join that group so the
+      # gid/chmod volflags below can hand uploads back to the rclone clients.
+      users.users.copyparty.extraGroups = [ "users" ];
 
       age.secrets.copyparty-goofy-pass = {
         file = ../../secrets/copyparty-goofy-pass.age;

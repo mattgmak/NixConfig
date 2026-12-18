@@ -1,0 +1,83 @@
+/* copyparty stylix rice — base16 "Da One Ocean" (dark)
+ * Palette source: dendritic/nixos-modules/style/style.nix
+ *   (stylix.base16Scheme = da-one-ocean.yaml); keep in sync when it changes.
+ * copyparty browser.css reads these vars on :root (and html.<theme> classes);
+ * we pin the dark side and let --theme 0 provide the structure.
+ *
+ * base00 #171726  base01 #22273d  base02 #525866  base03 #878d96
+ * base04 #c8c8c8  base05 #ffffff  base08 #fa7883  base09 #ffc387
+ * base0A #ff9470  base0B #98c379  base0C #8af5ff  base0D #6bb8ff
+ * base0E #e799ff  base0F #b3684f
+ */
+:root {
+  /* surfaces */
+  --bg: #171726;
+  --bg-d1: #1b1c2e;
+  --bg-d2: #1f2136;
+  --bg-d3: #22273d;
+  --bg-u2: #22273d;
+  --bg-u3: #2a3049;
+  --bg-u5: #343b5c;
+  --white: #ffffff;
+  /* text */
+  --fg: #ffffff;
+  --fg-max: #ffffff;
+  --fg-weak: #878d96;
+  /* accents: base0D primary, base0C bright, base0E alt, base08 danger */
+  --a: #6bb8ff;
+  --a-hil: #8af5ff;
+  --shadow-color-1: #000000;
+  --shadow-color-2: #000000;
+  --radius: 8px;
+  /* user's stylix fonts */
+  --font-mono: "IosevkaTerm Nerd Font Propo", "Iosevka Charon", monospace;
+}
+
+body,
+button,
+input,
+select,
+textarea,
+table {
+  font-family: "Iosevka Charon", system-ui, sans-serif;
+}
+
+/* buttons / rows / tabs tinted from the same ramp */
+:root {
+  --btn-1-bg: #22273d;
+  --btn-1h-bg: #2a3049;
+  --btn-h-bg: #22273d;
+  --row-alt: rgba(34, 39, 61, 0.6);
+  --tab-alt: rgba(34, 39, 61, 0.6);
+  --scroll: #525866;
+}
+
+a {
+  color: #6bb8ff;
+}
+a:visited {
+  color: #e799ff;
+}
+a:hover {
+  color: #8af5ff;
+}
+
+/* status colors: ok = base0B green, err = base08 red, warn = base09 orange */
+.ok,
+.success {
+  color: #98c379;
+}
+.err,
+.error,
+.fail {
+  color: #fa7883;
+}
+.warn,
+.warning {
+  color: #ffc387;
+}
+
+::selection {
+  background: #6bb8ff;
+  color: #171726;
+}
