@@ -13,7 +13,7 @@
         primary = "DP-3";
         secondary = "HDMI-A-5";
       };
-      electronLaunchFlags = "--enable-features=UseOzonePlatform --ozone-platform=wayland --enable-wayland-ime --ignore-gpu-blacklist --enable-gpu-rasterization --enable-native-gpu-memory-buffers";
+      electronLaunchFlags = "--enable-features=UseOzonePlatform --ozone-platform=wayland --enable-wayland-ime";
       woomerLaunch =
         if hostname == "GoofyDesky" then
           "woomer --monitor ${deskyMonitors.primary} --output ${deskyMonitors.primary}"

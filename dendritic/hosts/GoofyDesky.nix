@@ -387,6 +387,9 @@
             enable = true;
             enable32Bit = true;
             extraPackages = with pkgs; [
+              # libglvnd ships the generic libEGL.so.1 / libGL.so.1 names.
+              # Without it the GPU process dlopens nothing and runs --use-gl=disabled.
+              libglvnd
               nvidia-vaapi-driver
               libva-vdpau-driver
               libvdpau

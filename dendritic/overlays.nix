@@ -61,7 +61,7 @@
         iosevka-charon = self.packages.${system}.iosevka-charon;
       };
 
-      # TODO: drop once nixpkgs ships vesktop 1.7.0 (pin 3ed67ec has 1.6.7).
+      # TODO: drop once nixpkgs ships vesktop 1.7.2 (pin 3ed67ec has 1.6.7).
       # Wraps upstream's electron 45 bundle; see dendritic/packages/vesktop.nix.
       vesktopOverlay =
         _final: prev:
