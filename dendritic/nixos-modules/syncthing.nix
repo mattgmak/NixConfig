@@ -78,13 +78,15 @@
                   with self.constants;
                   # Ramsay mirrors Music only; every other host shares all folders
                   # with every peer.
-                  if hostname == ramsayName then [ serverName ] else
-                  builtins.filter (d: d != hostname) [
-                    phoneName
-                    laptopName
-                    desktopName
-                    serverName
-                  ];
+                  if hostname == ramsayName then
+                    [ serverName ]
+                  else
+                    builtins.filter (d: d != hostname) [
+                      phoneName
+                      laptopName
+                      desktopName
+                      serverName
+                    ];
                 # Ramsay is a peer only for Music, so it never joins the other
                 # folders' device lists.
                 # ignorePerms: the sandboxed unit cannot chmod/chown synced
@@ -94,7 +96,7 @@
                 # directory").
                 musicDevices =
                   with self.constants;
-                  if hostname == ramsayName then devices else devices ++ [ ramsayName ];
+                  if hostname == ramsayName then devices ++ [ desktopName ] else devices ++ [ ramsayName ];
                 versioning = {
                   type = "trashcan";
                   params.cleanoutDays = "30";
