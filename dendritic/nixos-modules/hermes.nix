@@ -68,6 +68,42 @@
           hindsightEmbedPy
         ];
       };
+      heraldPushPlugin = pkgs.stdenv.mkDerivation {
+        pname = "herald-push";
+        version = "0.7.2";
+        src = pkgs.fetchurl {
+          url = "https://github.com/Giton22/hermes-herald-push/archive/20d2ff9eb327798e6c0176b0c9db127f844294d1.tar.gz";
+          hash = "sha256-dhaLMHK7KNCmDn8pJp0U+/LGInAWq1FgC0wkWS8NN5Y=";
+        };
+        sourceRoot = "hermes-herald-push-20d2ff9eb327798e6c0176b0c9db127f844294d1";
+        dontConfigure = true;
+        dontBuild = true;
+        installPhase = ''
+          runHook preInstall
+          mkdir -p $out
+          cp -r --no-preserve=mode __init__.py plugin.yaml herald_push $out/
+          runHook postInstall
+        '';
+      };
+
+      nextPromptPlugin = pkgs.stdenv.mkDerivation {
+        pname = "next-prompt";
+        version = "0.3.1";
+        src = pkgs.fetchurl {
+          url = "https://github.com/soymarketing/hermes-plugin-next-prompt/archive/c200200d6678dc6b093bab03c2e00a4f5a5043ed.tar.gz";
+          hash = "sha256-subswH5LHSzGmSEUpuQPWpMCSKozLWr50o6mf4yjOqE=";
+        };
+        sourceRoot = "hermes-plugin-next-prompt-c200200d6678dc6b093bab03c2e00a4f5a5043ed";
+        dontConfigure = true;
+        dontBuild = true;
+        installPhase = ''
+          runHook preInstall
+          mkdir -p $out
+          cp -r --no-preserve=mode __init__.py plugin.yaml store.py dashboard desktop $out/
+          runHook postInstall
+        '';
+      };
+
       kanbanEmpoweredPlugin = pkgs.stdenv.mkDerivation {
         pname = "kanban-empowered";
         version = "0.5.0";
@@ -381,6 +417,8 @@
           # resolution). Only the Hermes integration files ship. The repo server,
           # docs and tests stay out of the store path.
           hindsightPlugin
+          heraldPushPlugin
+          nextPromptPlugin
         ];
         # pi, deploy and nixconfig-worktree are runtime artifacts owned by the
         # curator; the repo no longer ships them. The HUI+ skill and the
@@ -524,6 +562,8 @@
             "hermes-genui"
             "kanban-empowered"
             "hindsight"
+            "herald-push"
+            "next-prompt"
           ];
           # HUI+ settings. The main gateway keeps port 8646, and the bridge points
           # at the same agenix secret. expose_memory lets paired devices read
@@ -708,6 +748,7 @@
         restartTriggers = [
           kanbanEmpoweredPlugin
           hermesGenuiPlugin
+          nextPromptPlugin
         ];
         script = ''
           stage() {
@@ -721,6 +762,7 @@
           }
           stage nix-managed-kanban-empowered ${kanbanEmpoweredPlugin}/desktop/plugin.js
           stage nix-managed-hermes-genui ${hermesGenuiPlugin}/desktop/plugin.js
+          stage nix-managed-next-prompt ${nextPromptPlugin}/desktop/plugin.js
         '';
       };
 
