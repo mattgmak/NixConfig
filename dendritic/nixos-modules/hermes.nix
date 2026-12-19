@@ -651,7 +651,11 @@
           # local model comes over the tailnet and needs no key.
           HINDSIGHT_API_LLM_API_KEY = "not-needed";
           HINDSIGHT_API_LLM_MODEL = "nemochonk/nemochonk";
-          HINDSIGHT_API_LLM_BASE_URL = "https://inference.dab-octatonic.ts.net/v1";
+          # Direct to the Kiln gateway: llama-swap aborts header waits at 60 s.
+          HINDSIGHT_API_LLM_BASE_URL = "http://127.0.0.1:8000/v1";
+          # Long retain prompts finish, and one retain call cannot fill all slots.
+          HINDSIGHT_API_RETAIN_LLM_TIMEOUT = "600";
+          HINDSIGHT_API_RETAIN_LLM_MAX_CONCURRENT = "1";
           HINDSIGHT_API_PORT = "18888";
           HINDSIGHT_CP_PORT = "19999";
           # The control plane defaults to http://localhost:8888 for the
