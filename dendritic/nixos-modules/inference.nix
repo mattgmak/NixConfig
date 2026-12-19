@@ -36,7 +36,7 @@
           # appear in the model list while the container that serves them runs.
           peers = {
             nemochonk = {
-              proxy = "http://127.0.0.1:8751";
+              proxy = "http://127.0.0.1:8000";
               models = [ "nemochonk" ];
             };
           };
