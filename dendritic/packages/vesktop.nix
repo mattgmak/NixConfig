@@ -1,5 +1,4 @@
-_:
-{
+_: {
   perSystem =
     { pkgs, ... }:
     let
@@ -122,9 +121,6 @@ _:
             const header = JSON.parse(buf.subarray(16, 16 + jsonLen).toString());
             const base = 8 + buf.readUInt32LE(4);
 
-            const WAYLAND_GATE =
-              'qt=process.platform==="linux"&&(process.env.XDG_SESSION_TYPE==="wayland"||!!process.env.WAYLAND_DISPLAY)';
-
             const data = [];
             let offset = 0;
 
@@ -147,13 +143,6 @@ _:
                   fs.writeFileSync(target, bytes);
                   entry.unpacked = true;
                   continue;
-                }
-
-                if (file.endsWith("/main.js")) {
-                  const text = bytes.toString();
-                  if (!text.includes(WAYLAND_GATE)) throw new Error("wayland gate not found");
-                  bytes = Buffer.from(text.replace(WAYLAND_GATE, "qt=!1"));
-                  entry.size = bytes.length;
                 }
 
                 entry.offset = String(offset);
@@ -193,8 +182,9 @@ _:
           '';
 
           postFixup = ''
-            # Chromium picks the portal stream on Wayland, so the Hyprland
-            # dialog makes the choice. The ozone flags keep native Wayland.
+            # Chromium picks the portal capturer only when it sees a Wayland
+            # session, so the portal dialog appears. Vesktop then skips its own
+            # picker and takes the one portal source.
             install -d $out/bin
             cat > $out/bin/vesktop <<'EOF'
             #!/bin/sh
@@ -204,6 +194,8 @@ _:
               export LD_LIBRARY_PATH
             fi
             if [ -n "''${WAYLAND_DISPLAY:-}" ]; then
+              XDG_SESSION_TYPE=wayland
+              export XDG_SESSION_TYPE
               exec @out@/lib/vesktop/vesktop --enable-features=UseOzonePlatform,WebRTCPipeWireCapturer --ozone-platform=wayland --enable-wayland-ime "$@"
             fi
             exec @out@/lib/vesktop/vesktop "$@"
