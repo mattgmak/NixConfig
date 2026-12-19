@@ -83,6 +83,7 @@
                   else
                     builtins.filter (d: d != hostname) [
                       phoneName
+                      newPhoneName
                       laptopName
                       desktopName
                       serverName
@@ -127,7 +128,7 @@
                   path = "${basePath}/LearnHarness";
                   devices =
                     with self.constants;
-                    builtins.filter (d: d != hostname && d != phoneName) [
+                    builtins.filter (d: d != hostname && d != phoneName && d != newPhoneName) [
                       laptopName
                       desktopName
                       serverName
