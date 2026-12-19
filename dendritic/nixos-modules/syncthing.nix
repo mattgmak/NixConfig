@@ -97,7 +97,14 @@
                 # directory").
                 musicDevices =
                   with self.constants;
-                  if hostname == ramsayName then devices ++ [ desktopName ] else devices ++ [ ramsayName ];
+                  if hostname == ramsayName then
+                    devices
+                    ++ [
+                      desktopName
+                      newPhoneName
+                    ]
+                  else
+                    devices ++ [ ramsayName ];
                 versioning = {
                   type = "trashcan";
                   params.cleanoutDays = "30";
