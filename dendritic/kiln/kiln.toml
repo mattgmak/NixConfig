@@ -1,0 +1,39 @@
+# Kiln configuration for the Ramsay Crucible resident.
+host = "ramsay"
+
+[gateway]
+listen = "127.0.0.1:8000"
+events_listen = "127.0.0.1:8001"
+data_dir = "/var/lib/kiln/gateway"
+state_file = "/var/lib/kiln/active.json"
+allowed_hosts = [ "crucible-dashboard.dab-octatonic.ts.net" ]
+
+[dash]
+listen = "127.0.0.1:7000"
+db = "/var/lib/kiln/kiln.db"
+allowed_hosts = [ "crucible-dashboard.dab-octatonic.ts.net" ]
+journal_backfill = "-7d"
+
+[engines]
+user_unit_dir = "/var/lib/kiln/rendered-units"
+
+[actions]
+allow_loopback = false
+
+[pricing.openrouter]
+enabled = false
+
+[profiles.nemochonk]
+label = "Crucible · NemoChonk Nano"
+engine = "crucible"
+model = "nemochonk"
+served_id = "nemochonk"
+port = 8751
+context = 262144
+slots = 4
+kv = { positions = 1048576, bytes_per_position = 6440 }
+request_compat = "crucible"
+thinking = "pass"
+
+[profiles.nemochonk.native]
+ExecStart = "/run/current-system/sw/bin/crucible serve /var/lib/inference/models/nemochonk --vision --host 127.0.0.1 --port 8751 --model-id nemochonk --ctx 262144 --streams 4 --fit auto"

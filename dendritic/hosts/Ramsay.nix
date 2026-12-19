@@ -260,109 +260,6 @@ in
         common-nixpkgs-config,
         ...
       }:
-      let
-        halogenHereticPack = "/var/lib/inference/models/halogen-heretic";
-        halogenCacheRoot = "/var/lib/inference/halogen-cache";
-        halogenRecordRoot = "/var/lib/inference/halogen-records";
-
-        # The two stacks differ in four values only. The rest is the tuning set
-        # the bench ran with success.
-        halogenContainer =
-          {
-            enginePort,
-            apiPort,
-            modelId,
-            checkpoint,
-            packDir,
-            stack,
-          }:
-          {
-            image = "ghcr.io/peonist-ai/halogen-flash-server:0.23.4";
-            # Host networking shares the host stack, so the API answers the
-            # tailnet. The engine keeps its loopback bind, because the engine
-            # protocol has no authentication.
-            networks = [ "host" ];
-            devices = [
-              "/dev/kfd"
-              "/dev/dri"
-            ];
-            volumes = [
-              "${packDir}:/models:ro"
-              "${halogenCacheRoot}/${stack}:/cache"
-              "${halogenRecordRoot}/${stack}:/records"
-            ];
-            extraOptions = [
-              "--group-add=keep-groups"
-              "--ipc=host"
-              "--ulimit=memlock=-1:-1"
-              # Cap the engine so a runaway KV pool dies inside its own cgroup
-              # instead of pushing the whole host into a stall. The server locks
-              # the weights, so reclaim cannot take them. Qwen4 locks 17.1 GiB
-              # where Flash-Next locked 66. So 56 GiB covers 17.1 weights, 18.3
-              # KV, 8.2 working memory and 4.4 prompt cache. The rest returns to
-              # page cache for the 19.1 GiB lookup table. An equal swap cap
-              # disables swap: the server dies inside its cgroup and the host
-              # avoids reclaim.
-              "--memory=56g"
-              "--memory-swap=56g"
-              # Closed-source containment. The vendor promises zero egress
-              # (LICENSE 5: no outbound connections unless HALOGEN_DOWNLOAD
-              # is set, and it is unset here). So the remaining attack
-              # surface is escalated privileges and rootfs writes. Cap drop,
-              # no-new-privileges, and a read-only rootfs close it. GPU
-              # access survives: the container runs as root without userns
-              # remap, so /dev/kfd and /dev/dri come from the device cgroup,
-              # not caps. ROCm locking stays covered by the memlock ulimit.
-              # /tmp is tmpfs'd. /cache, /records, and /models still cover
-              # every path the server writes.
-              "--cap-drop=all"
-              "--security-opt=no-new-privileges"
-              "--read-only"
-              "--tmpfs=/tmp"
-            ];
-            environment = {
-              HALOGEN_PORT = toString enginePort;
-              HALOGEN_API_PORT = toString apiPort;
-              HALOGEN_MODEL_ID = modelId;
-              HALOGEN_CHECKPOINT = checkpoint;
-              HALOGEN_NGRAM_TABLE = "/models/qwen4-35b-a3b-ht4-ngram.hgn";
-              # Load the 19 GiB lookup table in the background at startup, so the
-              # first long prefill does not read it cold from disk.
-              HALOGEN_NGRAM_PREWARM = "1";
-              HALOGEN_VISION_TOWER = "1";
-              HALOGEN_CTX = "131072";
-              HALOGEN_MAX_TOK = "16384";
-              # The image bakes HALOGEN_MAX_TOKENS_CAP=65536. Hermes pins
-              # max_tokens to the 131072 context, so the 400 killed every
-              # compression call and the media-man session growth-looped.
-              HALOGEN_MAX_TOKENS_CAP = "131072";
-              # Eight slots keep every request drafted: HALOGEN_CONC_MODE drafts
-              # up to 8 and serves 9 to 16 without it.
-              HALOGEN_KV_SLOTS = "8";
-              # Each live conversation holds prompt + max_tokens between turns.
-              # KV8 halves a position's bytes. Eight slots at the full 131072
-              # context need 1048576 positions. A 25% bump (1310720, ~18.3 GiB)
-              # keeps that fit plus max_tokens headroom at full concurrency;
-              # doubling to 2M was overkill.
-              HALOGEN_KV8 = "1";
-              HALOGEN_KV_POOL_POSITIONS = "1310720";
-              HALOGEN_PROMPT_CACHE = "2";
-              # A conversation the pool forgot restores from disk. This needs
-              # O_DIRECT, so the mount must not compress the files.
-              HALOGEN_CACHE_DIR = "/cache";
-              HALOGEN_CACHE_DISK_GIB = "64";
-              # Per-request lines, no prompt or reply text.
-              HALOGEN_RECORD_DIR = "/records";
-              HALOGEN_RECORD_TEXT = "none";
-              # Parent plus forked subagents: keeps the parent's resume point
-              # when two children store theirs. Raises the entry count to 32.
-              HALOGEN_CACHE_BRANCHES = "3";
-              # Stops the kernel reclaiming weight pages for ngram rows, which
-              # makes the driver remove and restore the engine mapping.
-              HALOGEN_WEIGHTS_LOCK = "1";
-            };
-          };
-      in
       {
         # Agent user's age identity: encrypted private key, decrypted by root at
         # activation, made readable by agent so HM age.identityPaths can use it.
@@ -675,45 +572,42 @@ in
                         want "$d1/d1-Omni-2B-Q8_0.gguf" "$root/d1/d1-Omni-2B-Q8_0.gguf"
                         want "$d1/mmproj-d1-Omni-2B-BF16.gguf" "$root/d1/mmproj-d1-Omni-2B-BF16.gguf"
 
-                        # Resident main model: Qwen4-35B-A3B ThinkingCap Heretic in halogen's
-                        # own format. It scored 81.9 of 90 and refused 0 of 48 probes. The repo
-                        # ships its own tokenizer directory and a drafter-v2 head that halogen
-                        # picks up beside the checkpoint with no flag.
-                        hs=https://huggingface.co/johnlockejrr/ThinkingCap-Qwen4-35B-A3B-Heretic-ht4-HGN/resolve/1ad3c4769a1f6cf36aec0ea0f8e26ac836a4dde7
+                        # Resident main model: Mistral 5 Nano (NemoChonk stock
+                        # MXFP4). Public Mistral repo, pinned revision.
+                        nc=https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview/resolve/9cd610c3f4de49ebdaed5ca745acee74757713d6
                         for file in \
-                          qwen4-35b-a3b-ht4.hgn \
-                          qwen4-35b-a3b-ht4-ngram.hgn \
-                          qwen4-35b-a3b-drafter-v2.hgn \
-                          qwen4-35b-a3b-vision.hgn \
-                          config.json
+                          consolidated-00001-of-00004.safetensors \
+                          consolidated-00002-of-00004.safetensors \
+                          consolidated-00003-of-00004.safetensors \
+                          consolidated-00004-of-00004.safetensors \
+                          consolidated.safetensors.index.json \
+                          params.json \
+                          tekken.json
                         do
-                          want "$hs/$file" "$root/halogen-heretic/$file"
-                        done
-                        for file in \
-                          chat_template.jinja \
-                          generation_config.json \
-                          merges.txt \
-                          tokenizer.json \
-                          tokenizer_config.json \
-                          vocab.json
-                        do
-                          want "$hs/tokenizer/$file" "$root/halogen-heretic/tokenizer/$file"
+                          want "$nc/$file" "$root/nemochonk/$file"
                         done
 
-                        # The bench trees live on this filesystem and hold the same bytes, so
-                        # a hardlink costs no space and no download. A dest that exists wins,
-                        # and the bench file is only read as the link target.
+                        # The HF cache holds the same files on this filesystem. Hardlink
+                        # them when present to skip a second 63 GB download; fetch fills
+                        # any missing file from the pinned URL.
                         seed() {
                           if [ -f "$1" ] && [ ! -e "$2" ]; then
                             mkdir -p "$(dirname "$2")"
                             ln -f "$1" "$2" 2>/dev/null || true
                           fi
                         }
-                        bench=/home/agent/bench-models/halogen-packs
-                        while read -r src dest; do
-                          seed "$bench/$src" "$root/$dest"
-                        done <<'SEED'
-            SEED
+                        nc_seed=/home/agent/.cache/huggingface/hub/models--mistralai--NemoChonk-Nano-95B-A7B-Preview/snapshots/9cd610c3f4de49ebdaed5ca745acee74757713d6
+                        for file in \
+                          consolidated-00001-of-00004.safetensors \
+                          consolidated-00002-of-00004.safetensors \
+                          consolidated-00003-of-00004.safetensors \
+                          consolidated-00004-of-00004.safetensors \
+                          consolidated.safetensors.index.json \
+                          params.json \
+                          tekken.json
+                        do
+                          seed "$nc_seed/$file" "$root/nemochonk/$file"
+                        done
 
                         # Name bash by store path. A unit PATH carries coreutils, findutils,
                         # grep, sed and systemd, but not bash.
@@ -724,7 +618,7 @@ in
                         # Q8_0 set leaves the list once the requant output exists, so this
                         # reclaims 175 GiB.
                         sort "$keep" > "$keep.sorted"
-                        if [ "$(wc -l < "$keep.sorted")" -lt 20 ]; then
+                        if [ "$(wc -l < "$keep.sorted")" -lt 15 ]; then
                           echo "keep list holds fewer than 20 files, skip prune" >&2
                           exit 1
                         fi
@@ -740,13 +634,10 @@ in
           '';
         };
 
-        # Each stack owns its cache and record directories. The cache subtree keys
-        # on build and settings, so a shared one would only mix them.
         systemd.tmpfiles.rules = [
-          "d ${halogenCacheRoot}/signal 0750 root root -"
-          "d ${halogenCacheRoot}/halogen-heretic 0750 root root -"
-          "d ${halogenRecordRoot}/signal 0750 root root -"
-          "d ${halogenRecordRoot}/halogen-heretic 0750 root root -"
+          # Kiln state and gateway data. Both run as agent with ProtectSystem=strict.
+          "d /var/lib/kiln 0750 agent agent -"
+          "d /var/lib/kiln/gateway 0750 agent agent -"
           # One repo, two paths. NH_OS_FLAKE and the deploy scripts keep their
           # hardcoded paths, which now resolve to the agent checkout. Remove the old
           # directories first: tmpfiles cannot replace a directory with a link.
@@ -766,28 +657,110 @@ in
           ];
         };
 
-        # One Halogen stack runs at a time: each maps a whole pack into graphics
-        # memory, so a second start would evict the first anyway. Halogen-heretic is
-        # the resident main model, signal waits for an explicit start.
-        virtualisation.oci-containers = {
-          backend = "podman";
-          containers = {
-            halogen-heretic = halogenContainer {
-              enginePort = 8750;
-              apiPort = 8751;
-              modelId = "halogen-qwen4-heretic";
-              checkpoint = "/models/qwen4-35b-a3b-ht4.hgn";
-              packDir = halogenHereticPack;
-              stack = "halogen-heretic";
-            };
+        # Resident NemoChonk served by crucible. Four slots at 262144 context
+        # use about 68 GB reservation; eight slots at 131072 crashed earlier.
+        systemd.services.kiln-nemochonk = {
+          description = "Crucible NemoChonk resident (Kiln engine)";
+          wantedBy = lib.mkForce [ "inference.target" ];
+          after = [
+            "network.target"
+            "gufo-models.service"
+          ];
+          wants = [ "gufo-models.service" ];
+          requires = [ "gufo-models.service" ];
+          serviceConfig = {
+            Type = "exec";
+            ExecStart = "${self.packages.${pkgs.stdenv.hostPlatform.system}.crucible}/bin/crucible serve /var/lib/inference/models/nemochonk --vision --host 127.0.0.1 --port 8751 --model-id nemochonk --ctx 262144 --streams 4 --fit auto";
+            Restart = "on-failure";
+            RestartSec = 10;
+            DynamicUser = true;
+            StateDirectory = "kiln-nemochonk";
+            Environment = [
+              "HOME=/var/lib/kiln-nemochonk"
+              "GPU_MAX_HW_QUEUES=1"
+            ];
+            SupplementaryGroups = [
+              "render"
+              "video"
+            ];
+            LimitMEMLOCK = "infinity";
+            PrivateDevices = false;
+            PrivateUsers = false;
+            ProtectHome = true;
+            ProtectSystem = "strict";
+            PrivateTmp = true;
+            NoNewPrivileges = true;
           };
         };
 
-        systemd.services.podman-halogen-heretic = {
+        # Kiln dashboard for Crucible. Upstream Kiln reads systemd journal lines
+        # from unit kiln-nemochonk. The package patch adds system-unit mode and
+        # keeps /etc unit files instead of writing user units.
+        environment.etc."kiln/kiln.toml".source = ../kiln/kiln.toml;
+
+        systemd.services.kiln-gateway = {
+          description = "Kiln gateway for Crucible";
           wantedBy = lib.mkForce [ "inference.target" ];
-          after = [ "gufo-models.service" ];
-          wants = [ "gufo-models.service" ];
+          after = [
+            "network.target"
+            "kiln-nemochonk.service"
+          ];
+          serviceConfig = {
+            ExecStart = "${self.packages.${pkgs.stdenv.hostPlatform.system}.crucible-kiln}/bin/kiln gateway";
+            User = "agent";
+            Group = "agent";
+            Environment = "KILN_CONFIG=/etc/kiln/kiln.toml";
+            ReadWritePaths = [ "/var/lib/kiln" ];
+            Restart = "always";
+            RestartSec = 5;
+            ProtectSystem = "strict";
+            ProtectHome = true;
+            PrivateTmp = true;
+            NoNewPrivileges = true;
+            MemoryMax = "512M";
+            MemoryLow = "256M";
+          };
         };
+
+        systemd.services.kiln-dash = {
+          description = "Kiln dashboard for Crucible";
+          wantedBy = lib.mkForce [ "inference.target" ];
+          after = [
+            "network-online.target"
+            "tailscaled.service"
+            "kiln-nemochonk.service"
+            "kiln-gateway.service"
+          ];
+          wants = [ "network-online.target" ];
+          serviceConfig = {
+            ExecStart = "${self.packages.${pkgs.stdenv.hostPlatform.system}.crucible-kiln}/bin/kiln dash";
+            User = "agent";
+            Group = "agent";
+            Environment = [
+              "KILN_CONFIG=/etc/kiln/kiln.toml"
+              "KILN_JOURNAL_UNIT=kiln-nemochonk.service"
+              "PYTHONUNBUFFERED=1"
+            ];
+            ReadWritePaths = [ "/var/lib/kiln" ];
+            Restart = "always";
+            RestartSec = 5;
+            ProtectSystem = "strict";
+            ProtectHome = true;
+            PrivateTmp = true;
+            NoNewPrivileges = true;
+            MemoryMax = "1G";
+            MemoryLow = "512M";
+          };
+        };
+
+        dendritic.tailscaleServe.entries = [
+          {
+            service = "crucible-dashboard";
+            https = 443;
+            target = "127.0.0.1:7000";
+          }
+        ];
+        dendritic.tailscaleServe.after = [ "kiln-dash.service" ];
 
         # The initrd/stage-2 leaves / and /run mounted ro and nothing remounts
         # them. sudo's timestamp dir (/run/sudo) then fails, and every sudo
@@ -808,41 +781,6 @@ in
           };
         };
 
-        # ADR 0001: the Collector is the only client allowed to read Halogen /metrics, so
-        # one Collector runs per stack and Prometheus reads the Collector instead of the
-        # engine. The stack is gated behind inference.target, so this unit only orders
-        # after podman-halogen-heretic and never starts it. With the engine down
-        # the Collector serves history and marks the gap as an Outage.
-        systemd.services.halogen-dashboard = {
-          description = "Halogen dashboard Collector (halogen-heretic stack)";
-          wantedBy = [ "multi-user.target" ];
-          after = [
-            "network-online.target"
-            "podman-halogen-heretic.service"
-          ];
-          wants = [ "network-online.target" ];
-          serviceConfig = {
-            ExecStart = "${
-              lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.halogen-dashboard
-            } --halogen-url http://127.0.0.1:8751 --listen 127.0.0.1:8790 --db /var/lib/halogen-dashboard/halogen-dashboard.sqlite";
-            DynamicUser = true;
-            StateDirectory = "halogen-dashboard";
-            Restart = "always";
-            RestartSec = "5s";
-            Nice = "10";
-          };
-        };
-
-        # Tailnet name from the named service: halogen-dashboard.dab-octatonic.ts.net
-        # (serve entries consolidated in dendritic/nixos-modules/tailscale.nix)
-        dendritic.tailscaleServe.entries = [
-          {
-            service = "halogen-dashboard";
-            https = 443;
-            target = "127.0.0.1:8790";
-          }
-        ];
-        dendritic.tailscaleServe.after = [ "halogen-dashboard.service" ];
 
         home-manager.users.${username} = self.homeConfigurations.Ramsay;
         home-manager.users.agent = self.homeConfigurations.RamsayAgent;

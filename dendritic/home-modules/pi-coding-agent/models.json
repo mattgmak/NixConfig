@@ -110,8 +110,8 @@
           }
         },
         {
-          "id": "halogen-qwen4-heretic",
-          "contextWindow": 131072,
+          "id": "nemochonk",
+          "contextWindow": 262144,
           "maxTokens": 16384
         }
       ]
@@ -128,8 +128,8 @@
       },
       "models": [
         {
-          "id": "halogen-qwen4-heretic",
-          "name": "Halogen Qwen4 Heretic",
+          "id": "nemochonk",
+          "name": "NemoChonk Nano",
           "input": ["text", "image"],
           "reasoning": true,
           "thinkingLevelMap": {
@@ -153,7 +153,7 @@
               "presence_penalty": 1.5
             }
           },
-          "contextWindow": 131072,
+          "contextWindow": 262144,
           "maxTokens": 16384
         }
       ]

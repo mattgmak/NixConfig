@@ -81,7 +81,7 @@
             machine.wait_for_unit("ssh.service")
             machine.wait_for_open_port(22)
             machine.succeed("test -e /run/current-system")
-            machine.succeed("systemctl cat halogen-dashboard.service > /dev/null")
+            machine.succeed("systemctl cat kiln-dash.service > /dev/null")
           '';
       };
 

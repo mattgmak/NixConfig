@@ -434,17 +434,17 @@
               fail_closed = true;
             }
           ];
-          # Pin equals HALOGEN_CTX (131072), so the window matches the engine.
+          # Pin equals Crucible --ctx (262144), so the window matches the engine.
           # compression.threshold_tokens below is the real trigger dial: the
           # trigger is min(0.75 * pin, threshold_tokens), and the cap only
-          # lowers it. Keep the cap near 0.73 * HALOGEN_CTX. The local estimator
-          # counts utf8_bytes/4 and under-counts the halogen tokenizer, so a pin
+          # lowers it. Keep the cap near 0.73 * 262144. The local estimator
+          # counts utf8_bytes/4 and under-counts the tokenizer, so a pin
           # sized trigger overflowed first: 132k-token 400s on media-man.
           model = {
             provider = "custom";
-            default = "halogen-qwen4-heretic";
+            default = "nemochonk";
             base_url = localBaseUrl;
-            context_length = 131072;
+            context_length = 262144;
             supports_vision = true;
           };
           # `hermes tools` and the webapp Capabilities toggle both write
@@ -549,29 +549,29 @@
           };
           # Built-in compressor tuning. A sub-512K window floors threshold at
           # 0.75 and never raises it, so threshold_tokens is the only dial that
-          # moves the trigger down. Compaction fires at 96256 tokens here, which
-          # leaves 1.36x of estimator margin under the 131072 ceiling.
+          # moves the trigger down. Compaction fires at 192512 tokens here, which
+          # leaves 1.36x of estimator margin under the 262144 ceiling.
           # protect_first_n = 0
           # keeps only the system prompt plus the rolling summary, and three real
           # user turns stay verbatim so bulky tool output cannot evict them.
           compression = {
             enabled = true;
             threshold = 0.75;
-            threshold_tokens = 96256;
+            threshold_tokens = 192512;
             min_tail_user_messages = 3;
             protect_first_n = 0;
             hygiene_max_turn_hold_seconds = 300;
-            proactive_prune_tokens = 48000;
+            proactive_prune_tokens = 96000;
           };
           # The summariser inherits the resident model (provider "auto"), so
           # llama-swap never swaps for a compaction call. context_length pins the
-          # real 131072 window instead of the 200000 default, which is what sizes
+          # real 262144 window instead of the 200000 default, which is what sizes
           # the summary. The 300s timeout covers a local model's latency.
           auxiliary.compression = {
             provider = "auto";
             model = "";
             base_url = "";
-            context_length = 131072;
+            context_length = 262144;
             timeout = 300;
           };
           # The webui reads this from the same config.yaml. Without it the
@@ -591,8 +591,8 @@
           # Every id below is on the llama-swap /v1/models list. The aliases
           # let a running session switch with /model <name>.
           model_aliases = {
-            halogen-qwen4-heretic = {
-              model = "halogen-qwen4-heretic";
+            nemochonk = {
+              model = "nemochonk";
               provider = "custom";
               base_url = localBaseUrl;
             };
@@ -650,7 +650,7 @@
           # The key is only needed for an external/embedded provider; the
           # local model comes over the tailnet and needs no key.
           HINDSIGHT_API_LLM_API_KEY = "not-needed";
-          HINDSIGHT_API_LLM_MODEL = "halogen-heretic/halogen-qwen4-heretic";
+          HINDSIGHT_API_LLM_MODEL = "nemochonk/nemochonk";
           HINDSIGHT_API_LLM_BASE_URL = "https://inference.dab-octatonic.ts.net/v1";
           HINDSIGHT_API_PORT = "18888";
           HINDSIGHT_CP_PORT = "19999";

@@ -9,7 +9,7 @@ _:
     let
       inherit (pkgs) lib;
       provider = "ramsay";
-      modelId = "halogen-qwen4-heretic";
+      modelId = "nemochonk";
       model = "${provider}/${modelId}";
 
       settingsJson = builtins.fromJSON (builtins.readFile ./settings.json);

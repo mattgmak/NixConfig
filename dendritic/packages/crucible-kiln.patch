@@ -1,0 +1,194 @@
+--- a/src/kiln/collect/sources.py
++++ b/src/kiln/collect/sources.py
+@@ -8,6 +8,7 @@
+ 
+ import asyncio
+ import json
++import os
+ import time
+ from pathlib import Path
+ from typing import Awaitable, Callable
+@@ -38,7 +39,7 @@
+     if not container:
+         # Engines run as native user units (e.g. a locally built binary under evaluation) log
+         # without CONTAINER_NAME; their unit name plays the same role.
+-        unit = e.get("_SYSTEMD_USER_UNIT") or ""
++        unit = e.get("_SYSTEMD_USER_UNIT") or e.get("_SYSTEMD_UNIT") or ""
+         if unit.startswith(("eval-", "kiln-")) and unit.endswith(".service") and unit not in OWN_UNITS:
+             container = unit.removesuffix(".service")
+     if isinstance(msg, list):  # journald sends non-UTF-8 messages as byte arrays
+@@ -63,6 +64,9 @@
+ 
+     def _cmd(self) -> list[str]:
+         start = [f"--after-cursor={self.cursor}"] if self.cursor else [f"--since={self.backfill}"]
++        unit = os.environ.get("KILN_JOURNAL_UNIT")
++        if unit:
++            return ["journalctl", "--follow", "--output=json", "--no-pager", "-u", unit, *start]
+         return ["journalctl", "--follow", "--output=json", "--no-pager", f"_UID={self.uid}", *start]
+ 
+     async def run(self) -> None:
+--- a/src/kiln/collect/memory.py
++++ b/src/kiln/collect/memory.py
+@@ -31,6 +31,7 @@
+ # request content is in them. Each pattern -> (fact, group of the number, bytes per unit).
+ START_LINES = (
+     (re.compile(r"^weight payload \d+ bytes, arena reserved (\d+) bytes"), "weights_bytes", 1),
++    (re.compile(r"^crucible: .*?(\d+) resident bytes before cache and reserve"), "weights_bytes", 1),
+     # An optional type first ("BF16, "): engines with a BF16 n-gram table name it, older ones do not.
+     (re.compile(r"^PLE table on host: (?:[A-Za-z0-9_]+, )?(\d+) bytes"), "ple_bytes", 1),
+     (re.compile(r"^conversation cache: (\d+) bytes budget"), "cache_budget_bytes", 1),
+@@ -47,7 +48,7 @@
+     (re.compile(r"^draft head q\d.* ([\d.]+) MB coarse copy"), "draft_copy_bytes", 1e6),
+ )
+ START_GREP = "^(weight payload|PLE table on host|conversation cache: [0-9]|stage arena:|sequence storage:" \
+-             "|slot checkpoints: [0-9]|prefill cut buffer|vision tower|draft head)"
++             "|slot checkpoints: [0-9]|prefill cut buffer|vision tower|draft head|crucible: .*resident bytes)"
+ 
+ # Bottom to top (js/memory_model.js has the labels). The GPU parts come first, in the order GTT is split.
+ # kv and recurrent when the engine prints the split, else kv_state holds both.
+@@ -69,11 +70,11 @@
+     and so never saw its start lines (its journal cursor is past them).
+     """
+     try:
+-        since = run(["systemctl", "--user", "show", "-p", "ActiveEnterTimestamp", "--timestamp=unix", "--value",
++        since = run(["systemctl", "show", "-p", "ActiveEnterTimestamp", "--timestamp=unix", "--value",
+                      unit], capture_output=True, text=True, timeout=10).stdout.strip().lstrip("@")
+         if not since.isdigit() or int(since) == 0:
+             return {}
+-        out = run(["journalctl", "--user", "-u", unit, f"--since=@{since}", "-o", "cat", "--no-pager",
++        out = run(["journalctl", "-u", unit, f"--since=@{since}", "-o", "cat", "--no-pager",
+                    "-g", START_GREP],
+                   capture_output=True, text=True, timeout=20).stdout
+     except (OSError, subprocess.SubprocessError):
+--- a/src/kiln/engines/manager.py
++++ b/src/kiln/engines/manager.py
+@@ -214,11 +214,8 @@
+         return changed
+ 
+     async def install(self, active: str | None) -> None:
+-        if self.write_units(active):
+-            code, out = await self.run("systemctl", "--user", "daemon-reload")
+-            if code:
+-                raise RuntimeError(f"daemon-reload failed: {out[-300:]}")
+-        await self._boot_links(active)
++        # Units are declared by NixOS; never rewrite them at runtime.
++        return None
+ 
+     async def _boot_links(self, active: str | None) -> None:
+         """Only the active engine starts at boot. The Quadlet generator links a container unit by its
+@@ -226,12 +223,12 @@
+         native = [p for p in self.cfg.profiles.values() if p.native]
+         others = [p.unit for p in native if p.name != active]
+         if others:
+-            code, out = await self.run("systemctl", "--user", "disable", *others)
++            code, out = await self.run("systemctl", "disable", *others)
+             if code:  # the stop or switch itself went through; say that an old engine may still boot
+                 await self.on_event("boot_link", None, f"disable {' '.join(others)} failed: {out[-300:]}")
+         if active in self.cfg.profiles and self.cfg.profiles[active].native:
+             unit = self.cfg.profiles[active].unit
+-            code, out = await self.run("systemctl", "--user", "enable", unit)
++            code, out = await self.run("systemctl", "enable", unit)
+             if code:
+                 raise RuntimeError(f"enable {unit} failed: {out[-300:]}")
+ 
+@@ -245,7 +242,7 @@
+         if not self.lock.allows(token):
+             return self.lock.describe()
+         if self.cfg.busy_units:  # [engines] busy_units: user units that hold the GPU while they run
+-            code, out = await self.run("systemctl", "--user", "list-units", "--state=active", "--plain",
++            code, out = await self.run("systemctl", "list-units", "--state=active", "--plain",
+                                        "--no-legend", *self.cfg.busy_units)
+             if code == 0 and out.strip():
+                 return f"evaluation running ({out.split()[0].removesuffix('.service')})"
+@@ -367,7 +364,7 @@
+         if cur.profile in self.cfg.profiles:
+             p = self.cfg.profiles[cur.profile]
+             await self._set(cur.profile, STOPPING, None, f"stopping {p.container_name}: {reason}", phase="stop")
+-            code, out = await self.run("systemctl", "--user", "stop", p.unit, timeout=STOP_TIMEOUT_S + 30)
++            code, out = await self.run("systemctl", "stop", p.unit, timeout=STOP_TIMEOUT_S + 30)
+             if code:
+                 await self._set(cur.profile, FAILED, None, f"stop {p.unit} failed: {out[-300:]}")
+                 raise RuntimeError(out[-300:])
+@@ -403,7 +400,7 @@
+                 self.fleet.hold(f"kiln: engine {target}")
+             if old is not None:
+                 await self._set(cur.profile, STOPPING, target, f"stopping {old.container_name}", phase="stop")
+-                code, out = await self.run("systemctl", "--user", "stop", old.unit, timeout=STOP_TIMEOUT_S + 30)
++                code, out = await self.run("systemctl", "stop", old.unit, timeout=STOP_TIMEOUT_S + 30)
+                 if code:
+                     # The old engine may still serve, so the fleet must not get the GPU: it would fail.
+                     hold_reason = f"{old.unit} may still run"
+@@ -427,7 +424,7 @@
+             if own and own.get("ActiveState") in (*RUNNING, "activating"):
+                 # The target's own unit runs (started by hand while the record said otherwise): restart it
+                 # with the units just written, as a switch to the running profile does.
+-                code, out = await self.run("systemctl", "--user", "stop", p.unit, timeout=STOP_TIMEOUT_S + 30)
++                code, out = await self.run("systemctl", "stop", p.unit, timeout=STOP_TIMEOUT_S + 30)
+                 if code:
+                     started = True  # it may still run: the record names it and the fleet stays paused
+                     raise RuntimeError(f"stop {p.unit} failed: {out[-300:]}")
+@@ -441,7 +438,7 @@
+             await self.install(target)
+             await self._set(target, STARTING, None, f"starting {p.container_name}", phase="load")
+             started = True
+-            code, out = await self.run("systemctl", "--user", "start", "--no-block", p.unit)
++            code, out = await self.run("systemctl", "start", "--no-block", p.unit)
+             if code:
+                 raise RuntimeError(f"start {p.unit} failed: {out[-300:]}")
+             await self._wait_ready(p)
+@@ -500,7 +497,7 @@
+ 
+     async def unit_status(self, p: Profile) -> dict[str, str]:
+         """`systemctl show` of the profile's unit; empty when systemd gives no clear answer."""
+-        cmd = ["systemctl", "--user", "show"]
++        cmd = ["systemctl", "show"]
+         for f in UNIT_FIELDS:
+             cmd += ["-p", f]
+         code, out = await self.run(*cmd, p.unit)
+@@ -511,8 +508,8 @@
+ 
+     async def last_log_line(self, p: Profile) -> str:
+         """The last line the unit's own process wrote to the journal (not systemd's lines about it)."""
+-        code, out = await self.run("journalctl", "--user", "--no-pager", "--output=cat", "-n", "5",
+-                                   f"_SYSTEMD_USER_UNIT={p.unit}")
++        code, out = await self.run("journalctl", "--no-pager", "--output=cat", "-n", "5",
++                                   f"_SYSTEMD_UNIT={p.unit}")
+         lines = [ln.strip() for ln in out.splitlines() if ln.strip()] if code == 0 else []
+         return lines[-1][:300] if lines else ""
+ 
+@@ -535,7 +532,7 @@
+                 text = await self._down(p, why)
+                 # A unit that crashes restarts every 10 s (Restart=on-failure), for good: stop it, so the
+                 # failure stays one failure. A stop that does not go through is said, not hidden.
+-                code, out = await self.run("systemctl", "--user", "stop", p.unit, timeout=STOP_TIMEOUT_S + 30)
++                code, out = await self.run("systemctl", "stop", p.unit, timeout=STOP_TIMEOUT_S + 30)
+                 if code:
+                     text += f"; stop {p.unit} failed: {out[-200:]}"
+                 raise RuntimeError(text)
+@@ -619,9 +616,16 @@
+     async def reconcile(self) -> ActiveState:
+         """At startup: make the state file agree with what systemd is actually running."""
+         st = self.state.read()
++        if st.state == STOPPED or st.profile not in self.cfg.profiles:
++            for p in self.cfg.profiles.values():
++                code, _ = await self.run("systemctl", "is-active", "--quiet", p.unit)
++                if code == 0:
++                    detail = f"{p.unit} detected running; waiting for a test generation"
++                    self.task = asyncio.create_task(self._resume_start(p))
++                    return await self._set(p.name, STARTING, None, detail, kind="reconcile", phase="test")
+         if st.state in (READY, STARTING) and st.profile in self.cfg.profiles:
+             p = self.cfg.profiles[st.profile]
+-            code, _ = await self.run("systemctl", "--user", "is-active", "--quiet", p.unit)
++            code, _ = await self.run("systemctl", "is-active", "--quiet", p.unit)
+             if code != 0:
+                 return await self._reconcile_not_active(p)
+             if self.fleet:  # an engine runs (for example started at boot): keep the fleet off the GPU
+@@ -665,7 +669,7 @@
+ 
+     async def _active_since(self, p: Profile) -> float | None:
+         """The unix time at which the unit last became active, or None if systemd does not say."""
+-        code, out = await self.run("systemctl", "--user", "show", "-P", "ActiveEnterTimestamp",
++        code, out = await self.run("systemctl", "show", "-P", "ActiveEnterTimestamp",
+                                    "--timestamp=unix", p.unit)
+         text = out.strip()
+         if code or not text.startswith("@"):

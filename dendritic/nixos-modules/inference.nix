@@ -35,19 +35,19 @@
           # The Halogen containers own the graphics memory. These peers only
           # appear in the model list while the container that serves them runs.
           peers = {
-            halogen-heretic = {
+            nemochonk = {
               proxy = "http://127.0.0.1:8751";
-              models = [ "halogen-qwen4-heretic" ];
+              models = [ "nemochonk" ];
             };
           };
 
           # Peers list under peer/model. A pin selector gives the clean id.
           # unlisted keeps that id off /v1/models, so each model shows once.
           selectors = {
-            halogen-qwen4-heretic = {
+            nemochonk = {
               strategy = "pin";
               unlisted = true;
-              targets = [ "halogen-heretic/halogen-qwen4-heretic" ];
+              targets = [ "nemochonk/nemochonk" ];
             };
           };
         };
