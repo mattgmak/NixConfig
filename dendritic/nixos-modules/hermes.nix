@@ -650,7 +650,8 @@
           # The key is only needed for an external/embedded provider; the
           # local model comes over the tailnet and needs no key.
           HINDSIGHT_API_LLM_API_KEY = "not-needed";
-          HINDSIGHT_API_LLM_MODEL = "nemochonk/nemochonk";
+          # Direct gateway model ids omit the llama-swap peer prefix.
+          HINDSIGHT_API_LLM_MODEL = "nemochonk";
           # Direct to the Kiln gateway: llama-swap aborts header waits at 60 s.
           HINDSIGHT_API_LLM_BASE_URL = "http://127.0.0.1:8000/v1";
           # Long retain prompts finish, and one retain call cannot fill all slots.
