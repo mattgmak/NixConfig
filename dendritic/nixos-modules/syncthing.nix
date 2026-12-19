@@ -154,6 +154,10 @@
       // lib.optionalAttrs (hostname == self.constants.ramsayName) {
         dataDir = "/home/agent/.local/share/syncthing";
       };
+      # Goofeus root needs host ownership for synced folders.
+      systemd.services.syncthing.serviceConfig.PrivateUsers = lib.mkIf (
+        hostname == self.constants.serverName
+      ) (lib.mkForce false);
 
     };
 }
