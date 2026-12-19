@@ -61,12 +61,19 @@
         iosevka-charon = self.packages.${system}.iosevka-charon;
       };
 
-      # TODO: drop once nixpkgs ships vesktop 1.7.2 (pin 3ed67ec has 1.6.7).
-      # Wraps upstream's electron 45 bundle; see dendritic/packages/vesktop.nix.
+      # mv.vesktop builds 1.7.2 from source with nixpkgs electron 45. The
+      # outer wrapper keeps the session type and Wayland flags for every
+      # launch path.
       vesktopOverlay =
         _final: prev:
         prev.lib.optionalAttrs prev.stdenv.hostPlatform.isLinux {
-          vesktop = self.packages.${system}.vesktop;
+          vesktop = (self.legacyPackages.${system}.mv.vesktop.vesktop).overrideAttrs (old: {
+            postFixup = old.postFixup + ''
+              wrapProgram $out/bin/vesktop \
+                --set XDG_SESSION_TYPE wayland \
+                --add-flags "--ozone-platform=wayland --enable-wayland-ime"
+            '';
+          });
         };
 
       btopOverlay = _final: prev: {

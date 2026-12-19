@@ -36,6 +36,9 @@
             # bun 1.4.4: 1.4.2 embeds the revoked emSign ECC Root CA - G3.
             # TODO: drop once the nixpkgs pin ships bun 1.4.4 or newer.
             bun = mv.at "2026-11-15";
+            # vesktop 1.7.2: the nixpkgs pin has 1.6.7.
+            # TODO: drop once the nixpkgs pin ships vesktop 1.7.2 or newer.
+            vesktop = mv.at "2026-12-10";
             homelab = mv-homelab.daysBehind "2026-11-11" 14;
             droid = mv-droid.daysBehind "2026-08-13" 14;
           };
