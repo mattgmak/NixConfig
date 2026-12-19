@@ -87,6 +87,11 @@
                   ];
                 # Ramsay is a peer only for Music, so it never joins the other
                 # folders' device lists.
+                # ignorePerms: the sandboxed unit cannot chmod/chown synced
+                # files (EPERM storm), so perms stay as-is. ignorePatterns:
+                # trashcan archives must stay per-node local; syncing them
+                # collides across peers ("destination exists but is not a
+                # directory").
                 musicDevices =
                   with self.constants;
                   if hostname == ramsayName then devices else devices ++ [ ramsayName ];
@@ -100,14 +105,20 @@
                   path = "${basePath}/Music";
                   devices = musicDevices;
                   inherit versioning;
+                  ignorePerms = true;
+                  ignorePatterns = [ ".stversions/**" ];
                 };
                 Obsidian = {
                   path = "${basePath}/GoofyObsidian";
                   inherit devices versioning;
+                  ignorePerms = true;
+                  ignorePatterns = [ ".stversions/**" ];
                 };
                 OfflineMedia = {
                   path = "${basePath}/OfflineMedia";
                   inherit devices versioning;
+                  ignorePerms = true;
+                  ignorePatterns = [ ".stversions/**" ];
                 };
                 # Phone excluded so the Electron cache never lands on it.
                 LearnHarness = {
@@ -120,6 +131,8 @@
                       serverName
                     ];
                   inherit versioning;
+                  ignorePerms = true;
+                  ignorePatterns = [ ".stversions/**" ];
                 };
               };
           };
