@@ -18,7 +18,7 @@
           coreutils,
         }:
         let
-          version = "1.4.9";
+          version = "1.5.0";
 
           # Three assets per system, all from this base:
           #   pi-bolt-<variant>.tar.xz            release app tree
@@ -31,15 +31,15 @@
           platformAttrs = {
             "x86_64-linux" = {
               variant = "linux-x64";
-              appHash = "sha256-g6H/A/Iz/H8eSfOhFO2rVWep6tIAsNqIl3uCO3/qBWA=";
-              runtimeHash = "sha256-vh3gdMCDwPoFl00p9Nntw6lUK7gQxeEQWSnWGMPcWMc=";
-              kitHash = "sha256-A9IRKso3x4fYHDPRPEnw4teEV79py7JvgzH2c1Knpqs=";
+              appHash = "sha256-LFwoE5X//VjOTWEcchG/Bvq5RX1rcpiLMh+oebc6alE=";
+              runtimeHash = "sha256-MOV3MKWRleLWfZoMY8zGnoyY2AgjheTlsacEw1jlkD0=";
+              kitHash = "sha256-ySqp3dOSnItMyWIw7iG3rTwCkkUmZNafnxPSAOV3Ltc=";
             };
             "aarch64-darwin" = {
               variant = "darwin-arm64";
-              appHash = "sha256-zNUlRHpMsW+Ywa6390FxUjIqCPLsG1czJgACAyjDW/M=";
-              runtimeHash = "sha256-E4uIAejf0P+b/VO9H7ba3HTLAB2X4tTAFVLptffIX5Y=";
-              kitHash = "sha256-GJ8c33EHa0l09MYHIAtcOqEM4DDBWMujiL7s4duMD4E=";
+              appHash = "sha256-H+ck0l/61iU37+rF3xI2VsQ+BtX3MtpErQzwt5Z21Uw=";
+              runtimeHash = "sha256-l1iOKKjTI8W7+ll73GfQ2iMvxdvTd0o28W49LE15q/Q=";
+              kitHash = "sha256-/y+d4SN6eIkn3hEArP6LSIPRL3/FIS284ygBv11Gj+c=";
             };
           };
 
