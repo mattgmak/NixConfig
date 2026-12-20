@@ -220,7 +220,7 @@ main() {
   fi
   # The worktree survives the merge, so the caller owns its cleanup. Remove comes
   # last: deleting the worktree deletes the cwd of the session running it.
-  msg="$msg If the deploy is good, run 'wt remove -f -D $branch' as your last action. If it is bad, rebase the worktree onto main, fix on top, and run the approval flow again."
+  msg="$msg If the deploy is good, run 'wt remove -f -D $branch' as your last action. Then run 'git push origin --delete $branch' by default, and ignore the error when the branch is already gone. If it is bad, rebase the worktree onto main, fix on top, and run the approval flow again."
   [ -z "$skipped_hosts" ] || msg="$msg Not deployed from this host: $skipped_hosts."
   send_to_caller "$msg"
 
