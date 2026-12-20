@@ -101,6 +101,14 @@
         bun = self.legacyPackages.${system}.mv.bun.bun;
       };
 
+      # OrcaSlicer 2.5.3 from the mv.orca pin: the nixpkgs pin ships 2.4.2.
+      # TODO: drop once the nixpkgs pin ships orca-slicer 2.5.3.
+      orcaSlicerOverlay =
+        _final: prev:
+        prev.lib.optionalAttrs prev.stdenv.hostPlatform.isLinux {
+          orca-slicer = self.legacyPackages.${system}.mv.orca.orca-slicer;
+        };
+
       # TODO: drop once multiverse indexes podman 6.2.1. podman 5.8.9 fails with
       # EOVERFLOW when it writes /etc/mtab into images whose paths carry gid 65534,
       # so the searxng and halogen units never start.
@@ -154,6 +162,7 @@
         vesktopOverlay
         crocOverlay
         bunOverlay
+        orcaSlicerOverlay
         podmanOverlay
         self.vtmuxOverlay
         (_final: super: {

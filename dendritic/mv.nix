@@ -39,6 +39,9 @@
             # vesktop 1.7.2: the nixpkgs pin has 1.6.7.
             # TODO: drop once the nixpkgs pin ships vesktop 1.7.2 or newer.
             vesktop = mv.at "2026-12-10";
+            # orca-slicer 2.5.3: the nixpkgs pin ships 2.4.2.
+            # TODO: drop once the nixpkgs pin ships orca-slicer 2.5.3 or newer.
+            orca = mv.at "2026-12-10";
             homelab = mv-homelab.daysBehind "2026-11-11" 14;
             droid = mv-droid.daysBehind "2026-08-13" 14;
           };
