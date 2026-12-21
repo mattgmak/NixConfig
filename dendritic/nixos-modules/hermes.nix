@@ -700,6 +700,12 @@
           # Consolidation exceeds the 120 s default and one call cannot fill slots.
           HINDSIGHT_API_CONSOLIDATION_LLM_TIMEOUT = "600";
           HINDSIGHT_API_CONSOLIDATION_LLM_MAX_CONCURRENT = "1";
+          # Cap consolidation output tokens.
+          HINDSIGHT_API_CONSOLIDATION_MAX_COMPLETION_TOKENS = "8192";
+          # Limit reasoning effort for structured consolidation.
+          HINDSIGHT_API_CONSOLIDATION_LLM_REASONING_EFFORT = "none";
+          # Use smaller consolidation batches.
+          HINDSIGHT_API_CONSOLIDATION_LLM_BATCH_SIZE = "2";
           HINDSIGHT_API_PORT = "18888";
           HINDSIGHT_CP_PORT = "19999";
           # The control plane defaults to http://localhost:8888 for the
