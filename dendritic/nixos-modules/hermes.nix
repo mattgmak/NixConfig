@@ -25,6 +25,13 @@
       githubReleaseRepos = pkgs.writeText "github-release-repos.txt" ''
         opensec-git/Pi-Bolt
         NousResearch/hermes-agent
+        robbyczgw-cla/hermes-ui-plus
+        danbiocchi/hermes-vcc-engine
+        sagarmainkar/hermes-genui
+        dellanio/hermes-kanban-empowered
+        vectorize-io/hindsight
+        Giton22/hermes-herald-push
+        soymarketing/hermes-plugin-next-prompt
       '';
       githubReleaseProxyConfig = pkgs.writeText "github-release-proxy.Caddyfile" ''
         {
@@ -63,22 +70,22 @@
       # dontCheckRuntimeDeps suppresses the nixpkgs check that demands them.
       hindsightClientPy = pkgs.python3.pkgs.buildPythonPackage {
         pname = "hindsight-client";
-        version = "1.2.0";
+        version = "1.3.2";
         format = "wheel";
         src = pkgs.fetchurl {
-          url = "https://files.pythonhosted.org/packages/6a/d0/848c7734d37215df53353dcea3de326ecc3bab6d908a12621530f5b81562/hindsight_client-1.2.0-py3-none-any.whl";
-          hash = "sha256-aQxyihcgep5N8LJsMqvR3+5ifRiVYViB8w7XCatBJsM=";
+          url = "https://files.pythonhosted.org/packages/2e/5d/0e6f8461595f582675c0eb6b700d66fb7858331a24639183d1e94072d12f/hindsight_client-1.3.2-py3-none-any.whl";
+          hash = "sha256-PdnHIV+YByZ5oWEkfD55jDdw/aElAJl2c7QjZZ01keM=";
         };
         doCheck = false;
         dontCheckRuntimeDeps = true;
       };
       hindsightEmbedPy = pkgs.python3.pkgs.buildPythonPackage {
         pname = "hindsight-embed";
-        version = "1.2.0";
+        version = "1.3.2";
         format = "wheel";
         src = pkgs.fetchurl {
-          url = "https://files.pythonhosted.org/packages/7e/98/b58a47f65e2d10e57f3b4870f81022d625535a1339786de6ad800b9acbfd/hindsight_embed-1.2.0-py3-none-any.whl";
-          hash = "sha256-sUIRLaTChWS0EEwAVdpvhukzj92kevxQUt5INqX/LgY=";
+          url = "https://files.pythonhosted.org/packages/fe/a4/8b890103cf065830ccb8b886b79aa9c4a5b8088ea0a9d932d694bcb1ea22/hindsight_embed-1.3.2-py3-none-any.whl";
+          hash = "sha256-qXMHDennOaub5tJCYyZZY28OPsBDulRAS3oYZ1vNCxo=";
         };
         doCheck = false;
         dontCheckRuntimeDeps = true;
@@ -110,12 +117,12 @@
 
       nextPromptPlugin = pkgs.stdenv.mkDerivation {
         pname = "next-prompt";
-        version = "0.3.1";
+        version = "0.3.8";
         src = pkgs.fetchurl {
-          url = "https://github.com/soymarketing/hermes-plugin-next-prompt/archive/c200200d6678dc6b093bab03c2e00a4f5a5043ed.tar.gz";
-          hash = "sha256-subswH5LHSzGmSEUpuQPWpMCSKozLWr50o6mf4yjOqE=";
+          url = "https://github.com/soymarketing/hermes-plugin-next-prompt/archive/refs/tags/v0.3.8.tar.gz";
+          hash = "sha256-aaTuZRfpUbKcMSoPw5psQchD7Lnfg7aX5DKH1frEuD8=";
         };
-        sourceRoot = "hermes-plugin-next-prompt-c200200d6678dc6b093bab03c2e00a4f5a5043ed";
+        sourceRoot = "hermes-plugin-next-prompt-0.3.8";
         dontConfigure = true;
         dontBuild = true;
         installPhase = ''
@@ -150,12 +157,12 @@
       # Python and hermes-main-desktop-plugins stages it like kanban's half.
       hermesGenuiPlugin = pkgs.stdenv.mkDerivation {
         pname = "hermes-genui";
-        version = "0.4.0";
+        version = "0.4.1";
         src = pkgs.fetchurl {
-          url = "https://github.com/sagarmainkar/hermes-genui/archive/refs/tags/v0.4.0.tar.gz";
-          hash = "sha256-kjIULWTxr8+j0FKN6q12H2RHu5Yqd1kjPSQoyWTJstQ=";
+          url = "https://github.com/sagarmainkar/hermes-genui/archive/refs/tags/v0.4.1.tar.gz";
+          hash = "sha256-c8P1FcDK8SIjzx1IBJmP9QTjVoitYj0r/ut3NqSV8xo=";
         };
-        sourceRoot = "hermes-genui-0.4.0";
+        sourceRoot = "hermes-genui-0.4.1";
         dontConfigure = true;
         dontBuild = true;
         installPhase = ''
@@ -171,12 +178,12 @@
       # render the settings form.
       hindsightPlugin = pkgs.stdenv.mkDerivation {
         pname = "hindsight";
-        version = "2.0.0";
+        version = "2.1.1";
         src = pkgs.fetchFromGitHub {
           owner = "vectorize-io";
           repo = "hindsight";
-          rev = "0aca9f80ec87237756c445ac27bf9e5affdc67fe";
-          hash = "sha256-7eG12P7synJxuxZ4Dg/resCmoM+mLFcGiKjnOwOuCYQ=";
+          rev = "924e61eedfd0086c6031fd62fbd7c25cdfb15da4";
+          hash = "sha256-mZgobRt+VoReLJkfUmFLlfNMkzLLlx5W0sXX18Ej8RY=";
         };
         dontUnpack = true;
         dontConfigure = true;
@@ -184,7 +191,7 @@
         installPhase = ''
           runHook preInstall
           mkdir -p $out
-          cp -r --no-preserve=mode $src/hindsight-integrations/hermes/{__init__.py,plugin.yaml,config_schema.py,embedded.py,settings.py,templates.py,setup.py} $out/
+          cp -r --no-preserve=mode $src/hindsight-integrations/hermes/{__init__.py,plugin.yaml,config_schema.py,embedded.py,settings.py,sessions.py,templates.py,setup.py} $out/
           sed -i '/requires_hermes/d' $out/plugin.yaml
           runHook postInstall
         '';
@@ -436,12 +443,12 @@
           # the plugin.
           (pkgs.stdenv.mkDerivation {
             pname = "hermes-vcc-engine";
-            version = "0.5.0";
+            version = "0.6.0";
             src = pkgs.fetchurl {
-              url = "https://github.com/danbiocchi/hermes-vcc-engine/archive/refs/tags/v0.5.0.tar.gz";
-              hash = "sha256-TnfyAPzQ2Eu5c0gufDKYQ7NOCrO7hKoyyk2pGEGA5/U=";
+              url = "https://github.com/danbiocchi/hermes-vcc-engine/archive/refs/tags/v0.6.0.tar.gz";
+              hash = "sha256-BmwrX0mckx1/yd6EWrprahPqmXhmEyZACgJzFtwLqcg=";
             };
-            sourceRoot = "hermes-vcc-engine-0.5.0";
+            sourceRoot = "hermes-vcc-engine-0.6.0";
             dontConfigure = true;
             dontBuild = true;
             installPhase = ''
