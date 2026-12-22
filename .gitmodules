@@ -116,3 +116,6 @@
 [submodule "mattgmak/pi-vimify"]
 	path = vendor/mattgmak/pi-vimify
 	url = https://github.com/mattgmak/pi-vimify
+[submodule "vendor/d7omdev/stashd"]
+	path = vendor/d7omdev/stashd
+	url = https://github.com/d7omdev/stashd

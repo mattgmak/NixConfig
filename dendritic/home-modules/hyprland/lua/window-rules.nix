@@ -48,7 +48,7 @@ let
     in
     "hl.window_rule({ name = \"${name}\", ${matchLua}${effectsLua} })";
 
-  utilityTitle = "(clipse|bluetui|nmtui|wiremix|window-switcher)";
+  utilityTitle = "(bluetui|nmtui|wiremix|window-switcher)";
   btopTitle = "(btop)";
 
   floatRule =
@@ -77,7 +77,7 @@ let
     (floatRule "utils-game" { workspace = "name:Game"; title = utilityTitle; } (vec2 1200 800))
     (floatRule "btop-primary" { workspace = primaryWorkspacesMatcher; title = btopTitle; } (vec2 1600 900))
     (floatRule "btop-game" { workspace = "name:Game"; title = btopTitle; } (vec2 1600 900))
-    (floatRule "utils-secondary" { workspace = secondaryWorkspacesMatcher; title = "(btop|clipse|bluetui|nmtui|wiremix)"; } (vec2 1000 800))
+    (floatRule "utils-secondary" { workspace = secondaryWorkspacesMatcher; title = "(btop|bluetui|nmtui|wiremix)"; } (vec2 1000 800))
   ];
 
   sharedRules = [
@@ -108,7 +108,7 @@ let
     (mkRule {
       name = "no-anim-switcher";
       match = {
-        title = "(window-switcher|clipse)";
+        title = "(window-switcher)";
       };
       no_anim = true;
     })

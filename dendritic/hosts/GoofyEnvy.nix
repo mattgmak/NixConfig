@@ -55,6 +55,7 @@
         carapace
         bluetui
         hyprland
+        stashd
         hyprgrass
         # waybar
         wlogout
@@ -215,7 +216,6 @@
           libnotify
           obsidian
           wl-clipboard
-          clipse
           pulseaudio-ctl
           brightnessctl
           playerctl

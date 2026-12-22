@@ -37,7 +37,6 @@
   }
   hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user enable --now hyprpolkitagent.service")
-    hl.exec_cmd("uwsm app -- clipse -listen")
     hl.exec_cmd("uwsm app -- fcitx5 -dr")
     hl.exec_cmd("uwsm app -- fcitx5-remote -r")
     hl.exec_cmd("uwsm app -- caelestia shell -d")
