@@ -18,7 +18,7 @@
           coreutils,
         }:
         let
-          version = "1.5.0";
+          version = "1.6.0";
 
           # Three assets per system, all from this base:
           #   pi-bolt-<variant>.tar.xz            release app tree
@@ -26,20 +26,20 @@
           #   pi-bolt-kit-<variant>.tar.gz        compile kit (patched Pi sources + node_modules)
           # App hashes are the pins from pi-bolt.nix. The runtime and kit hashes come from
           # `nix store prefetch-file --json <url>`.
-          baseUrl = "https://github.com/opensec-git/Pi-Bolt/releases/download/bolt-v${version}";
+          baseUrl = "https://github.com/opensec-git/Pi-Bolt/releases/download/pi-bolt-v${version}";
 
           platformAttrs = {
             "x86_64-linux" = {
               variant = "linux-x64";
-              appHash = "sha256-LFwoE5X//VjOTWEcchG/Bvq5RX1rcpiLMh+oebc6alE=";
-              runtimeHash = "sha256-MOV3MKWRleLWfZoMY8zGnoyY2AgjheTlsacEw1jlkD0=";
-              kitHash = "sha256-ySqp3dOSnItMyWIw7iG3rTwCkkUmZNafnxPSAOV3Ltc=";
+              appHash = "sha256-NpWUjBfRCjZuT+TMiCdgA7Hpdt4xrc7AGsr51xDFgkM=";
+              runtimeHash = "sha256-BuqF993RAhZXuMkxUILQ0intUoQX5EoaxyXZTeb5jSY=";
+              kitHash = "sha256-ZWp7n7jq97U5M5l9uKR44wRlO7ILIpa3JjZBWEoza40=";
             };
             "aarch64-darwin" = {
               variant = "darwin-arm64";
-              appHash = "sha256-H+ck0l/61iU37+rF3xI2VsQ+BtX3MtpErQzwt5Z21Uw=";
-              runtimeHash = "sha256-l1iOKKjTI8W7+ll73GfQ2iMvxdvTd0o28W49LE15q/Q=";
-              kitHash = "sha256-/y+d4SN6eIkn3hEArP6LSIPRL3/FIS284ygBv11Gj+c=";
+              appHash = "sha256-izQBJWeXmZgAF7dNmmXmPQVz8Q0gLPNnpmfw2hx/9MA=";
+              runtimeHash = "sha256-d1QZFbcehqRfD1NeADs0JGipiPNrePKkVxM0olVeQYw=";
+              kitHash = "sha256-XXbYUF1OXriCwKv051Zqo+gVcGfRE3JLr3KwN5QDg2Y=";
             };
           };
 

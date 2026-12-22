@@ -12,18 +12,18 @@
           makeWrapper,
         }:
         let
-          version = "1.5.0";
+          version = "1.6.0";
 
           # Asset names are stable across releases (scripts/package-release.sh).
           # linux-x64 = AVX2 build; -baseline (SSE4.2) and -jit variants exist too.
           platformAttrs = {
             "aarch64-darwin" = {
               variant = "darwin-arm64";
-              hash = "sha256-H+ck0l/61iU37+rF3xI2VsQ+BtX3MtpErQzwt5Z21Uw=";
+              hash = "sha256-izQBJWeXmZgAF7dNmmXmPQVz8Q0gLPNnpmfw2hx/9MA=";
             };
             "x86_64-linux" = {
               variant = "linux-x64";
-              hash = "sha256-LFwoE5X//VjOTWEcchG/Bvq5RX1rcpiLMh+oebc6alE=";
+              hash = "sha256-NpWUjBfRCjZuT+TMiCdgA7Hpdt4xrc7AGsr51xDFgkM=";
             };
           };
 
@@ -38,7 +38,7 @@
           inherit version;
 
           src = fetchurl {
-            url = "https://github.com/opensec-git/Pi-Bolt/releases/download/bolt-v${version}/${asset}.tar.xz";
+            url = "https://github.com/opensec-git/Pi-Bolt/releases/download/pi-bolt-v${version}/${asset}.tar.xz";
             inherit (attrs) hash;
           };
 
