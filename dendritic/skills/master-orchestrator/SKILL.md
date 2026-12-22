@@ -18,7 +18,7 @@ Read the profile before any other step. It decides every `<...>` value in this s
 bash ~/.pi/agent/skills/master-orchestrator/scripts/project-detect.sh --profile
 ```
 
-The script prints `tcm` or `mono` from the current checkout. It reads the origin remote
+The script prints `tcm`, `mono`, or `twc-mind` from the current checkout. It reads the origin remote
 first, then the path. Read the file it names. The profile wins on any clash.
 
 | Placeholder | Source |
@@ -730,7 +730,8 @@ own file, under `<flag-dir>`. The name is `master-orchestrator-state-flag`, and 
 `name=value`.
 
 `tcm` reads `/tmp/agent-tmp/tcm/master-orchestrator-state-flag`. `mono` reads
-`/tmp/agent-tmp/mono/master-orchestrator-state-flag`. `scripts/project-detect.sh` picks the
+`/tmp/agent-tmp/mono/master-orchestrator-state-flag`. `twc-mind` reads
+`/tmp/agent-tmp/twc-mind/master-orchestrator-state-flag`. `scripts/project-detect.sh` picks the
 project, so one session holds one flag set.
 
 One wave runs one project. Never mix a tcm ticket and a mono ticket in one wave.

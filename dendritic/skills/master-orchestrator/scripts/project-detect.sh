@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Print the project key for the current checkout: tcm or mono.
+# Print the project key for the current checkout: tcm, mono, or twc-mind.
 #
 # Order:
 #   1. MASTER_ORCHESTRATOR_PROJECT, when set
@@ -23,6 +23,7 @@ detect() {
   url=$(git remote get-url origin 2>/dev/null || true)
   case "$url" in
     *DrPOM-Medical/mono*) printf 'mono\n'; return 0 ;;
+    *DrPOM-Medical/twc-mind*) printf 'twc-mind\n'; return 0 ;;
     *DrPOM-Medical/tcm*) printf 'tcm\n'; return 0 ;;
   esac
 
@@ -30,10 +31,11 @@ detect() {
   here=$(pwd -P)
   case "$here" in
     /home/agent/drpom/mono/*) printf 'mono\n'; return 0 ;;
+    /home/agent/drpom/twc-mind/*) printf 'twc-mind\n'; return 0 ;;
     /home/agent/drpom/tcm/*) printf 'tcm\n'; return 0 ;;
   esac
 
-  echo "FAIL: no project matched. Set MASTER_ORCHESTRATOR_PROJECT to tcm or mono." >&2
+  echo "FAIL: no project matched. Set MASTER_ORCHESTRATOR_PROJECT to tcm, mono, or twc-mind." >&2
   return 1
 }
 
