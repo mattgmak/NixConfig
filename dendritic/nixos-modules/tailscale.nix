@@ -39,6 +39,18 @@
           type = lib.types.lines;
           default = "";
         };
+        funnel = lib.mkOption {
+          type = lib.types.listOf (
+            lib.types.submodule {
+              options = {
+                https = lib.mkOption { type = lib.types.port; };
+                target = lib.mkOption { type = lib.types.str; };
+              };
+            }
+          );
+          default = [ ];
+          description = "Public Funnel endpoints, applied serially with Serve entries.";
+        };
       };
 
       config = {
@@ -72,7 +84,7 @@
 
         # One oneshot applies every entry serially: concurrent `tailscale serve`
         # invocations read-modify-write the same node config and clobber each other.
-        systemd.services.tailscale-serve-all = lib.mkIf (cfg.entries != [ ]) {
+        systemd.services.tailscale-serve-all = lib.mkIf (cfg.entries != [ ] || cfg.funnel != [ ]) {
           description = "Tailscale serve (consolidated)";
           after = [ "tailscaled.service" ] ++ cfg.after;
           wants = [ "tailscaled.service" ];
@@ -109,6 +121,12 @@
                 done
               ''
             ) cfg.entries}
+
+            # Funnel and Serve share the node configuration. Apply Funnel last,
+            # serially, and never on a port already used by a Serve entry.
+            ${lib.concatMapStrings (e: ''
+              tailscale funnel --yes --bg --https=${toString e.https} ${e.target}
+            '') cfg.funnel}
           '';
         };
       };

@@ -199,6 +199,11 @@ in
     publicKeys = piRecipients;
   };
 
+  "github-releases-webhook.age" = {
+    armor = true;
+    publicKeys = piRecipients;
+  };
+
   # Web dashboard bearer token read by the gateway media auth in hermes.nix.
   "hermes-dashboard-session-token.age" = {
     armor = true;

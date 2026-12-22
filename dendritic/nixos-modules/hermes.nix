@@ -22,6 +22,28 @@
     }:
     let
       localBaseUrl = "http://127.0.0.1:9292/v1";
+      githubReleaseRepos = pkgs.writeText "github-release-repos.txt" ''
+        opensec-git/Pi-Bolt
+        NousResearch/hermes-agent
+      '';
+      githubReleaseProxyConfig = pkgs.writeText "github-release-proxy.Caddyfile" ''
+        {
+          admin off
+          auto_https off
+        }
+
+        http://127.0.0.1:8645 {
+          bind 127.0.0.1
+
+          handle /webhooks/github-releases {
+            reverse_proxy http://127.0.0.1:8644
+          }
+
+          handle {
+            respond 404
+          }
+        }
+      '';
       # The Qwen3-ASR server accepts only RIFF WAV. Hermes already hands the local
       # provider a WAV, so this helper uploads it and writes the transcript file that
       # provider requires. `jq -e` turns a missing .text (an error body) into a failure
@@ -206,9 +228,12 @@
       altEnvironment =
         builtins.removeAttrs config.services.hermes-agent.environment [
           "API_SERVER_CORS_ORIGINS"
+          "WEBHOOK_ENABLED"
+          "WEBHOOK_PORT"
         ]
         // {
           API_SERVER_PORT = "8643";
+          WEBHOOK_ENABLED = "false";
           API_SERVER_CORS_ORIGINS = "https://hermes-api-alt.dab-octatonic.ts.net,https://hermes-webui-alt.dab-octatonic.ts.net";
           HERMES_DASHBOARD_SESSION_TOKEN = "file:${
             config.age.secrets."hermes-dashboard-session-token-alt".path
@@ -220,29 +245,46 @@
         # gateway.standalone keeps the alt gateway out of the main gateway's
         # multiplexer, which is the one rule host_attach.py allows a second
         # gateway to break.
-        settings = lib.recursiveUpdate config.services.hermes-agent.settings {
-          gateway.standalone = true;
-          platforms.api_server.extra.port = 8643;
-          # The alt plugin needs its own port and secret. The main plugin holds
-          # 8646, and the main secret belongs to another user.
-          plugins.entries.hermes-ui-plus.settings.server.port = 8647;
-          plugins.entries.hermes-ui-plus.settings.server.secret_file =
-            config.age.secrets."hui-plugin-secret-alt".path;
-          # The main config points the Dashboard link at the main dashboard, so
-          # the alt config needs its own URL.
-          webui.dashboard.url = "https://hermes-api-alt.dab-octatonic.ts.net:8443";
-          # The alt backend holds 9120, so the alt Webapp takes 9122. The enabled
-          # flag inherits from the main config.
-          webapp.port = 9122;
-          webapp.public_url = "https://hermes-webapp-alt.dab-octatonic.ts.net";
-          # The alt tenant shares the main hindsight instance. The bank id
-          # keeps the tenants' memories separate.
-          plugins.entries.hindsight.settings = {
-            mode = "local_external";
-            api_url = "http://127.0.0.1:18888";
-            bank_id = "hermes-alt";
-          };
-        };
+        settings =
+          lib.recursiveUpdate
+            (
+              config.services.hermes-agent.settings
+              // {
+                platforms = builtins.removeAttrs config.services.hermes-agent.settings.platforms [ "webhook" ];
+              }
+            )
+            {
+              gateway.standalone = true;
+              platforms.api_server.extra.port = 8643;
+              # The public release receiver belongs to the main tenant only.
+              platforms.webhook = {
+                enabled = false;
+                extra = {
+                  host = "127.0.0.1";
+                  port = 8644;
+                  routes = { };
+                };
+              };
+              # The alt plugin needs its own port and secret. The main plugin holds
+              # 8646, and the main secret belongs to another user.
+              plugins.entries.hermes-ui-plus.settings.server.port = 8647;
+              plugins.entries.hermes-ui-plus.settings.server.secret_file =
+                config.age.secrets."hui-plugin-secret-alt".path;
+              # The main config points the Dashboard link at the main dashboard, so
+              # the alt config needs its own URL.
+              webui.dashboard.url = "https://hermes-api-alt.dab-octatonic.ts.net:8443";
+              # The alt backend holds 9120, so the alt Webapp takes 9122. The enabled
+              # flag inherits from the main config.
+              webapp.port = 9122;
+              webapp.public_url = "https://hermes-webapp-alt.dab-octatonic.ts.net";
+              # The alt tenant shares the main hindsight instance. The bank id
+              # keeps the tenants' memories separate.
+              plugins.entries.hindsight.settings = {
+                mode = "local_external";
+                api_url = "http://127.0.0.1:18888";
+                bank_id = "hermes-alt";
+              };
+            };
         configFile = null;
         extraPythonPackages = [ ];
         extraDependencyGroups = [ ];
@@ -273,6 +315,11 @@
       age.secrets."hermes-env" = {
         file = ../../secrets/hermes-env.age;
         mode = "0400";
+      };
+      age.secrets."github-releases-webhook" = {
+        file = ../../secrets/github-releases-webhook.age;
+        mode = "0400";
+        owner = "agent";
       };
       # The dashboard backend accepts this as a bearer token. Without it the
       # backend mints a random token on every start, so only its own SPA can
@@ -424,6 +471,7 @@
         # curator; the repo no longer ships them. The HUI+ skill and the
         # writing-for-agents skill are seeded.
         hermesHomeFiles = hermesUiSkillFiles // {
+          "github-release-repos.txt" = githubReleaseRepos;
           "skills/writing-for-agents/SKILL.md" = ./hermes-skills/writing-for-agents/SKILL.md;
           "skills/writing-for-agents/SKILL-MECHANICS.md" =
             ./hermes-skills/writing-for-agents/SKILL-MECHANICS.md;
@@ -637,9 +685,52 @@
               base_url = localBaseUrl;
             };
           };
+          platforms.webhook = {
+            enabled = true;
+            extra = {
+              host = "127.0.0.1";
+              port = 8644;
+              routes = {
+                "github-releases" = {
+                  enabled = true;
+                  events = [ "release" ];
+                  signature = "github";
+                  filters = {
+                    all = [
+                      {
+                        field = "repository.full_name";
+                        in_file = "~/.hermes/github-release-repos.txt";
+                      }
+                      {
+                        any = [
+                          {
+                            field = "action";
+                            equals = "published";
+                          }
+                          {
+                            field = "action";
+                            equals = "released";
+                          }
+                        ];
+                      }
+                    ];
+                  };
+                  prompt = ''
+                    New GitHub release for {repository.full_name}: {release.tag_name} ({release.html_url}).
+                    If the repository is opensec-git/Pi-Bolt, assess and apply the update using the existing pi-bolt-bump and NixConfig worktree workflow, including owner approval.
+                    If the repository is NousResearch/hermes-agent, record the release and assess whether any update is needed; do not deploy without owner approval.
+                    Never expose or invent credentials.
+                  '';
+                  deliver = "log";
+                };
+              };
+            };
+          };
         };
         environment = {
           API_SERVER_ENABLED = "true";
+          WEBHOOK_ENABLED = "true";
+          WEBHOOK_PORT = "8644";
           API_SERVER_HOST = "0.0.0.0";
           # The API server answers 403 to any request that carries an Origin
           # header while this list stays empty.
@@ -649,7 +740,10 @@
           HERMES_DASHBOARD_SESSION_TOKEN = "file:${config.age.secrets."hermes-dashboard-session-token".path}";
           HERMES_LOCAL_STT_COMMAND = "${qwenAsrSttScript} {input_path} {output_dir}";
         };
-        environmentFiles = [ config.age.secrets."hermes-env".path ];
+        environmentFiles = [
+          config.age.secrets."hermes-env".path
+          config.age.secrets."github-releases-webhook".path
+        ];
         # A non-loopback dashboard bind refuses to start without a registered
         # auth provider. The bundled basic plugin registers once its
         # credentials reach $HERMES_HOME/.env from the secret below.
@@ -1146,6 +1240,25 @@
         };
       };
 
+      systemd.services.github-release-proxy = {
+        description = "Loopback GitHub release webhook proxy";
+        after = [ "hermes-agent.service" ];
+        wants = [ "hermes-agent.service" ];
+        wantedBy = [ "multi-user.target" ];
+        serviceConfig = {
+          Type = "simple";
+          User = "agent";
+          Group = "agent";
+          ExecStart = "${pkgs.caddy}/bin/caddy run --config ${githubReleaseProxyConfig}";
+          Restart = "on-failure";
+          NoNewPrivileges = true;
+          ProtectSystem = "strict";
+          PrivateTmp = true;
+          StateDirectory = "github-release-proxy";
+          Environment = [ "XDG_DATA_HOME=/var/lib/github-release-proxy" ];
+        };
+      };
+
       dendritic.tailscaleServe.entries = [
         {
           service = "hermes-webui";
@@ -1211,7 +1324,14 @@
           target = "127.0.0.1:19999";
         }
       ];
+      dendritic.tailscaleServe.funnel = [
+        {
+          https = 10000;
+          target = "http://127.0.0.1:8645";
+        }
+      ];
       dendritic.tailscaleServe.after = [
+        "github-release-proxy.service"
         "hermes-webui.service"
         "hermes-webui-alt.service"
         "hermes-alt-static.service"
