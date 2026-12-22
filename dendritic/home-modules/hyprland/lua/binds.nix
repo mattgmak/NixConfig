@@ -72,7 +72,7 @@ let
     (bind "SUPER + SHIFT + M" "hl.dsp.exec_cmd(\"~/.config/hypr/scripts/vesktop-toggle.sh toggleMute\")" null)
     (bind "SUPER + SHIFT + N" "hl.dsp.exec_cmd(\"~/.config/hypr/scripts/vesktop-toggle.sh toggleDeafen\")" null)
     (bind "ALT + SHIFT + M" "hl.dsp.exec_cmd(\"caelestia shell --kill; caelestia shell -d\")" null)
-    (bind "SUPER + V" "hl.dsp.exec_cmd(\"stashd popup\")" null)
+    (bind "SUPER + V" "hl.dsp.exec_cmd(\"stashd toggle\")" null)
     (bind "SUPER + B" "hl.dsp.exec_cmd(\"ghostty --title=bluetui -e bluetui\")" null)
     (bind "SUPER + Q" "hl.dsp.exec_cmd(\"ghostty --title=btop -e btop\")" null)
     (bind "SUPER + A" "hl.dsp.exec_cmd(\"ghostty --title=wiremix -e wiremix-run\")" null)

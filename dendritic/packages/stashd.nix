@@ -33,10 +33,13 @@
         xdotool
       ];
 
-      qmlDirs = pkgs.lib.makeSearchPathOutput "lib" "qt-6/qml" [
-        pkgs.qt6.qtdeclarative
-        pkgs.kdePackages.layer-shell-qt
+      qmlDirs = pkgs.lib.concatStringsSep ":" [
+        "${pkgs.qt6.qtdeclarative}/lib/qt-6/qml"
+        "${pkgs.qt6.qtwayland}/lib/qt-6/qml"
+        "${pkgs.kdePackages.layer-shell-qt}/lib/qt-6/qml"
       ];
+
+      pluginDirs = pkgs.lib.concatStringsSep ":" (map (p: "${p}/lib/qt-6/plugins") qtDeps);
 
       stashd = pkgs.buildGoModule {
         pname = "stashd";
@@ -72,7 +75,7 @@
               --prefix PATH : ${pkgs.lib.makeBinPath runtimeTools} \
               --prefix LD_LIBRARY_PATH : ${pkgs.lib.makeLibraryPath runtimeLibs} \
               --prefix QML_IMPORT_PATH : "${qmlDirs}" \
-              --prefix QT_PLUGIN_PATH : "${pkgs.lib.makeSearchPathOutput "lib" "qt-6/plugins" qtDeps}"
+              --prefix QT_PLUGIN_PATH : "${pluginDirs}"
           done
         '';
         meta = with pkgs.lib; {

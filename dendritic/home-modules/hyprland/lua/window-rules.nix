@@ -113,6 +113,18 @@ let
       no_anim = true;
     })
     (mkRule {
+      name = "stashd-window";
+      match = {
+        title = "^Stashd$";
+      };
+      float = true;
+      center = true;
+      stay_focused = true;
+      pin = true;
+      no_anim = true;
+      border_size = 0;
+    })
+    (mkRule {
       name = "ueberzug";
       match = {
         class = "^ueberzug.*";
