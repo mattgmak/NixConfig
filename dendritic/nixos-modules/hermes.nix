@@ -436,12 +436,12 @@
           # the plugin.
           (pkgs.stdenv.mkDerivation {
             pname = "hermes-vcc-engine";
-            version = "0.4.5";
+            version = "0.5.0";
             src = pkgs.fetchurl {
-              url = "https://github.com/danbiocchi/hermes-vcc-engine/archive/refs/tags/v0.4.5.tar.gz";
-              hash = "sha256-W4kQEPgDSqrbRZfepGrCC+p3C0ffQwTfEPSl5b9Mgyk=";
+              url = "https://github.com/danbiocchi/hermes-vcc-engine/archive/refs/tags/v0.5.0.tar.gz";
+              hash = "sha256-TnfyAPzQ2Eu5c0gufDKYQ7NOCrO7hKoyyk2pGEGA5/U=";
             };
-            sourceRoot = "hermes-vcc-engine-0.4.5";
+            sourceRoot = "hermes-vcc-engine-0.5.0";
             dontConfigure = true;
             dontBuild = true;
             installPhase = ''
