@@ -32,6 +32,7 @@
         vectorize-io/hindsight
         Giton22/hermes-herald-push
         soymarketing/hermes-plugin-next-prompt
+        MrNutellaKeks/hermes-afterthought
       '';
       githubReleaseProxyConfig = pkgs.writeText "github-release-proxy.Caddyfile" ''
         {
@@ -129,6 +130,24 @@
           runHook preInstall
           mkdir -p $out
           cp -r --no-preserve=mode __init__.py plugin.yaml store.py dashboard desktop $out/
+          runHook postInstall
+        '';
+      };
+
+      afterthoughtPlugin = pkgs.stdenv.mkDerivation {
+        pname = "afterthought";
+        version = "0.1.1";
+        src = pkgs.fetchurl {
+          url = "https://github.com/MrNutellaKeks/hermes-afterthought/archive/62d563567ce8c491f376e3fd50d07b7eef862984.tar.gz";
+          hash = "sha256-5cRtn/vAI3UpTPwi33ovPGMUuUQjo8ksenlOETMuimg=";
+        };
+        sourceRoot = "hermes-afterthought-62d563567ce8c491f376e3fd50d07b7eef862984";
+        dontConfigure = true;
+        dontBuild = true;
+        installPhase = ''
+          runHook preInstall
+          mkdir -p $out
+          cp -r --no-preserve=mode __init__.py plugin.yaml afterthought_core $out/
           runHook postInstall
         '';
       };
@@ -473,6 +492,7 @@
           hindsightPlugin
           heraldPushPlugin
           nextPromptPlugin
+          afterthoughtPlugin
         ];
         # pi, deploy and nixconfig-worktree are runtime artifacts owned by the
         # curator; the repo no longer ships them. The HUI+ skill and the
@@ -619,6 +639,7 @@
             "hindsight"
             "herald-push"
             "next-prompt"
+            "afterthought"
           ];
           # HUI+ settings. The main gateway keeps port 8646, and the bridge points
           # at the same agenix secret. expose_memory lets paired devices read
