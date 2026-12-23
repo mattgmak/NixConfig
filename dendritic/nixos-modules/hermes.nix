@@ -859,17 +859,17 @@
         ];
         script = ''
           stage() {
-            local name=$1 src=$2
+            local name=$1 src=$2 version=$3
             local dst=/home/agent/hermes/.hermes/desktop-plugins/$name
             mkdir -p "$dst"
             install -m 0644 "$src" "$dst/plugin.js"
-            printf '{\n  "package": "%s",\n  "source": "/home/agent/hermes/.hermes/plugins/%s/desktop",\n  "sourceMtimeMs": %s,\n  "linked": true\n}\n' \
-              "$name" "$name" "$(( $(stat -c %Y "$src") * 1000 ))" > "$dst/.hermes-package.json"
+            printf '{\n  "package": "%s",\n  "version": "%s",\n  "source": "/home/agent/hermes/.hermes/plugins/%s/desktop",\n  "sourceMtimeMs": %s,\n  "linked": true\n}\n' \
+              "$name" "$version" "$name" "$(( $(stat -c %Y "$src") * 1000 ))" > "$dst/.hermes-package.json"
             chown agent:agent "$dst" "$dst/plugin.js" "$dst/.hermes-package.json"
           }
-          stage nix-managed-kanban-empowered ${kanbanEmpoweredPlugin}/desktop/plugin.js
-          stage nix-managed-hermes-genui ${hermesGenuiPlugin}/desktop/plugin.js
-          stage nix-managed-next-prompt ${nextPromptPlugin}/desktop/plugin.js
+          stage nix-managed-kanban-empowered ${kanbanEmpoweredPlugin}/desktop/plugin.js ${kanbanEmpoweredPlugin.version}
+          stage nix-managed-hermes-genui ${hermesGenuiPlugin}/desktop/plugin.js ${hermesGenuiPlugin.version}
+          stage nix-managed-next-prompt ${nextPromptPlugin}/desktop/plugin.js ${nextPromptPlugin.version}
         '';
       };
 
