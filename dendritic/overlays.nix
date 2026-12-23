@@ -109,6 +109,18 @@
           orca-slicer = self.legacyPackages.${system}.mv.orca.orca-slicer;
         };
 
+      # hunk 0.26 from the mv.hunk pin: the nixpkgs pin ships hunk 0.20.1.
+      # TODO: drop once the nixpkgs pin ships hunk 0.26 or newer.
+      hunkOverlay = _final: _prev: {
+        hunk = self.legacyPackages.${system}.mv.hunk.hunk;
+      };
+
+      # lazygit 0.68 from the mv.lazygit pin: the nixpkgs pin ships lazygit 0.64.1.
+      # TODO: drop once the nixpkgs pin ships lazygit 0.68 or newer.
+      lazygitOverlay = _final: _prev: {
+        lazygit = self.legacyPackages.${system}.mv.lazygit.lazygit;
+      };
+
       # TODO: drop once multiverse indexes podman 6.2.1. podman 5.8.9 fails with
       # EOVERFLOW when it writes /etc/mtab into images whose paths carry gid 65534,
       # so the searxng and halogen units never start.
@@ -163,6 +175,8 @@
         crocOverlay
         bunOverlay
         orcaSlicerOverlay
+        hunkOverlay
+        lazygitOverlay
         podmanOverlay
         self.vtmuxOverlay
         (_final: super: {

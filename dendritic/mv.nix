@@ -42,6 +42,14 @@
             # orca-slicer 2.5.3: the nixpkgs pin ships 2.4.2.
             # TODO: drop once the nixpkgs pin ships orca-slicer 2.5.3 or newer.
             orca = mv.at "2026-12-10";
+            # hunk 0.26: OSC 1717 diff line metadata keeps Hunk rendering while
+            # LazyGit stages hunks and lines. The nixpkgs pin ships hunk 0.20.1.
+            # TODO: drop once the nixpkgs pin ships hunk 0.26 or newer.
+            hunk = mv.at "2026-12-16";
+            # lazygit 0.68: reads OSC 1717 metadata and stages from Hunk rows.
+            # The nixpkgs pin ships lazygit 0.64.1.
+            # TODO: drop once the nixpkgs pin ships lazygit 0.68 or newer.
+            lazygit = mv.at "2026-12-16";
             homelab = mv-homelab.daysBehind "2026-11-11" 14;
             droid = mv-droid.daysBehind "2026-08-13" 14;
           };
