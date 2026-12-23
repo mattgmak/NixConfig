@@ -2,7 +2,7 @@
   perSystem =
     { pkgs, ... }:
     let
-      version = "0.1.0";
+      version = "0.1.1";
       srcDir = ../../vendor/d7omdev/stashd;
 
       # Qt 6 Quick window and cursor popup (miqt / cgo) plus the Go daemon.
