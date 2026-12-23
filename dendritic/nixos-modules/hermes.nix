@@ -39,7 +39,7 @@
           auto_https off
         }
 
-        http://127.0.0.1:8645 {
+        http://:8645 {
           bind 127.0.0.1
 
           handle /webhooks/github-releases {
