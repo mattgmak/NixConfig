@@ -593,6 +593,28 @@ A lane runs `scripts/preflight-evidence.sh` before the first capture, and pastes
 
 A lane leases its own target through the manzanas MCP server. It asks no permission.
 
+### Device interaction: argent first
+
+This rule applies to every project. Argent MCP tools drive both the leased iOS
+simulator and the lane's own Android emulator. Prefer argent over raw `adb`, `simctl`,
+or `manzanas_tap` calls for every device step.
+
+| Step | Argent tool |
+|---|---|
+| list devices | `argent_list-devices` |
+| boot an emulator or simulator | `argent_boot-device` |
+| install and launch the app | `argent_reinstall-app`, `argent_launch-app` |
+| open a deep link | `argent_open-url` |
+| read the screen tree | `argent_describe` |
+| wait for an element or idle screen | `argent_await-ui-element`, `argent_await-screen-idle` |
+| tap, scroll, swipe, type | `argent_gesture-tap`, `argent_gesture-scroll`, `argent_gesture-swipe`, `argent_keyboard`, `argent_paste` |
+| capture a still | `argent_screenshot` |
+
+Fallback to `adb` when argent does not answer, lacks the step, or fails twice on
+one action. Name the fallback and the reason in the report. For an iOS leased target,
+manzanas still owns the lease, the app install, and the evidence still. Use argent to
+drive the screen. Never fall back to a phone the user connected.
+
 | Step | Tool |
 |---|---|
 | see the fleet | `manzanas_targets` |
@@ -934,6 +956,8 @@ Three guards keep the reset local. The CLI call clears the deployment selector w
 ### Local emulator (Android, this host)
 
 Use this route when a still or a manual check comes from the emulator of this host. It needs no tailnet name and no public origin. Drop `SANDBOX_LAN` and `SANDBOX_PUBLIC_ORIGIN` for this route.
+
+Drive the emulator with argent MCP tools first: `argent_list-devices`, `argent_boot-device`, `argent_open-url`, `argent_describe`, `argent_gesture-tap`, `argent_keyboard`, and `argent_screenshot`. Fall back to the `adb` commands below when argent does not answer or lacks the step. Name the fallback in the report.
 
 Boot the AVD in a real tmux window. Never boot it with `bg_bash`, because that job dies with the turn. The window keeps the process and shows the boot log.
 

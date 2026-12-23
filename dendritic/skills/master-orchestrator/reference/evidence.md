@@ -54,6 +54,12 @@ Name the route in the Evidence block. A reviewer must know which device drew the
 
 A lane never runs `adb` against a phone the user connected. Capture from the lane's own emulator instance and serial. This applies when a resume or steer message names an `adb` target: check the serial first, and stop when it is a user phone.
 
+Driving the device uses argent MCP tools first, on both device routes. Use
+`argent_list-devices`, `argent_describe`, `argent_gesture-tap`, `argent_keyboard`,
+`argent_await-ui-element`, and `argent_screenshot`. Fall back to `adb` only when argent
+does not answer or lacks the step. Name the fallback and the reason in the report.
+Manzanas still owns the iOS lease, app install, and evidence still.
+
 ### Dashboard stills
 
 The dashboard is a web app, so it takes no simulator. Drive it with the bladebro MCP server, which carries its own Chromium. A lane needs no local Chrome binary and installs no browser package.
@@ -230,7 +236,7 @@ Steps for UI:
 1. Ask the user before the first simulator command. The repo forbids an automatic run.
 2. Start the sandbox and read the origin rule in `docs/agents/sandbox.md`.
 3. Lease a simulator from the manzanas fleet. Install the dev client. Launch the app.
-4. Drive the screens with `argent` on the leased device. Record the trigger twice: before and after.
+4. Drive the screens with argent MCP tools on the leased device, then fall back to `adb` only if argent fails. Record the trigger twice: before and after.
 5. Keep a working copy under `/tmp/agent-tmp/<project>/evidence/<ticket>/` while you capture.
 6. Upload every artifact into the pull request body with `gh pr edit --attach`. The repository holds no evidence file.
 7. Publish motion as an animated GIF. A body gives no player. The renderer strips a `<video>` tag, and an mp4 inside an image tag shows a broken image. A GIF plays inline and loops.
