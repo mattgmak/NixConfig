@@ -604,9 +604,6 @@
             export PI_PACKAGE_DIR="$PWD/app"
             export PI_TELEMETRY=0
             unset PIBOLT_NPM
-            # Default is 262144 bytes of bytecode; 1 MB passes the larger bundled modules.
-            export BUN_JSC_maximumAOTCandidateBytecodeSize=1048576
-
             # --kit with --runtime is the offline pair. Missing either one makes compile
             # fetch SHA256SUMS and SHA256SUMS.sig from the release.
             ./app/pi compile \
