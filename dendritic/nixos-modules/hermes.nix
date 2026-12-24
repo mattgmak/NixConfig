@@ -894,6 +894,49 @@
         '';
       };
 
+      systemd.services.hermes-profile-plugins = {
+        description = "Reconcile Nix-managed plugins in all Hermes profiles";
+        wantedBy = [ "multi-user.target" ];
+        before = [
+          "hermes-agent.service"
+          "hermes-backend.service"
+          "hermes-webui.service"
+        ];
+        path = [ pkgs.coreutils ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          User = "agent";
+          Group = "agent";
+        };
+        restartTriggers = config.services.hermes-agent.extraPlugins;
+        script = ''
+          for profile_dir in /home/agent/hermes/.hermes/profiles/*; do
+            [ -d "$profile_dir" ] || continue
+            plugins_dir="$profile_dir/plugins"
+            mkdir -p "$plugins_dir"
+            ${lib.concatMapStringsSep "\n" (plugin: ''
+              link="$plugins_dir/nix-managed-${lib.getName plugin}"
+              if [ -L "$link" ]; then
+                case "$(readlink "$link")" in
+                  /nix/store/*) ln -sfn "${plugin}" "$link" ;;
+                esac
+              elif [ ! -e "$link" ]; then
+                ln -s "${plugin}" "$link"
+              fi
+            '') config.services.hermes-agent.extraPlugins}
+          done
+        '';
+      };
+
+      systemd.paths.hermes-profile-plugins = {
+        wantedBy = [ "multi-user.target" ];
+        pathConfig = {
+          PathModified = "/home/agent/hermes/.hermes/profiles";
+          Unit = "hermes-profile-plugins.service";
+        };
+      };
+
       # The agent account runs these wrappers directly. The agent's sudo rules
       # in hosts/Ramsay.nix cover them with a password prompt, and the
       # root-owned token keeps the gate honest. The NixConfig mirror and clone
