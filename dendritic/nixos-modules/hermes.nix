@@ -1311,6 +1311,36 @@
         };
       };
 
+      # The main tenant owns the release receiver and its webhook secret.
+      systemd.services.hermes-release-poller = {
+        description = "Poll Hermes releases for the main tenant";
+        after = [
+          "network-online.target"
+          "hermes-agent.service"
+        ];
+        wants = [ "network-online.target" ];
+        serviceConfig = {
+          Type = "oneshot";
+          User = "agent";
+          Group = "agent";
+          StateDirectory = "hermes-release-poller";
+          EnvironmentFile = config.age.secrets."github-releases-webhook".path;
+          ExecStart = "${pkgs.python3}/bin/python3 ${./hermes-release-poller.py}";
+          NoNewPrivileges = true;
+          ProtectSystem = "strict";
+          PrivateTmp = true;
+        };
+      };
+
+      systemd.timers.hermes-release-poller = {
+        description = "Poll Hermes releases every four hours";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnCalendar = "*-*-* 00/4:00:00";
+          Persistent = true;
+        };
+      };
+
       systemd.services.github-release-proxy = {
         description = "Loopback GitHub release webhook proxy";
         after = [ "hermes-agent.service" ];
