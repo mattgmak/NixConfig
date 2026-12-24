@@ -34,24 +34,7 @@
         soymarketing/hermes-plugin-next-prompt
         MrNutellaKeks/hermes-afterthought
       '';
-      githubReleaseProxyConfig = pkgs.writeText "github-release-proxy.Caddyfile" ''
-        {
-          admin off
-          auto_https off
-        }
 
-        http://:8645 {
-          bind 127.0.0.1
-
-          handle /webhooks/github-releases {
-            reverse_proxy http://127.0.0.1:8644
-          }
-
-          handle {
-            respond 404
-          }
-        }
-      '';
       # The Qwen3-ASR server accepts only RIFF WAV. Hermes already hands the local
       # provider a WAV, so this helper uploads it and writes the transcript file that
       # provider requires. `jq -e` turns a missing .text (an error body) into a failure
@@ -1341,25 +1324,6 @@
         };
       };
 
-      systemd.services.github-release-proxy = {
-        description = "Loopback GitHub release webhook proxy";
-        after = [ "hermes-agent.service" ];
-        wants = [ "hermes-agent.service" ];
-        wantedBy = [ "multi-user.target" ];
-        serviceConfig = {
-          Type = "simple";
-          User = "agent";
-          Group = "agent";
-          ExecStart = "${pkgs.caddy}/bin/caddy run --config ${githubReleaseProxyConfig}";
-          Restart = "on-failure";
-          NoNewPrivileges = true;
-          ProtectSystem = "strict";
-          PrivateTmp = true;
-          StateDirectory = "github-release-proxy";
-          Environment = [ "XDG_DATA_HOME=/var/lib/github-release-proxy" ];
-        };
-      };
-
       dendritic.tailscaleServe.entries = [
         {
           service = "hermes-webui";
@@ -1425,14 +1389,7 @@
           target = "127.0.0.1:19999";
         }
       ];
-      dendritic.tailscaleServe.funnel = [
-        {
-          https = 10000;
-          target = "http://127.0.0.1:8645";
-        }
-      ];
       dendritic.tailscaleServe.after = [
-        "github-release-proxy.service"
         "hermes-webui.service"
         "hermes-webui-alt.service"
         "hermes-alt-static.service"
