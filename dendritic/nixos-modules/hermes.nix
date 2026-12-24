@@ -71,22 +71,22 @@
       # dontCheckRuntimeDeps suppresses the nixpkgs check that demands them.
       hindsightClientPy = pkgs.python3.pkgs.buildPythonPackage {
         pname = "hindsight-client";
-        version = "1.3.2";
+        version = "1.4.1";
         format = "wheel";
         src = pkgs.fetchurl {
-          url = "https://files.pythonhosted.org/packages/2e/5d/0e6f8461595f582675c0eb6b700d66fb7858331a24639183d1e94072d12f/hindsight_client-1.3.2-py3-none-any.whl";
-          hash = "sha256-PdnHIV+YByZ5oWEkfD55jDdw/aElAJl2c7QjZZ01keM=";
+          url = "https://files.pythonhosted.org/packages/9f/f4/0e9ed5c563642e72fe4be0a167901b020e168136079e33afa6db2f8e9052/hindsight_client-1.4.1-py3-none-any.whl";
+          hash = "sha256-SivJPMX4T++MWI6LWmpo7ooQpW/digw5zXq6p8Iv3y8=";
         };
         doCheck = false;
         dontCheckRuntimeDeps = true;
       };
       hindsightEmbedPy = pkgs.python3.pkgs.buildPythonPackage {
         pname = "hindsight-embed";
-        version = "1.3.2";
+        version = "1.4.1";
         format = "wheel";
         src = pkgs.fetchurl {
-          url = "https://files.pythonhosted.org/packages/fe/a4/8b890103cf065830ccb8b886b79aa9c4a5b8088ea0a9d932d694bcb1ea22/hindsight_embed-1.3.2-py3-none-any.whl";
-          hash = "sha256-qXMHDennOaub5tJCYyZZY28OPsBDulRAS3oYZ1vNCxo=";
+          url = "https://files.pythonhosted.org/packages/41/88/d87900abd41fcf54814929a1bf371ff09d84d3f97e1a5971a4abc9dd9c7e/hindsight_embed-1.4.1-py3-none-any.whl";
+          hash = "sha256-AXk9t2OXMfzLUmAPHo6tl7nivgNqQeZRlF+wC5FWNIo=";
         };
         doCheck = false;
         dontCheckRuntimeDeps = true;
@@ -197,12 +197,12 @@
       # render the settings form.
       hindsightPlugin = pkgs.stdenv.mkDerivation {
         pname = "hindsight";
-        version = "2.1.1";
+        version = "2.1.3";
         src = pkgs.fetchFromGitHub {
           owner = "vectorize-io";
           repo = "hindsight";
-          rev = "924e61eedfd0086c6031fd62fbd7c25cdfb15da4";
-          hash = "sha256-mZgobRt+VoReLJkfUmFLlfNMkzLLlx5W0sXX18Ej8RY=";
+          rev = "fc7ea87f381ddba852e4038da6d8fb1539415ec7";
+          hash = "sha256-hgHYJMGT5SES8/05dOXckbXIjhL95tBA3Wv7DAviFag=";
         };
         dontUnpack = true;
         dontConfigure = true;
@@ -799,7 +799,7 @@
       # therefore binds 0.0.0.0 instead of loopback-only; the host is a
       # firewalled tailnet host.
       virtualisation.oci-containers.containers.hindsight = {
-        image = "images.hindsight.ai/hindsight:latest";
+        image = "images.hindsight.ai/hindsight:1.4.1";
         autoStart = true;
         # Host netns: the -p mappings are moot, the port env knobs below set
         # the host-side ports instead.
