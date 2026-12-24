@@ -374,6 +374,10 @@
         "d /var/lib/hermes-alt/.cache 0700 hermes-alt hermes-alt - -"
         "d /var/lib/hermes-alt/.cache/nix-index 0700 hermes-alt hermes-alt - -"
         "L+ /var/lib/hermes-alt/.cache/nix-index/files - - - - ${nixIndexDb}"
+        # Cron's default project venv is absent in sealed wheel installs.
+        # Keep a stable interpreter path; tmpfiles updates it on deploy.
+        "d /etc/hermes-cron/bin 0755 root root - -"
+        "L+ /etc/hermes-cron/bin/python - - - - ${agentPackage.hermesVenv}/bin/python3"
       ];
 
       services.hermes-agent = {
