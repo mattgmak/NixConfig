@@ -46,7 +46,7 @@
       '';
       # The flake input pins the release tag. Pass the tag into the install stamp,
       # which the CLI and Electron read, via the parameter override, not overrideAttrs.
-      hermesVersion = "1.0.8";
+      hermesVersion = "1.1.0";
       # The plugin imports hindsight_client and hindsight_embed at provider
       # init. Neither ships in the sealed Hermes venv, so both join
       # extraPythonPackages. Declared deps stay unlisted: each one already
@@ -159,12 +159,12 @@
       # Python and hermes-main-desktop-plugins stages it like kanban's half.
       hermesGenuiPlugin = pkgs.stdenv.mkDerivation {
         pname = "hermes-genui";
-        version = "0.4.1";
+        version = "0.5.0";
         src = pkgs.fetchurl {
-          url = "https://github.com/sagarmainkar/hermes-genui/archive/refs/tags/v0.4.1.tar.gz";
-          hash = "sha256-c8P1FcDK8SIjzx1IBJmP9QTjVoitYj0r/ut3NqSV8xo=";
+          url = "https://github.com/sagarmainkar/hermes-genui/archive/refs/tags/v0.5.0.tar.gz";
+          hash = "sha256-q7isMWWsI+DhF3+ey8fMr0WoC/2yqcB9l3D2ZXhvtYw=";
         };
-        sourceRoot = "hermes-genui-0.4.1";
+        sourceRoot = "hermes-genui-0.5.0";
         dontConfigure = true;
         dontBuild = true;
         installPhase = ''
@@ -445,12 +445,12 @@
           # the plugin.
           (pkgs.stdenv.mkDerivation {
             pname = "hermes-vcc-engine";
-            version = "0.6.0";
+            version = "0.6.1";
             src = pkgs.fetchurl {
-              url = "https://github.com/danbiocchi/hermes-vcc-engine/archive/refs/tags/v0.6.0.tar.gz";
-              hash = "sha256-BmwrX0mckx1/yd6EWrprahPqmXhmEyZACgJzFtwLqcg=";
+              url = "https://github.com/danbiocchi/hermes-vcc-engine/archive/refs/tags/v0.6.1.tar.gz";
+              hash = "sha256-YV2TEyAYopIbmhhWxTKhb6vFLS0aluY6pYUiwCOSzkM=";
             };
-            sourceRoot = "hermes-vcc-engine-0.6.0";
+            sourceRoot = "hermes-vcc-engine-0.6.1";
             dontConfigure = true;
             dontBuild = true;
             installPhase = ''
@@ -485,6 +485,7 @@
           "skills/writing-for-agents/SKILL.md" = ./hermes-skills/writing-for-agents/SKILL.md;
           "skills/writing-for-agents/SKILL-MECHANICS.md" =
             ./hermes-skills/writing-for-agents/SKILL-MECHANICS.md;
+          "skills/version-bump/SKILL.md" = ./hermes-skills/version-bump/SKILL.md;
         };
         # bladebro MCP browser driver; merged into config.yaml's mcp_servers.
         # See dendritic/packages/bladebro.nix.
@@ -728,8 +729,7 @@
                   };
                   prompt = ''
                     New GitHub release for {repository.full_name}: {release.tag_name} ({release.html_url}).
-                    If the repository is opensec-git/Pi-Bolt, assess and apply the update using the existing pi-bolt-bump and NixConfig worktree workflow, including owner approval.
-                    If the repository is NousResearch/hermes-agent, record the release and assess whether any update is needed; do not deploy without owner approval.
+                    Invoke version-bump for every tracked release; assess and verify it, reuse the consolidated version-bump worktree, and leave deployment, push, and switch to owner approval.
                     Never expose or invent credentials.
                   '';
                   deliver = "log";
