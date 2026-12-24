@@ -118,8 +118,8 @@ Shell integration is off on this host, so `wt switch` cannot change your working
 ```sh
 wt switch --create fix-ramsay-agenix   # branch + worktree, based on the default branch
 wt list --format json | jq -r 'if type == "object" then (.items // [])[] else .[] end | select(.branch=="fix-ramsay-agenix") | (.path // .worktree.path)'
-cd <path>
-git submodule update --init            # the flake fetches every submodule
+# Keep pi on <repo-root>; use git -C <path> for worktree commands.
+git -C <path> submodule update --init            # the flake fetches every submodule
 ```
 
 A fresh worktree has empty submodule directories, so every nix eval of its path fails until they exist. `git submodule update --init` clones every submodule from its URL, because git does not reuse the main checkout's git dirs. One dead URL stops the whole update. The clones can also land on commits that differ from the index, so the worktree stays dirty. Then `wt merge` commits that dirt into main. For a nix-only change, skip the update and name the branch in `--flake` instead.
@@ -130,7 +130,7 @@ A worktree is a separate flake ref. Nix copies its tree once and reuses that cop
 
 ### Pane layout
 
-Both the approval workflow and the hermes review session use one layout. One window holds everything: the pi session on the left, and the right side split into two stacked panes. The top-right pane runs `l` (the zsh lazygit wrapper) in the worktree under an interactive zsh. The bottom-right pane holds the approval command, typed but not entered.
+Both the approval workflow and the hermes review session use one layout. One window holds everything: the pi session on the left (on the repo root), and the right side split into two stacked panes. The top-right pane runs `l` (the zsh lazygit wrapper) in the worktree under an interactive zsh. The bottom-right pane holds the approval command, typed but not entered, also in the worktree.
 
 Pass `-t "$pi_pane"` on the first split, and pass that same id to `--caller`. Without it, tmux picks the session's active window. pi moves that window whenever it spawns a new one, so the ambient target is rarely the pi pane. An ambient value can also name another session's pane, and then the layout and the handoff prompt both land there.
 
@@ -155,8 +155,9 @@ The approval command runs `sudo`, so it prompts for the agent password. The owne
 ### Change workflow
 
 No PRs. `wt merge` squashes the branch and fast-forwards `main`, so `main` moves
-only in step 10. The script passes `--no-remove`, so the worktree survives and the
-caller session keeps a live cwd.
+only in step 10. The script passes `--no-remove`, so the worktree survives for a
+bad-deploy rebase. Cleanup is sent to a pi session on the repo root; never remove
+the worktree while it is pi's cwd.
 
 | Step | Owner | Command |
 | --- | --- | --- |
@@ -171,7 +172,7 @@ caller session keeps a live cwd.
 | 9. Approve | user | read the diff, press Enter in the pane, type the sudo password |
 | 10. Merge and push | script | `wt -C <worktree> merge main --no-remove`, then `git push origin main` |
 | 11. Deploy | script | the `deploy_action()` table in `scripts/approve-and-deploy.sh`: Ramsay runs the sudo gate wrappers (password prompt), Goofeus deploys over ssh, GoofyDesky and GoofyEnvy run `nh` through their own NOPASSWD rule, MacMini prints its switch command |
-| 12. Verify, then clean up | agent | pi gets the prompt the script sends into its pane. On a good deploy, run `wt remove -f -D <branch>` last: it deletes the worktree dir and the branch ref. Then run `git push origin --delete <branch>` by default, and ignore the error when the branch is already gone. On a bad one, rebase the worktree onto main, fix, and repeat from step 6 |
+| 12. Verify, then clean up | agent | pi gets the prompt the script sends into its pane. Keep pi's cwd on the repo root. On a good deploy, run `HOME=/home/agent wt -C <repo-root> remove --foreground -f -D <branch>`, then `HOME=/home/agent git -C <repo-root> push origin --delete <branch>` by default; ignore only the already-gone remote-ref error. Never run `wt remove` while pi's cwd is the worktree: it deletes pi's cwd and breaks the shell tool. On a bad deploy, rebase the worktree onto main, fix, and repeat from step 6 |
 | 13. Close | script | `tmux kill-pane` on its own pane |
 
 `scripts/approve-and-deploy.sh <branch> --caller <pane-id>` runs steps 10-13. Pass every host in the change's blast radius to `--hosts`. The script deploys what the running machine can reach, and names the rest in its output and in the handoff. Pass `--no-deploy` to merge and push only. A failed step stops the run and keeps the pane open. The handoff text carries the cleanup and the rebase instruction, so the caller never needs to change its own cwd.

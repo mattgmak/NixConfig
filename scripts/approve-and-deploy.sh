@@ -8,8 +8,8 @@
 #
 # You read it and press Enter. The script merges the branch into main, pushes,
 # runs the deploy action for each host, then sends the handoff to the pi pane.
-# The merge keeps the worktree, so the caller session keeps a live cwd. The
-# handoff tells that session to remove the worktree once it verifies the deploy.
+# The merge keeps the worktree for a bad-deploy rebase. Send cleanup to a pi
+# session on the main checkout, never one whose cwd is the worktree.
 # A failed step sends the failure to the same pane and keeps the pane open.
 #
 #   scripts/approve-and-deploy.sh <branch>              host = hostname -s
@@ -165,8 +165,8 @@ main() {
     "$c_key" "$c_r" "$c_run" "$log" "$c_r"
 
   say 'merge'
-  # --no-remove keeps the worktree alive. A caller session started there keeps a
-  # live cwd, and a bad deploy can be rebased onto main in the same worktree.
+  # --no-remove keeps the worktree alive for a bad-deploy rebase. Cleanup uses
+  # a pi session on main so removing the worktree cannot delete its cwd.
   run wt -C "$wt_path" merge main --no-remove
   local sha
   sha=$(git -C "$main_path" rev-parse --short HEAD)
@@ -218,9 +218,9 @@ main() {
   else
     msg="Deploy of $sha finished. Read the log at $log, check journalctl, then report the result."
   fi
-  # The worktree survives the merge, so the caller owns its cleanup. Remove comes
-  # last: deleting the worktree deletes the cwd of the session running it.
-  msg="$msg If the deploy is good, run 'wt remove -f -D $branch' as your last action. Then run 'git push origin --delete $branch' by default, and ignore the error when the branch is already gone. If it is bad, rebase the worktree onto main, fix on top, and run the approval flow again."
+  # Cleanup must run from a pi session on main; removing the worktree deletes
+  # the cwd of any session running inside it.
+  msg="$msg If the deploy is good, use a pi session with cwd $main_path. Run 'wt -C $main_path remove --foreground -f -D $branch'. Then run 'git -C $main_path push origin --delete $branch' by default; ignore only the already-gone remote-ref error. Never run wt remove while pi's cwd is $wt_path: that deletes pi's cwd and breaks its shell tool. If it is bad, rebase the worktree onto main, fix on top, and run the approval flow again."
   [ -z "$skipped_hosts" ] || msg="$msg Not deployed from this host: $skipped_hosts."
   send_to_caller "$msg"
 

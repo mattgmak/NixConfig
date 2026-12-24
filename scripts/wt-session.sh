@@ -2,9 +2,9 @@
 # wt-session.sh <branch> [--note TEXT] [--brief FILE] [--fresh]
 #
 # One NixConfig worktree -> one tmux session, fixed layout:
-#   window "work":  LEFT  pi-local interactive, pre-prompted with the work brief
-#                   RIGHT TOP  lazygit on the worktree
-#                   RIGHT BOT  prefilled (not run) approve-and-deploy gate
+#   window "work":  LEFT  pi-local on main, pre-prompted with the work brief
+#                   RIGHT TOP  lazygit with cwd $WT
+#                   RIGHT BOT  prefilled (not run) approve-and-deploy gate with cwd $WT
 # Session name: wt-<branch>. Reuses an existing session unless --fresh.
 #
 # EDIT RULE: changes to this script need owner approval. It lives in the
@@ -40,6 +40,7 @@ mkdir -p "$SCRATCH"
   echo
   echo "- Worktree: $WT"
   echo "- Repo main: $REPO"
+  echo "- Pi cwd: $REPO; use absolute paths / git -C $WT for worktree access."
   echo "- Deploy gate (bottom-right pane, prefilled): cd $WT && scripts/approve-and-deploy.sh $BR --hosts ramsay --caller <pi pane id>"
   [ -n "$NOTE" ] && { echo; echo "## Note"; echo; echo "$NOTE"; }
   if [ -n "$BRIEF" ] && [ -f "$BRIEF" ]; then echo; cat "$BRIEF"; fi
@@ -79,8 +80,8 @@ if tmux has-session -t "$S" 2>/dev/null; then
 fi
 
 COLS=220 ROWS=50
-tmux new-session -d -s "$S" -c "$WT" -n work -x "$COLS" -y "$ROWS"
-# LEFT: pi-local pre-prompted from the brief (pane-base-index=1: pi=1, lg=2, gate=3)
+tmux new-session -d -s "$S" -c "$REPO" -n work -x "$COLS" -y "$ROWS"
+# LEFT: pi-local on $REPO, pre-prompted from the brief (pane-base-index=1: pi=1, lg=2, gate=3)
 tm_fill "$S:work.1" "pi-local \"\$(cat $BRIEF_FILE)\""
 tmux send-keys -t "$S:work.1" Enter
 tmux select-pane -t "$S:work.1" -T "pi:$BR" 2>/dev/null || true
