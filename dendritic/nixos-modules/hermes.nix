@@ -715,6 +715,7 @@
               base_url = localBaseUrl;
             };
           };
+          platforms.webhook.enabled = false;
         };
         environment = {
           API_SERVER_ENABLED = "true";
