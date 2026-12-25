@@ -327,6 +327,11 @@
         file = ../../secrets/hermes-env.age;
         mode = "0400";
       };
+      age.secrets."hermes-trek-mcp-oauth" = {
+        file = ../../secrets/hermes-trek-mcp-oauth.age;
+        mode = "0400";
+        owner = "agent";
+      };
       # The dashboard backend accepts this as a bearer token. Without it the
       # backend mints a random token on every start, so only its own SPA can
       # authenticate a request. The backend opens this path itself through the
@@ -493,6 +498,17 @@
         mcpServers.bladebro = {
           command = "${pkgs.bladebro}/bin/bladebro";
           args = [ "mcp" ];
+        };
+        mcpServers.trek = {
+          command = "npx";
+          args = [
+            "-y"
+            "mcp-remote"
+            "https://trek.dab-octatonic.ts.net/mcp"
+            "--client-credentials"
+            "--static-oauth-client-info"
+            "@${config.age.secrets."hermes-trek-mcp-oauth".path}"
+          ];
         };
         settings = {
           # The deploy gate. `manual` asks the owner on every flagged call, and
