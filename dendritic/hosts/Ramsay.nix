@@ -670,7 +670,7 @@ in
           requires = [ "gufo-models.service" ];
           serviceConfig = {
             Type = "exec";
-            ExecStart = "${self.packages.${pkgs.stdenv.hostPlatform.system}.crucible}/bin/crucible serve /var/lib/inference/models/nemochonk --vision --host 127.0.0.1 --port 8751 --model-id nemochonk --ctx 262144 --streams 4 --fit auto";
+            ExecStart = "${self.packages.${pkgs.stdenv.hostPlatform.system}.crucible}/bin/crucible serve /var/lib/inference/models/nemochonk --vision --host 127.0.0.1 --port 8751 --model-id nemochonk --ctx 262144 --streams 4 --fit auto --thinking-answer-room 0";
             Restart = "on-failure";
             RestartSec = 10;
             DynamicUser = true;
