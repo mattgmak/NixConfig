@@ -259,13 +259,15 @@
             (
               config.services.hermes-agent.settings
               // {
-                platforms = builtins.removeAttrs config.services.hermes-agent.settings.platforms [ "webhook" ];
+                platforms = builtins.removeAttrs (config.services.hermes-agent.settings.platforms or { }) [
+                  "webhook"
+                ];
               }
             )
             {
               gateway.standalone = true;
               platforms.api_server.extra.port = 8643;
-              # The public release receiver belongs to the main tenant only.
+              # The alt tenant does not expose the webhook platform.
               platforms.webhook = {
                 enabled = false;
                 extra = {
@@ -324,11 +326,6 @@
       age.secrets."hermes-env" = {
         file = ../../secrets/hermes-env.age;
         mode = "0400";
-      };
-      age.secrets."github-releases-webhook" = {
-        file = ../../secrets/github-releases-webhook.age;
-        mode = "0400";
-        owner = "agent";
       };
       # The dashboard backend accepts this as a bearer token. Without it the
       # backend mints a random token on every start, so only its own SPA can
@@ -701,51 +698,9 @@
               base_url = localBaseUrl;
             };
           };
-          platforms.webhook = {
-            enabled = true;
-            extra = {
-              host = "127.0.0.1";
-              port = 8644;
-              routes = {
-                "github-releases" = {
-                  enabled = true;
-                  events = [ "release" ];
-                  signature = "github";
-                  filters = {
-                    all = [
-                      {
-                        field = "repository.full_name";
-                        in_file = "~/.hermes/github-release-repos.txt";
-                      }
-                      {
-                        any = [
-                          {
-                            field = "action";
-                            equals = "published";
-                          }
-                          {
-                            field = "action";
-                            equals = "released";
-                          }
-                        ];
-                      }
-                    ];
-                  };
-                  prompt = ''
-                    New GitHub release for {repository.full_name}: {release.tag_name} ({release.html_url}).
-                    Invoke version-bump for every tracked release; assess and verify it, reuse the consolidated version-bump worktree, and leave deployment, push, and switch to owner approval.
-                    Never expose or invent credentials.
-                  '';
-                  deliver = "log";
-                };
-              };
-            };
-          };
         };
         environment = {
           API_SERVER_ENABLED = "true";
-          WEBHOOK_ENABLED = "true";
-          WEBHOOK_PORT = "8644";
           API_SERVER_HOST = "0.0.0.0";
           # The API server answers 403 to any request that carries an Origin
           # header while this list stays empty.
@@ -757,7 +712,6 @@
         };
         environmentFiles = [
           config.age.secrets."hermes-env".path
-          config.age.secrets."github-releases-webhook".path
         ];
         # A non-loopback dashboard bind refuses to start without a registered
         # auth provider. The bundled basic plugin registers once its
@@ -1298,9 +1252,9 @@
         };
       };
 
-      # The main tenant owns the release receiver and its webhook secret.
+      # Hand tracked GitHub releases to the maintained Hermes session.
       systemd.services.hermes-release-poller = {
-        description = "Poll Hermes releases for the main tenant";
+        description = "Poll tracked GitHub releases for the main tenant";
         after = [
           "network-online.target"
           "hermes-agent.service"
@@ -1311,7 +1265,10 @@
           User = "agent";
           Group = "agent";
           StateDirectory = "hermes-release-poller";
-          EnvironmentFile = config.age.secrets."github-releases-webhook".path;
+          Environment = [
+            "HERMES_HOME=/home/agent/hermes/.hermes"
+            "HERMES_RELEASE_POLLER_REPOS_FILE=/home/agent/hermes/.hermes/github-release-repos.txt"
+          ];
           ExecStart = "${pkgs.python3}/bin/python3 ${./hermes-release-poller.py}";
           NoNewPrivileges = true;
           ProtectSystem = "strict";
@@ -1320,7 +1277,7 @@
       };
 
       systemd.timers.hermes-release-poller = {
-        description = "Poll Hermes releases every four hours";
+        description = "Poll tracked GitHub releases every four hours";
         wantedBy = [ "timers.target" ];
         timerConfig = {
           OnCalendar = "*-*-* 00/4:00:00";
