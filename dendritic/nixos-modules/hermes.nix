@@ -329,8 +329,9 @@
       };
       age.secrets."hermes-trek-mcp-oauth" = {
         file = ../../secrets/hermes-trek-mcp-oauth.age;
-        mode = "0400";
+        mode = "0440";
         owner = "agent";
+        group = "hermes-alt";
       };
       # The dashboard backend accepts this as a bearer token. Without it the
       # backend mints a random token on every start, so only its own SPA can
