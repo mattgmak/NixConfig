@@ -46,7 +46,7 @@
       '';
       # The flake input pins the release tag. Pass the tag into the install stamp,
       # which the CLI and Electron read, via the parameter override, not overrideAttrs.
-      hermesVersion = "1.1.0";
+      hermesVersion = "1.1.1";
       # The plugin imports hindsight_client and hindsight_embed at provider
       # init. Neither ships in the sealed Hermes venv, so both join
       # extraPythonPackages. Declared deps stay unlisted: each one already
@@ -454,12 +454,12 @@
           # the plugin.
           (pkgs.stdenv.mkDerivation {
             pname = "hermes-vcc-engine";
-            version = "0.6.1";
+            version = "0.6.2";
             src = pkgs.fetchurl {
-              url = "https://github.com/danbiocchi/hermes-vcc-engine/archive/refs/tags/v0.6.1.tar.gz";
-              hash = "sha256-YV2TEyAYopIbmhhWxTKhb6vFLS0aluY6pYUiwCOSzkM=";
+              url = "https://github.com/danbiocchi/hermes-vcc-engine/archive/refs/tags/v0.6.2.tar.gz";
+              hash = "sha256-XNvmuJK8tDIUt3yzx7RJBIxoNdLS7CikHDy1XQVBdKI=";
             };
-            sourceRoot = "hermes-vcc-engine-0.6.1";
+            sourceRoot = "hermes-vcc-engine-0.6.2";
             dontConfigure = true;
             dontBuild = true;
             installPhase = ''

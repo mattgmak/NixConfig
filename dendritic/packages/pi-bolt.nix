@@ -12,18 +12,18 @@
           makeWrapper,
         }:
         let
-          version = "1.7.0";
+          version = "1.7.2";
 
           # Asset names are stable across releases (scripts/package-release.sh).
           # linux-x64 = AVX2 build; -baseline (SSE4.2) and -jit variants exist too.
           platformAttrs = {
             "aarch64-darwin" = {
               variant = "darwin-arm64";
-              hash = "sha256-lqy8Ra7y6wyTaVtlF+LGfASx+8eg4vKCBc9CRBNvePo=";
+              hash = "sha256-4VE8ZrmQDP3/R5G/WotGn4rhRhKgPUkG4RxNP05S08k=";
             };
             "x86_64-linux" = {
               variant = "linux-x64";
-              hash = "sha256-JeTpGjDX1iHYjy5oGSjECU+JEDD8g/LKeUDon7vv9aY=";
+              hash = "sha256-RYLitjwgimQ9u5OemWvWhfHsZe6cbB5JxenAZXRtI9o=";
             };
           };
 
