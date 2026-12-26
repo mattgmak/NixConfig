@@ -262,6 +262,9 @@
                 platforms = builtins.removeAttrs (config.services.hermes-agent.settings.platforms or { }) [
                   "webhook"
                 ];
+                mcp_servers = builtins.removeAttrs
+                  config.services.hermes-agent.settings.mcp_servers
+                  [ "trek" ];
               }
             )
             {
@@ -329,9 +332,8 @@
       };
       age.secrets."hermes-trek-mcp-oauth" = {
         file = ../../secrets/hermes-trek-mcp-oauth.age;
-        mode = "0440";
+        mode = "0400";
         owner = "agent";
-        group = "hermes-alt";
       };
       # The dashboard backend accepts this as a bearer token. Without it the
       # backend mints a random token on every start, so only its own SPA can
@@ -1031,6 +1033,9 @@
           "linger-users.service"
         ];
         unitConfig.Requires = [ "hermes-alt-home.service" ];
+        restartTriggers = [
+          (builtins.hashString "sha256" (builtins.toJSON altAgentCfg.settings))
+        ];
         path = [
           agentPackage
           pkgs.bash
