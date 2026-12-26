@@ -61,6 +61,7 @@ in
           resticRamsay
           strixHaloMemory
           cpuIdlePower
+          ryzenSmu
           hermes
           copyparty-client
           syncthing
