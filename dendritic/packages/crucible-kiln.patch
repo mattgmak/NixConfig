@@ -165,7 +165,29 @@
                  if code:
                      text += f"; stop {p.unit} failed: {out[-200:]}"
                  raise RuntimeError(text)
-@@ -619,9 +616,16 @@
+@@ -575,10 +572,20 @@
+             return None
+         st = self.state.read()
+         p = self.cfg.profiles.get(st.profile or "")
+-        if st.state != READY or p is None:
++        if p is None or st.state not in (READY, FAILED):
+             return None
+         status = await self.unit_status(p)
+         active, sub = status.get("ActiveState"), status.get("SubState", "")
++        if st.state == FAILED:
++            # An activation restart can bring the unit back outside Kiln; probe before trusting it.
++            up = active in RUNNING or (active == "activating" and bool(status.get("Job"))) \
++                or sub.startswith("auto-restart")
++            if not up or self._busy() or self.state.read() != st:
++                return None
++            detail = f"{p.unit} runs again after a failure ({active}/{sub}); waiting for a test generation"
++            st = self.state.set(p.name, STARTING, None, detail, now=self.clock(), phase="load")
++            self.task = asyncio.create_task(self._resume_start(p))
++            return st
+         if active is None or active in RUNNING or active == "deactivating":
+             return None  # running, unclear, or a stop that someone runs now: look again next round
+         restarting = sub.startswith("auto-restart") or (active == "activating" and bool(status.get("Job")))
+@@ -619,9 +626,16 @@
      async def reconcile(self) -> ActiveState:
          """At startup: make the state file agree with what systemd is actually running."""
          st = self.state.read()
@@ -183,7 +205,27 @@
              if code != 0:
                  return await self._reconcile_not_active(p)
              if self.fleet:  # an engine runs (for example started at boot): keep the fleet off the GPU
-@@ -665,7 +669,7 @@
+@@ -640,6 +654,19 @@
+                 self.fleet.release()
+             return await self._set(st.profile, STOPPED, None, "found mid-switch at startup", kind="reconcile")
+         elif st.state == FAILED and st.profile in self.cfg.profiles:
++            p = self.cfg.profiles[st.profile]
++            status = await self.unit_status(p)
++            active, sub = status.get("ActiveState"), status.get("SubState", "")
++            # An activation restart can bring the unit back outside Kiln; probe before trusting it.
++            up = active in RUNNING or (active == "activating" and bool(status.get("Job"))) \
++                or sub.startswith("auto-restart")
++            if up:
++                if self.fleet:
++                    self.fleet.hold(f"kiln: engine {p.name}")
++                detail = f"{p.unit} runs again after a failure ({active}/{sub}); waiting for a test generation"
++                st = await self._set(p.name, STARTING, None, detail, kind="reconcile", phase="load")
++                self.task = asyncio.create_task(self._resume_start(p))
++                return st
+             # A failed switch can leave its engine running, or about to restart (Restart=on-failure). The
+             # record stays as it is and the hold stays taken: only a successful stop or switch proves that
+             # nothing of Kiln's can take the GPU, so no systemd answer is trusted here.
+@@ -665,7 +692,7 @@
  
      async def _active_since(self, p: Profile) -> float | None:
          """The unix time at which the unit last became active, or None if systemd does not say."""
