@@ -2,7 +2,7 @@
   perSystem =
     { pkgs, ... }:
     let
-      version = "0.57.0";
+      version = "0.58.2";
       rocmVersion = "10.2.0";
     in
     {
@@ -12,7 +12,7 @@
 
         src = pkgs.fetchurl {
           url = "https://github.com/jaedync/crucible-strix-halo/releases/download/v${version}/crucible-v${version}-linux-x86_64-gfx1151.tar.gz";
-          hash = "sha256-f77idE6WeOr5js+FXVuIVSrm098G3ctZfsHci9ZalbY=";
+          hash = "sha256-xbmWgyRCkofoYTT7kkb5ixhyrd8Qk2bPqj146XwGdr4=";
         };
 
         runtimeSrc = pkgs.fetchurl {
