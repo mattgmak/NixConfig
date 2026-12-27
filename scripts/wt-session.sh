@@ -2,7 +2,7 @@
 # wt-session.sh <branch> [--note TEXT] [--brief FILE] [--fresh]
 #
 # One NixConfig worktree -> one tmux session, fixed layout:
-#   window "work":  LEFT  pi-local on main, pre-prompted with the work brief
+#   window "work":  LEFT  pi-local on main, context-loaded from the work brief
 #                   RIGHT TOP  lazygit with cwd $WT
 #                   RIGHT BOT  prefilled (not run) approve-and-deploy gate with cwd $WT
 # Session name: wt-<branch>. Reuses an existing session unless --fresh.
@@ -36,20 +36,23 @@ BRIEF_FILE="$SCRATCH/wt-brief-$BR.md"
 mkdir -p "$SCRATCH"
 
 {
-  echo "# Work brief: $BR"
+  echo "# NixConfig work session context — standby only"
   echo
+  echo "- Branch: $BR"
   echo "- Worktree: $WT"
   echo "- Repo main: $REPO"
   echo "- Pi cwd: $REPO; use absolute paths / git -C $WT for worktree access."
   echo "- Deploy gate (bottom-right pane, prefilled): cd $WT && scripts/approve-and-deploy.sh $BR --hosts ramsay --caller <pi pane id>"
   [ -n "$NOTE" ] && { echo; echo "## Note"; echo; echo "$NOTE"; }
   if [ -n "$BRIEF" ] && [ -f "$BRIEF" ]; then echo; cat "$BRIEF"; fi
-  echo; echo "## Commits vs origin/main"; git -C "$WT" log --oneline origin/main..HEAD | sed 's/^/- /'
+  echo; echo "## Commits vs origin/main (already implemented)"; git -C "$WT" log --oneline origin/main..HEAD | sed 's/^/- /'
   echo
-  echo "Finish per the nixconfig-worktree skill: commit and leave the branch"
-  echo "HERE FOR OWNER REVIEW (do not merge to main or push without the owner);"
-  echo "leave the gate command prefilled and UNRUN; notify @hermes with the"
-  echo "branch and what the owner must review/approve."
+  echo "This context is informational only. Hermes has already completed and committed the"
+  echo "implementation. No action is requested now: do not start tools, edits, checks,"
+  echo "commits, deploys, notifications, or todos from this context. Wait for the next"
+  echo "user message. That message is the sole new task. For follow-up fixes or"
+  echo "modifications, use the branch and worktree above as the starting point; do not"
+  echo "redo already-completed implementation unless the new request requires it."
 } > "$BRIEF_FILE"
 
 # tmux zsh-start race: input sent before readline attaches is lost. Probe for
@@ -81,8 +84,8 @@ fi
 
 COLS=220 ROWS=50
 tmux new-session -d -s "$S" -c "$REPO" -n work -x "$COLS" -y "$ROWS"
-# LEFT: pi-local on $REPO, pre-prompted from the brief (pane-base-index=1: pi=1, lg=2, gate=3)
-tm_fill "$S:work.1" "pi-local \"\$(cat $BRIEF_FILE)\""
+# LEFT: pi-local on $REPO, context-loaded from the brief (pane-base-index=1: pi=1, lg=2, gate=3)
+tm_fill "$S:work.1" "HOME=/home/agent pi-local --append-system-prompt \"$BRIEF_FILE\""
 tmux send-keys -t "$S:work.1" Enter
 tmux select-pane -t "$S:work.1" -T "pi:$BR" 2>/dev/null || true
 # RIGHT: top lazygit, bottom prefilled gate
