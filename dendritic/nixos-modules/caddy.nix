@@ -238,6 +238,7 @@
               || config.services.immich.enable
               || config.services.copyparty.enable
               || (options.services ? donetick && config.services.donetick.enable)
+              || (options.services ? dawarich-containers && config.services.dawarich-containers.enable)
               || config.services.jellyfin.enable
               || config.services.sonarr.enable
               || config.services.radarr.enable
@@ -267,6 +268,12 @@
                 lib.optionalString (options.services ? donetick && config.services.donetick.enable)
                   ''
                     tailscale serve --yes --service=svc:donetick --https=443 127.0.0.1:${toString config.services.donetick.port}
+                  '';
+              dawarichServe =
+                lib.optionalString
+                  (options.services ? dawarich-containers && config.services.dawarich-containers.enable)
+                  ''
+                    tailscale serve --yes --service=svc:dawarich --https=443 127.0.0.1:${toString config.services.dawarich-containers.port}
                   '';
               jellyfinServe = lib.optionalString config.services.jellyfin.enable ''
                 tailscale serve --yes --service=svc:jellyfin --https=443 127.0.0.1:8096
@@ -322,6 +329,7 @@
                 ${immichServe}
                 ${copypartyServe}
                 ${donetickServe}
+                ${dawarichServe}
                 ${jellyfinServe}
                 ${sonarrServe}
                 ${radarrServe}

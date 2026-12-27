@@ -65,6 +65,22 @@ in
     ];
   };
 
+  "dawarich-db-env.age" = {
+    armor = true;
+    publicKeys = [
+      Goofeus
+      GoofyDesky
+    ];
+  };
+
+  "dawarich-app-env.age" = {
+    armor = true;
+    publicKeys = [
+      Goofeus
+      GoofyDesky
+    ];
+  };
+
   "trek-env.age" = {
     armor = true;
     publicKeys = [

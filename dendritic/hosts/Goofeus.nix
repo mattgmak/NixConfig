@@ -38,6 +38,7 @@
           immich-ml
           copyparty
           donetick
+          dawarich
           trek
           radicale
           caddy
