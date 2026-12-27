@@ -8,6 +8,11 @@
     }:
     let
       cfg = config.services.dawarich-containers;
+      # Pi-hole owns host UDP 53. Use static addresses without Podman DNS.
+      network = "dawarich-net";
+      networkSubnet = "10.89.1.0/24";
+      dbAddress = "10.89.1.10";
+      redisAddress = "10.89.1.11";
     in
     {
       options.services.dawarich-containers = {
@@ -81,7 +86,7 @@
                 )
                 install -d -m 0700 -o root -g root "''${dirs[@]}"
                 chmod 0700 "''${dirs[@]}"
-                podman network inspect dawarich >/dev/null 2>&1 || podman network create dawarich
+                podman network inspect ${network} >/dev/null 2>&1 || podman network create --disable-dns --subnet=${networkSubnet} ${network}
               '';
             };
 
@@ -159,8 +164,9 @@
                   "no"
                 ];
                 volumes = [ "${cfg.stateDirectory}/shared:/data" ];
-                networks = [ "dawarich" ];
+                networks = [ network ];
                 extraOptions = [
+                  "--ip=${redisAddress}"
                   "--health-cmd=redis-cli -e ping"
                   "--health-interval=10s"
                   "--health-timeout=10s"
@@ -177,6 +183,7 @@
                 image = "docker.io/postgis/postgis:17-3.5-alpine";
                 autoStart = true;
                 extraOptions = [
+                  "--ip=${dbAddress}"
                   "--shm-size=1G"
                   "--health-cmd=pg_isready -U postgres -d dawarich_development"
                   "--health-interval=10s"
@@ -188,7 +195,7 @@
                   "${cfg.stateDirectory}/db:/var/lib/postgresql/data"
                   "${cfg.stateDirectory}/shared:/var/shared"
                 ];
-                networks = [ "dawarich" ];
+                networks = [ network ];
                 environmentFiles = [ config.age.secrets.dawarich-db-env.path ];
                 environment = {
                   POSTGRES_USER = "postgres";
@@ -219,7 +226,7 @@
                   "${cfg.stateDirectory}/storage:/var/app/storage"
                   "${cfg.stateDirectory}/db:/dawarich_db_data"
                 ];
-                networks = [ "dawarich" ];
+                networks = [ network ];
                 dependsOn = [
                   "dawarich-db"
                   "dawarich-redis"
@@ -241,6 +248,8 @@
                   RAILS_LOG_TO_STDOUT = "true";
                 };
                 extraOptions = [
+                  "--add-host=dawarich-db:${dbAddress}"
+                  "--add-host=dawarich-redis:${redisAddress}"
                   "--health-cmd=wget -qO - http://127.0.0.1:3000/api/v1/health | grep -q '\"status\"\\s*:\\s*\"ok\"'"
                   "--health-interval=10s"
                   "--health-timeout=10s"
