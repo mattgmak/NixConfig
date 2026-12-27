@@ -89,6 +89,12 @@
         });
       };
 
+      # Linux 7.3.11 from mv.linux pin: the gfx1151 pipe1 freeze gate needs
+      # 7.3.11+ or 7.4. TODO: drop once the nixpkgs pin ships 7.3.11 or newer.
+      linuxOverlay = _final: _prev: {
+        linux_7_3 = self.legacyPackages.${system}.mv.linux.linux_7_3;
+      };
+
       # Croc 11.6.5 from the mv.croc pin: v11.6.0 fixes the late-probe crash
       # (schollz/croc#1396). TODO: drop once the nixpkgs pin ships croc 11.6.5.
       crocOverlay = _final: _prev: {
@@ -170,6 +176,7 @@
         tmuxBridgeOverlay
         ramsayDeployOverlay
         btopOverlay
+        linuxOverlay
         iosevkaCharonOverlay
         vesktopOverlay
         crocOverlay
