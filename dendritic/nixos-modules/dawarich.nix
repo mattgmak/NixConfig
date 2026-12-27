@@ -250,7 +250,7 @@
                 extraOptions = [
                   "--add-host=dawarich-db:${dbAddress}"
                   "--add-host=dawarich-redis:${redisAddress}"
-                  "--health-cmd=wget -qO - http://127.0.0.1:3000/api/v1/health | grep -q '\"status\"\\s*:\\s*\"ok\"'"
+                  "--health-cmd=wget -qO - --header='X-Forwarded-Proto: https' http://127.0.0.1:3000/api/v1/health | grep -q '\"status\"\\s*:\\s*\"ok\"'"
                   "--health-interval=10s"
                   "--health-timeout=10s"
                   "--health-retries=30"
