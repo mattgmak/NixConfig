@@ -996,9 +996,14 @@
           # The alt config mirrors main's settings (context.engine: vcc).
           # Link main's full extraPlugins set as nix-managed-<name> so every
           # plugin the mirrored config enables exists in this home.
-          for p in ${toString config.services.hermes-agent.extraPlugins}; do
-            ln -sfn "$p" "$home/plugins/nix-managed-$(basename "$p")"
+          # Remove old store links so version bumps do not leave duplicates.
+          for link in "$home/plugins"/nix-managed-*; do
+            [ -L "$link" ] || continue
+            rm "$link"
           done
+          ${lib.concatMapStringsSep "\n" (plugin: ''
+            ln -sfn "${plugin}" "$home/plugins/nix-managed-${lib.getName plugin}"
+          '') config.services.hermes-agent.extraPlugins}
           # The HUI+ skill ships inside the bridge package, so link the store dir.
           mkdir -p "$home/skills"
           ln -sfn ${hermesUiSkillDir} "$home/skills/hermes-ui"
