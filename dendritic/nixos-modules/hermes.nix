@@ -81,6 +81,40 @@
           hindsightEmbedPy
         ];
       };
+      bloodPluginsSrc = pkgs.fetchurl {
+        url = "https://github.com/SamueleBassoli/hermes-blood-plugins/archive/1789b959679f4df321150e92f0a4fbc4b9698ed6.tar.gz";
+        hash = "sha256-ime0Zzh3eb2khGBWAn1bpYPHB0w2fpYiLqhR+upPKWc=";
+      };
+      webBloodPlugin = pkgs.stdenv.mkDerivation {
+        pname = "web-blood";
+        version = "0.1.0";
+        src = bloodPluginsSrc;
+        sourceRoot = "hermes-blood-plugins-1789b959679f4df321150e92f0a4fbc4b9698ed6";
+        dontConfigure = true;
+        dontBuild = true;
+        installPhase = ''
+          runHook preInstall
+          mkdir -p $out
+          cp -r --no-preserve=mode plugins/web/blood/{__init__.py,plugin.yaml,provider.py} $out/
+          runHook postInstall
+        '';
+      };
+
+      browserBloodPlugin = pkgs.stdenv.mkDerivation {
+        pname = "browser-blood";
+        version = "0.1.0";
+        src = bloodPluginsSrc;
+        sourceRoot = "hermes-blood-plugins-1789b959679f4df321150e92f0a4fbc4b9698ed6";
+        dontConfigure = true;
+        dontBuild = true;
+        installPhase = ''
+          runHook preInstall
+          mkdir -p $out
+          cp -r --no-preserve=mode plugins/browser/blood/{__init__.py,plugin.yaml,provider.py} $out/
+          runHook postInstall
+        '';
+      };
+
       heraldPushPlugin = pkgs.stdenv.mkDerivation {
         pname = "herald-push";
         version = "0.7.2";
@@ -414,6 +448,7 @@
           pkgs.ffmpeg
           # bladebro needs a Chrome/Chromium binary on the service PATH.
           pkgs.chromium
+          pkgs.bloodBrowser
           # Hermes Bot Desktop (the Screen feature) needs Xvnc plus the Xfce core
           # components on the service PATH.
           pkgs.tigervnc
@@ -485,6 +520,8 @@
           heraldPushPlugin
           nextPromptPlugin
           afterthoughtPlugin
+          webBloodPlugin
+          browserBloodPlugin
         ];
         # pi, deploy and nixconfig-worktree are runtime artifacts owned by the
         # curator; the repo no longer ships them. The HUI+ skill and the
@@ -632,6 +669,8 @@
           # built-in ContextCompressor with deterministic no-LLM compaction;
           # it subclasses the built-in, so the compression.* keys below apply.
           context.engine = "vcc";
+          web.extract_backend = "blood";
+          browser.cloud_provider = "blood";
           # extraPlugins installs the plugin dir, and the webui shows it Disabled
           # until its name joins this list. `hermes plugins enable` writes the same
           # key into config.yaml.
@@ -644,6 +683,8 @@
             "herald-push"
             "next-prompt"
             "afterthought"
+            "web-blood"
+            "browser-blood"
           ];
           # HUI+ settings. The main gateway keeps port 8646, and the bridge points
           # at the same agenix secret. expose_memory lets paired devices read
@@ -1050,6 +1091,7 @@
           pkgs.comma
           # bladebro MCP needs a Chrome/Chromium binary on the PATH.
           pkgs.chromium
+          pkgs.bloodBrowser
           # Hermes Bot Desktop (the Screen feature) needs Xvnc plus the Xfce core
           # components on the service PATH.
           pkgs.tigervnc
@@ -1120,6 +1162,7 @@
           pkgs.comma
           # bladebro MCP needs a Chrome/Chromium binary on the PATH.
           pkgs.chromium
+          pkgs.bloodBrowser
           # Hermes Bot Desktop (the Screen feature) needs Xvnc plus the Xfce core
           # components on the service PATH.
           pkgs.tigervnc

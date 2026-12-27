@@ -54,6 +54,10 @@
         bladebro = self.packages.${system}.bladebro;
       };
 
+      bloodBrowserOverlay = _final: _prev: {
+        bloodBrowser = self.packages.${system}.blood-browser;
+      };
+
       # TODO: drop once the nixpkgs pin ships btop 1.4.8 (pin 3ec636362e18 has 1.4.7).
       # 1.4.8 adds the amdgpu sysfs backend (PR #1661), which reports the Strix Halo
       # iGPU busy/temp/watts without rocm-smi or /dev/kfd access.
@@ -173,6 +177,7 @@
         piLocalOverlay
         hermesUiPlusBridgeOverlay
         bladebroOverlay
+        bloodBrowserOverlay
         tmuxBridgeOverlay
         ramsayDeployOverlay
         btopOverlay
