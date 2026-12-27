@@ -17,7 +17,7 @@ HERMES_HOME = "/home/agent/hermes/.hermes"
 HERMES_BIN = os.environ.get(
     "HERMES_RELEASE_POLLER_HERMES_BIN", "/run/current-system/sw/bin/hermes"
 )
-SESSION = "release-version-bump-maintained"
+SESSION_ID = "local-61f7012cf02c61e4177fdde983dc81b513bfd8437219251b30193726512ba494"
 WORKDIR = "/home/agent/NixConfig"
 CA_FILE = "/etc/ssl/certs/ca-certificates.crt"
 TIMEOUT = 30
@@ -144,8 +144,8 @@ def handoff_release(repo, release):
             "chat",
             "--query-file",
             "-",
-            "--continue",
-            SESSION,
+            "--resume",
+            SESSION_ID,
             "--in",
             WORKDIR,
         ],
