@@ -427,7 +427,7 @@ Run install, types, and tests on the fresh base before you trust it.
 
 ## 13. Cleanup
 
-After a merge, remove the worktree, delete the branch, and kill the lane session.
+After a merge lands, remove the worktree in the same turn. Run `wt remove <branch>` (add `-D` when `wt` reports the branch unmerged after a squash or rebase merge). Verify with `wt list` and `git worktree list`. Delete the branch, and kill the lane session.
 
 ### Audit a lane's long commands before you close it
 A report hides its waits. `scripts/lane-stall.sh <session> <worktree>` prints the recent commands and every process under that worktree, oldest first.
