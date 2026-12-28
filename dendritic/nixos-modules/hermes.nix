@@ -193,12 +193,12 @@
       # Python and hermes-main-desktop-plugins stages it like kanban's half.
       hermesGenuiPlugin = pkgs.stdenv.mkDerivation {
         pname = "hermes-genui";
-        version = "0.6.0";
+        version = "0.6.1";
         src = pkgs.fetchurl {
-          url = "https://github.com/sagarmainkar/hermes-genui/archive/refs/tags/v0.6.0.tar.gz";
-          hash = "sha256-sqVU5Ea7BPLNEzRu3uH/p8Oemu2mZThOwYfbAD6875s=";
+          url = "https://github.com/sagarmainkar/hermes-genui/archive/refs/tags/v0.6.1.tar.gz";
+          hash = "sha256-s/Pi0S6U959dG/wHr3LwowHHP3Y8wi50DiRo28Ruqw0=";
         };
-        sourceRoot = "hermes-genui-0.6.0";
+        sourceRoot = "hermes-genui-0.6.1";
         dontConfigure = true;
         dontBuild = true;
         installPhase = ''
