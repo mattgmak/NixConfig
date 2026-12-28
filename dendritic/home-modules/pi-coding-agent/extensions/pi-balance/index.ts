@@ -115,15 +115,15 @@ const RESET_TAU_DAYS = 7;
  * rest, so routing floods it until the quota runs out or the reset lands.
  * Unknown reset counts as 30 days.
  */
-function routeScore(quota: ProviderQuota | undefined): number {
+function routeScore(quota: ProviderQuota | undefined, now: number): number {
   const percent = monthlyPercent(quota);
   const reset = monthlyReset(quota);
-  const days = reset === null ? 30 : Math.max(0, (reset - Date.now()) / 86_400_000);
+  const days = reset === null ? 30 : Math.max(0, (reset * 1000 - now) / 86_400_000);
   return (100 - percent) * Math.exp(days / RESET_TAU_DAYS);
 }
 
-function compareRoutes(a: Route, b: Route, quotas: Quotas): number {
-  return routeScore(quotas[a.key]) - routeScore(quotas[b.key]);
+function compareRoutes(a: Route, b: Route, quotas: Quotas, now: number): number {
+  return routeScore(quotas[a.key], now) - routeScore(quotas[b.key], now);
 }
 
 function sleep(ms: number): Promise<void> {
@@ -160,7 +160,7 @@ function rank(
   now: number,
 ): Route[] {
   const open = ROUTES.filter((route) => isOpen(route, quotas, cooldowns, now, failedKey)).sort(
-    (a, b) => compareRoutes(a, b, quotas),
+    (a, b) => compareRoutes(a, b, quotas, now),
   );
   if (open.length === 0) return ROUTES.filter((route) => route.key !== failedKey);
   if (reason === "retry" || reason === "direct" || !previousKey) return open;
@@ -212,8 +212,8 @@ function plan(values: Quotas, state: BalanceState | undefined, now: number): Pla
     if (values[route.key]?.exhausted) return { route, quota: values[route.key], closed: "closed" };
     return { route, quota: values[route.key] };
   });
-  const ranked = [...entries].sort((a, b) => compareRoutes(a.route, b.route, values));
-  const pick = entries.find((entry) => entry.closed === undefined)?.route;
+  const ranked = [...entries].sort((a, b) => compareRoutes(a.route, b.route, values, now));
+  const pick = ranked.find((entry) => entry.closed === undefined)?.route;
   const rows = entries.map((entry) => {
     const rank = ranked.indexOf(entry) + 1;
     const inUse = entry.route.key === state?.route;
