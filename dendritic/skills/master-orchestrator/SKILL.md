@@ -427,7 +427,17 @@ Run install, types, and tests on the fresh base before you trust it.
 
 ## 13. Cleanup
 
-After a merge lands, remove the worktree in the same turn. Run `wt remove <branch>` (add `-D` when `wt` reports the branch unmerged after a squash or rebase merge). Verify with `wt list` and `git worktree list`. Delete the branch, and kill the lane session.
+On each PR merge, run this flow in the same turn, in order:
+
+1. Fetch the base. Record the merge commit.
+2. Mark the ticket resolved on the base branch and push it.
+3. Remove the worktree: `wt remove <branch>`. Run `wt remove -D <branch>` when `wt` reports the branch unmerged after a squash or rebase merge.
+4. Verify with `wt list`. No line shows `<branch>`.
+5. Kill the lane session: `tmux kill-session -t lane-<id>`. Stop the monitor if it still runs.
+6. Unstack every PR that sat above the merged one. Retarget it to the base, rebase it, force-push it, restart its monitor.
+7. Start the lanes that the merge unblocks.
+
+Do not write a raw `git worktree` command. `wt` owns the worktree and branch.
 
 ### Audit a lane's long commands before you close it
 A report hides its waits. `scripts/lane-stall.sh <session> <worktree>` prints the recent commands and every process under that worktree, oldest first.
