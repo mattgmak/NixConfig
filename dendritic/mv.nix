@@ -50,9 +50,9 @@
             # The nixpkgs pin ships lazygit 0.64.1.
             # TODO: drop once the nixpkgs pin ships lazygit 0.68 or newer.
             lazygit = mv.at "2026-12-16";
-            # Linux 7.3.11: the gfx1151 pipe1 freeze gate needs 7.3.11+ or 7.4.
-            # TODO: drop once the nixpkgs pin ships kernel 7.3.11 or newer.
-            linux = mv.at "cdaea047fcab9e534ffff5011e32872ec500665d";
+            # Linux 7.4: kernel perf A/B and gfx1151 pipe1 freeze gate.
+            # TODO: drop once the nixpkgs pin ships kernel 7.4 or newer.
+            linux = mv.at "08188e72276848880a783b2a36619fe3766f3173";
             homelab = mv-homelab.daysBehind "2026-11-11" 14;
             droid = mv-droid.daysBehind "2026-08-13" 14;
           };

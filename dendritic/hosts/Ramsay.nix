@@ -863,12 +863,12 @@ in
           "r8169"
         ];
         boot.initrd.kernelModules = [ ];
-        # Ramsay-only kernel bump for the reset triage. Kernel 7.2.12 faulted in
-        # lruvec_stat_mod_folio and hung the host, so move to 7.3. PSTORE_CONSOLE
-        # saves the next oops in efivars, whose backend the kernel enables on its
-        # own.
+        # Ramsay-only kernel bump for the reset triage and kernel perf A/B.
+        # Kernel 7.2.12 faulted in lruvec_stat_mod_folio and hung the host.
+        # PSTORE_CONSOLE saves the next oops in efivars; the kernel enables its
+        # backend on its own.
         boot.kernelPackages = pkgs.linuxPackagesFor (
-          pkgs.linux_7_3.override {
+          pkgs.linux_7_4.override {
             argsOverride = {
               structuredExtraConfig = with lib.kernel; {
                 PSTORE = yes;
