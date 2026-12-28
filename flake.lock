@@ -3216,17 +3216,17 @@
     "trek-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1796933055,
-        "narHash": "sha256-v738Jcs3QPdHDzj3rUif1qvOQhgFormIgZJ971TsjBM=",
+        "lastModified": 1798376598,
+        "narHash": "sha256-E1jmC9HpjEzdAPkGAe544U7Fm8/j4AwfbRebi3Koty8=",
         "owner": "liketrek",
         "repo": "TREK",
-        "rev": "b97d3b49042e5c031209817565166ecee6ff2e6d",
+        "rev": "3b5ff5b8261f376fbd7ac2bf0e0c8b3c1217338b",
         "type": "github"
       },
       "original": {
         "owner": "liketrek",
         "repo": "TREK",
-        "rev": "b97d3b49042e5c031209817565166ecee6ff2e6d",
+        "rev": "3b5ff5b8261f376fbd7ac2bf0e0c8b3c1217338b",
         "type": "github"
       }
     },
