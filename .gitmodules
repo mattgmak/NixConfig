@@ -89,9 +89,9 @@
 [submodule "mattgmak/pi-prompt-frecency"]
 	path = vendor/mattgmak/pi-prompt-frecency
 	url = https://github.com/mattgmak/pi-prompt-frecency.git
-[submodule "jellydn/pi-clinepass-provider"]
-	path = vendor/jellydn/pi-clinepass-provider
-	url = https://github.com/jellydn/pi-clinepass-provider
+[submodule "mattgmak/pi-clinepass-provider"]
+	path = vendor/mattgmak/pi-clinepass-provider
+	url = https://github.com/mattgmak/pi-clinepass-provider.git
 [submodule "Quat3rnion/halogen-dashboard"]
 	path = vendor/Quat3rnion/halogen-dashboard
 	url = https://github.com/Quat3rnion/halogen-dashboard
