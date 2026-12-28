@@ -46,7 +46,7 @@
       '';
       # The flake input pins the release tag. Pass the tag into the install stamp,
       # which the CLI and Electron read, via the parameter override, not overrideAttrs.
-      hermesVersion = "1.1.1";
+      hermesVersion = "1.1.2";
       # The plugin imports hindsight_client and hindsight_embed at provider
       # init. Neither ships in the sealed Hermes venv, so both join
       # extraPythonPackages. Declared deps stay unlisted: each one already
