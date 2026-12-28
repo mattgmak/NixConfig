@@ -4,6 +4,7 @@
       "baseUrl": "http://127.0.0.1:9292/v1",
       "api": "openai-completions",
       "apiKey": "none",
+      "headers": { "X-Kiln-Client": "pi" },
       "compat": {
         "supportsDeveloperRole": false,
         "supportsReasoningEffort": false
@@ -121,6 +122,7 @@
       "baseUrl": "https://inference.dab-octatonic.ts.net/v1",
       "api": "openai-completions",
       "apiKey": "none",
+      "headers": { "X-Kiln-Client": "pi" },
       "compat": {
         "supportsDeveloperRole": false,
         "supportsReasoningEffort": true,

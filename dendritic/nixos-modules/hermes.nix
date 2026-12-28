@@ -303,6 +303,9 @@
             )
             {
               gateway.standalone = true;
+              model.default_headers = {
+                "X-Kiln-Client" = "hermes-alt";
+              };
               platforms.api_server.extra.port = 8643;
               # The alt tenant does not expose the webhook platform.
               platforms.webhook = {
@@ -598,6 +601,9 @@
             provider = "custom";
             default = "nemochonk";
             base_url = localBaseUrl;
+            default_headers = {
+              "X-Kiln-Client" = "hermes";
+            };
             context_length = 262144;
             supports_vision = true;
           };
@@ -818,6 +824,7 @@
           HINDSIGHT_API_LLM_MODEL = "nemochonk";
           # Direct to the Kiln gateway: llama-swap aborts header waits at 60 s.
           HINDSIGHT_API_LLM_BASE_URL = "http://127.0.0.1:8000/v1";
+          HINDSIGHT_API_LLM_DEFAULT_HEADERS = builtins.toJSON { "X-Kiln-Client" = "hindsight"; };
           # Long retain prompts finish, and one retain call cannot fill all slots.
           HINDSIGHT_API_RETAIN_LLM_TIMEOUT = "600";
           HINDSIGHT_API_RETAIN_LLM_MAX_CONCURRENT = "1";
