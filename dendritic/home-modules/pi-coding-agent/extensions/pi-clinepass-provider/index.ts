@@ -1,1 +1,1 @@
-export { default } from "../vendor/mattgmak/pi-clinepass-provider/src/index.ts";
+export { default } from "../vendor/jellydn/pi-clinepass-provider/src/index.ts";
