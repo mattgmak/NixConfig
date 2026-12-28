@@ -251,6 +251,7 @@ The lane runs these rules. A brief that leaves out a row turns it into a guess.
 | Report file | Put the six fields in the file from `scripts/lane-report.sh`. |
 | Body edit | Write the body text to a file, then edit with `gh pr edit <n> --body-file <path>`. |
 | Body readback | Read the body back and count the attachment links. |
+| PR body upkeep | Keep the PR body current with the repository template. Update it after each push. Rewrite the facts, pins, test plan, evidence and review label. The master checks the body at each lane report. |
 
 Completion criterion: the lane fills all six Report fields.
 
