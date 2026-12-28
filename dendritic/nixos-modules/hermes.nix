@@ -46,6 +46,8 @@
         Giton22/hermes-herald-push
         soymarketing/hermes-plugin-next-prompt
         MrNutellaKeks/hermes-afterthought
+        jaedync/crucible-strix-halo
+        liketrek/TREK
       '';
 
       # The Qwen3-ASR server accepts only RIFF WAV. Hermes already hands the local
