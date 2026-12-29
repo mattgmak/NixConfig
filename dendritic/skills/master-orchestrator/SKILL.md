@@ -402,6 +402,8 @@ A three-deep chain waits for a user word in both states.
 
 One dependency level per stack. A three-deep chain waits for a user word. Read `reference/stacking.md`.
 
+A pull request whose ticket `Blocked by` names another open ticket MUST target that blocker's branch, never the base branch. If the blocker has no pull request yet, wait for it or stack on the blocker branch once it is pushed. Do not open a dependent pull request against the base while its blocker is still open.
+
 ## 10. Unblock chain
 
 After each merge, list the tickets that merge unblocks. Start their lanes in the same turn. Unstack every pull request that sat above the merged one. Restart each monitor of a retargeted request in that turn.
