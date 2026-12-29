@@ -53,7 +53,9 @@
             # Linux 7.4: kernel perf A/B and gfx1151 pipe1 freeze gate.
             # TODO: drop once the nixpkgs pin ships kernel 7.4 or newer.
             linux = mv.at "08188e72276848880a783b2a36619fe3766f3173";
-            homelab = mv-homelab.daysBehind "2026-11-11" 14;
+            homelab = (mv-homelab.daysBehind "2026-11-11" 14) // {
+              jellyfin = mv-homelab.version "jellyfin" "12.4";
+            };
             droid = mv-droid.daysBehind "2026-08-13" 14;
           };
         };

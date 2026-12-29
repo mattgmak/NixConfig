@@ -9,8 +9,9 @@
 #
 # Abyss Jellyfin theme (https://github.com/AumGupta/abyss-jellyfin) is patched into
 # jellyfin-web via flake.abyssJellyfinOverlay (dendritic/overlays/abyss-jellyfin-overlay.nix).
-# - CSS @import URL is injected into index.html (CDN-loaded, no manual step)
-# - Spotlight feature files (spotlight.html, spotlight.css, home-html chunk) are deployed
+# - Jellyfin 12.4 uses Abyss v1.2.3 with a pinned stylesheet link.
+# - The overlay deploys Spotlight files (spotlight.html, spotlight.css, spotlight-loader.js).
+# - The overlay injects the loader script before </body>.
 # - Home sections should be arranged manually: Settings > Home > Continue Watching,
 #   Next Up, My Media, Recently Added (recommended by the theme)
 { moduleWithSystem, ... }:
@@ -116,7 +117,7 @@
         "render"
       ];
 
-      # Jellyfin with Abyss theme (spotlight + CSS injected via jellyfin-web overlay).
+      # Jellyfin 12.4 uses Abyss v1.2.3 Spotlight loader and pinned CSS.
       # Post-rebuild: hard-refresh browser (Ctrl+F5) to clear cached web UI.
       services.jellyfin = {
         enable = true;
