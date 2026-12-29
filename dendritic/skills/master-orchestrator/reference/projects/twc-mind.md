@@ -40,6 +40,20 @@ Root `package.json` scripts call the same `vp` commands, and `build` and `typech
 use Turborepo (`turbo run`). `turbo.json` holds the task graph. `turbo` reads
 `TURBO_TOKEN` and `TURBO_TEAM` for the remote cache. The scripts stay for CI and humans.
 
+## Code style self-check
+
+Read `docs/agents/code-style.md`. Before the first push and after each review fix push, the lane
+audits the full diff against the code-style file:
+
+- No forwarding wrapper functions. Call the original directly.
+- No explicit `Result.ok<T, E>` or `Result.err<T, E>` generics that type check without them.
+- Defect invariants use `panic(message, cause)`. No plain `Error` throw or rejection.
+- No comment that repeats the code, its name, its type or a message.
+- Collapse repeated match branches with the same body.
+
+The lane names the self-check result in its report. The master checks the diff for these rules
+at each lane report, including after review fixes.
+
 ## `<gate list>`
 
 Run each command from the worktree root. Give one exit code per command.
