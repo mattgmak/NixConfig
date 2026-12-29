@@ -48,6 +48,7 @@
         MrNutellaKeks/hermes-afterthought
         jaedync/crucible-strix-halo
         liketrek/TREK
+        tailscale/tailscale
       '';
 
       # The Qwen3-ASR server accepts only RIFF WAV. Hermes already hands the local
