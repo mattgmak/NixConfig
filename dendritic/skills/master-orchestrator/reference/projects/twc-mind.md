@@ -69,7 +69,7 @@ Hybrid. Read `docs/agents/issue-tracker.md`.
   it. A Linear issue enters the repo through `/promote-ticket` only.
 - Append a PR url under `## Comments` when the PR opens.
 - GitHub review labels follow `docs/agents/pr-review-labels.md`. Keep one label on the PR:
-  `agent-reviewing` while lane work runs on the PR (new push, CI fix, review fix, human
+  `agent-wip` while lane work runs on the PR (new push, CI fix, review fix, human
   suggestion), `needs-human-review` only when the work stops and CI passes.
 - On close, comment the commit or PR link on the linked `Linear: TECH-123` issue. Do not
   edit Linear state by hand after promotion.
