@@ -21,6 +21,19 @@
       ...
     }:
     let
+      hindsightStreamSource = pkgs.fetchFromGitHub {
+        owner = "vectorize-io";
+        repo = "hindsight";
+        rev = "7dcd90ed76fe565b22fbc47a520b71963196f09f";
+        hash = "sha256-lvCMoLXQ+lt+wmP3lZHZU1+kALLc4O2fcVBGXR5KyFw=";
+      };
+      hindsightStreamFiles = pkgs.runCommand "hindsight-stream-files" { } ''
+        mkdir -p $out
+        cp -r ${hindsightStreamSource}/hindsight-api-slim $out/hindsight-api-slim
+        chmod -R u+w $out/hindsight-api-slim
+        cd $out
+        patch -p1 < ${../packages/hindsight-stream.patch}
+      '';
       localBaseUrl = "http://127.0.0.1:9292/v1";
       githubReleaseRepos = pkgs.writeText "github-release-repos.txt" ''
         opensec-git/Pi-Bolt
@@ -824,6 +837,7 @@
           HINDSIGHT_API_LLM_MODEL = "nemochonk";
           # Direct to the Kiln gateway: llama-swap aborts header waits at 60 s.
           HINDSIGHT_API_LLM_BASE_URL = "http://127.0.0.1:8000/v1";
+          HINDSIGHT_API_LLM_STREAM = "true";
           HINDSIGHT_API_LLM_DEFAULT_HEADERS = builtins.toJSON { "X-Kiln-Client" = "hindsight"; };
           # Long retain prompts finish, and one retain call cannot fill all slots.
           HINDSIGHT_API_RETAIN_LLM_TIMEOUT = "600";
@@ -843,7 +857,11 @@
           # dataplane; follow the API port above.
           HINDSIGHT_CP_DATAPLANE_API_URL = "http://127.0.0.1:18888";
         };
-        volumes = [ "hindsight-data:/home/hindsight/.pg0" ];
+        volumes = [
+          "hindsight-data:/home/hindsight/.pg0"
+          "${hindsightStreamFiles}/hindsight-api-slim/hindsight_api/config.py:/app/api/hindsight_api/config.py:ro"
+          "${hindsightStreamFiles}/hindsight-api-slim/hindsight_api/engine/providers/openai_compatible_llm.py:/app/api/hindsight_api/engine/providers/openai_compatible_llm.py:ro"
+        ];
       };
 
       # The gateway reads config.yaml once at start. The module writes that file

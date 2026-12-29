@@ -1,0 +1,244 @@
+diff --git a/hindsight-api-slim/hindsight_api/config.py b/hindsight-api-slim/hindsight_api/config.py
+index c19bd21..2aa619a 100644
+--- a/hindsight-api-slim/hindsight_api/config.py
++++ b/hindsight-api-slim/hindsight_api/config.py
+@@ -260,6 +260,8 @@ ENV_LLM_OPENAI_COMPATIBLE_ENFORCE_SCHEMA = "HINDSIGHT_API_LLM_OPENAI_COMPATIBLE_
+ ENV_RETAIN_LLM_OPENAI_COMPATIBLE_JSON_MODE = "HINDSIGHT_API_RETAIN_LLM_OPENAI_COMPATIBLE_JSON_MODE"
+ ENV_LLM_SEND_BANK_AS_USER = "HINDSIGHT_API_LLM_SEND_BANK_AS_USER"
+ ENV_LLM_OLLAMA_NUM_CTX = "HINDSIGHT_API_LLM_OLLAMA_NUM_CTX"
++# Stream OpenAI-compatible chat completions and collect the reply before validation.
++ENV_LLM_STREAM = "HINDSIGHT_API_LLM_STREAM"
+
+ # Per-operation sampling temperature. Each internal LLM call uses a temperature
+ # tuned for its task (deterministic extraction vs. creative reflection). These
+@@ -3909,6 +3911,8 @@ class HindsightConfig:
+     # Optional native Ollama context window override. Unset lets Ollama use the
+     # model/server default instead of forcing a Hindsight-wide value.
+     llm_ollama_num_ctx: int | None = field(default=None, kw_only=True)
++    # Transport only: see ENV_LLM_STREAM.
++    llm_stream: bool = field(default=False, kw_only=True)
+     # Tri-state override for "can this LLM read images?". None defers to the
+     # provider's own answer; True/False overrides it. See ENV_LLM_VISION.
+     llm_vision: bool | None = field(default=None, kw_only=True)
+@@ -5458,6 +5462,7 @@ class HindsightConfig:
+                 ENV_LLM_OLLAMA_NUM_CTX,
+                 os.getenv(ENV_LLM_OLLAMA_NUM_CTX),
+             ),
++            llm_stream=os.getenv(ENV_LLM_STREAM, "false").lower() in ("true", "1"),
+             llm_temperature_verification=_resolve_operation_temperature(
+                 ENV_LLM_TEMPERATURE_VERIFICATION, DEFAULT_LLM_TEMPERATURE_VERIFICATION
+             ),
+diff --git a/hindsight-api-slim/hindsight_api/engine/providers/openai_compatible_llm.py b/hindsight-api-slim/hindsight_api/engine/providers/openai_compatible_llm.py
+index 50d1015..a8f3644 100644
+--- a/hindsight-api-slim/hindsight_api/engine/providers/openai_compatible_llm.py
++++ b/hindsight-api-slim/hindsight_api/engine/providers/openai_compatible_llm.py
+@@ -33,7 +33,8 @@ from typing import Any, Callable, Literal
+ from urllib.parse import parse_qs, urlparse, urlunparse
+
+ import aiohttp
+-from openai import APIConnectionError, APIStatusError, AsyncOpenAI, LengthFinishReasonError, Timeout
++from openai import APIConnectionError, APIError, APIStatusError, AsyncOpenAI, LengthFinishReasonError, Timeout
++from openai.lib.streaming.chat import ChatCompletionStreamState
+ from pydantic import ValidationError
+
+ from hindsight_api.config import get_config
+@@ -66,7 +67,7 @@ from hindsight_api.engine.providers.openai_compatible_headers import (
+     with_openrouter_attribution,
+ )
+ from hindsight_api.engine.providers.tools_via_schema import native_call_reply, with_schema_on_turn
+-from hindsight_api.engine.remote_retry import jittered_backoff
++from hindsight_api.engine.remote_retry import is_transient_remote_error, jittered_backoff
+ from hindsight_api.engine.response_models import (
+     BatchRequest,
+     BatchRequestCounts,
+@@ -1025,6 +1026,7 @@ class OpenAICompatibleLLM(LLMInterface):
+         default_headers: dict[str, str] | None = None,
+         cache_affinity: str | None = None,
+         ollama_num_ctx: int | None = None,
++        stream: bool | None = None,
+         **kwargs: Any,
+     ):
+         """
+@@ -1047,6 +1049,8 @@ class OpenAICompatibleLLM(LLMInterface):
+                 from the provider + base-URL host). See ``engine/cache_affinity.py``.
+             ollama_num_ctx: Native Ollama context window override. None lets Ollama use
+                 the model/server default.
++            stream: Stream chat completions and collect them before validation. None
++                reads ``HINDSIGHT_API_LLM_STREAM``.
+             **kwargs: Additional provider-specific parameters.
+         """
+         super().__init__(provider, api_key, base_url, model, reasoning_effort, **kwargs)
+@@ -1139,6 +1143,7 @@ class OpenAICompatibleLLM(LLMInterface):
+         self.ollama_num_ctx = _validate_ollama_num_ctx(ollama_num_ctx)
+         # User-configured extra body params (merged into every API call)
+         self._config_extra_body = extra_body or {}
++        self._use_streaming = get_config().llm_stream if stream is None else stream
+
+         # Get timeout config
+         self.timeout = timeout or get_config().llm_timeout
+@@ -1530,7 +1535,7 @@ class OpenAICompatibleLLM(LLMInterface):
+                         # on every byte, so an upstream trickling keep-alive whitespace never trips it
+                         # and the call pins its worker slot forever (#4763).
+                         response = await asyncio.wait_for(
+-                            self._request_client().chat.completions.create(**call_params), timeout=self.timeout
++                            self._create_chat_completion(call_params), timeout=self.timeout
+                         )
+                     # Stash usage before parse/validate, which may raise locally
+                     # even though the provider charged for these tokens (#2387).
+@@ -1598,7 +1603,7 @@ class OpenAICompatibleLLM(LLMInterface):
+                     async with attempt_context() if attempt_context is not None else nullcontext():
+                         set_stage(f"llm.{self.provider}.{scope}.attempt={attempt + 1}/{max_retries + 1}")
+                         response = await asyncio.wait_for(
+-                            self._request_client().chat.completions.create(**call_params), timeout=self.timeout
++                            self._create_chat_completion(call_params), timeout=self.timeout
+                         )
+                     stash_response_usage(_usage_from_openai_response(response))
+                     result, first_choice = _content_or_error(
+@@ -2273,5 +2278,35 @@ class OpenAICompatibleLLM(LLMInterface):
+
+         return request_client(self._client)
+
++    async def _create_chat_completion(self, params: dict[str, Any]) -> Any:
++        client = self._request_client()
++        if not self._use_streaming:
++            return await client.chat.completions.create(**params)
++
++        # Fold chunks back into a normal response so validation, usage and truncation
++        # stay on the existing path. The wall-clock timeout still wraps the whole stream.
++        stream = await client.chat.completions.create(**params, stream=True, stream_options={"include_usage": True})
++        state = ChatCompletionStreamState()
++        received = False
++        usage = None
++        try:
++            async with stream:
++                async for chunk in stream:
++                    state.handle_chunk(chunk)
++                    received = True
++                    usage = chunk.usage or usage
++        except Exception as exc:
++            # SDKs leave mid-stream transport failures unwrapped; retry the whole call.
++            if is_transient_remote_error(exc) or (isinstance(exc, APIError) and not isinstance(exc, APIStatusError)):
++                raise ProviderResponseError(f"Provider stream failed ({self.provider}/{self.model}): {exc}") from exc
++            raise
++        if not received:
++            raise ProviderResponseError(f"Provider stream ended without chunks ({self.provider}/{self.model})")
++        response = state.current_completion_snapshot
++        response.usage = usage
++        if not response.choices or not _finish_reason_for_choice(response.choices[0]):
++            raise ProviderResponseError(f"Provider stream ended without finish_reason ({self.provider}/{self.model})")
++        return response
++
+     def supports_attempt_scoped_concurrency(self) -> bool:
+         return True
+diff --git a/hindsight-api-slim/tests/test_openai_streaming.py b/hindsight-api-slim/tests/test_openai_streaming.py
+new file mode 100644
+index 0000000..c254eee
+--- /dev/null
++++ b/hindsight-api-slim/tests/test_openai_streaming.py
+@@ -0,0 +1,106 @@
++"""Regression tests for opt-in OpenAI-compatible streaming."""
++
++import json
++
++import pytest
++from aiohttp import web
++
++from hindsight_api.config import clear_config_cache, get_config
++from hindsight_api.engine.providers.openai_compatible_llm import OpenAICompatibleLLM
++from tests.aiohttp_stub import stub_server
++
++pytestmark = pytest.mark.asyncio
++
++
++def _events() -> list[dict]:
++    base = {
++        "id": "chatcmpl-test",
++        "object": "chat.completion.chunk",
++        "created": 1,
++        "model": "test-model",
++    }
++    return [
++        {**base, "choices": [{"index": 0, "delta": {"role": "assistant", "content": "hel"}}]},
++        {
++            **base,
++            "choices": [{"index": 0, "delta": {"content": "lo"}, "finish_reason": "stop"}],
++        },
++        {
++            **base,
++            "choices": [],
++            "usage": {
++                "prompt_tokens": 20,
++                "completion_tokens": 9,
++                "total_tokens": 29,
++                "prompt_tokens_details": {"cached_tokens": 4},
++                "completion_tokens_details": {"reasoning_tokens": 3},
++            },
++        },
++    ]
++
++
++def _sse(events: list[dict]) -> str:
++    return "".join(f"data: {json.dumps(event)}\n\n" for event in events) + "data: [DONE]\n\n"
++
++
++async def test_streaming_chat_completion_preserves_content_and_usage() -> None:
++    received: dict = {}
++
++    async def handler(request: web.Request) -> web.Response:
++        received.update(await request.json())
++        return web.Response(text=_sse(_events()), content_type="text/event-stream")
++
++    async with stub_server(handler) as url:
++        llm = OpenAICompatibleLLM(
++            provider="openai", api_key="test", base_url=f"{url}/v1", model="test-model", stream=True
++        )
++        try:
++            result = await llm.call([{"role": "user", "content": "hello"}], max_retries=0)
++            assert result.content == "hello"
++            assert result.usage.input_tokens == 20
++            assert result.usage.output_tokens == 6
++            assert result.usage.total_tokens == 26
++            assert result.usage.cached_tokens == 4
++            assert result.usage.thoughts_tokens == 3
++            assert received["stream"] is True
++            assert received["stream_options"] == {"include_usage": True}
++        finally:
++            await llm.cleanup()
++
++
++async def test_non_streaming_chat_completion_is_unchanged() -> None:
++    received: dict = {}
++
++    async def handler(request: web.Request) -> web.Response:
++        received.update(await request.json())
++        events = _events()
++        return web.json_response(
++            {
++                **events[0],
++                "object": "chat.completion",
++                "choices": [
++                    {"index": 0, "message": {"role": "assistant", "content": "hello"}, "finish_reason": "stop"}
++                ],
++                "usage": events[-1]["usage"],
++            }
++        )
++
++    async with stub_server(handler) as url:
++        llm = OpenAICompatibleLLM(
++            provider="openai", api_key="test", base_url=f"{url}/v1", model="test-model", stream=False
++        )
++        try:
++            assert (await llm.call([{"role": "user", "content": "hello"}], max_retries=0)).content == "hello"
++            assert not received.get("stream")
++            assert "stream_options" not in received
++        finally:
++            await llm.cleanup()
++
++
++def test_stream_environment_switch(monkeypatch: pytest.MonkeyPatch) -> None:
++    monkeypatch.setenv("HINDSIGHT_API_LLM_STREAM", "true")
++    clear_config_cache()
++    try:
++        assert get_config().llm_stream is True
++    finally:
++        clear_config_cache()
