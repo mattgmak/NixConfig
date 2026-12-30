@@ -13,11 +13,11 @@
         wantedBy = [ "multi-user.target" ];
         after = [ "network-online.target" ];
         wants = [ "network-online.target" ];
+        path = [ coreutils ];
         serviceConfig = {
           User = "agent";
           Group = "agent";
           WorkingDirectory = "/home/agent";
-          Path = [ coreutils ];
           ExecStart = "${piRoam}/bin/pi-roam server --host 127.0.0.1 --port 8799 --public-host pi-roam.dab-octatonic.ts.net";
           Environment = [
             "HOME=/home/agent"
