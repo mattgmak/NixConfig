@@ -70,7 +70,17 @@ Postgres or Redis, and name the service in the report.
 
 ## Warm the cache before push
 
-None. This project runs no remote turbo cache.
+Run the local CI sequence from the worktree root after the last commit and before every push. It matches `.github/workflows/ci.yml` and warms the Turborepo remote cache.
+
+```bash
+ultracite doctor
+vp check
+vp test run --project unit
+bun test packages/infrastructure/telemetry packages/infrastructure/telemetry-noop packages/infrastructure/telemetry-otel-bun packages/infrastructure/persistence-bun-postgres/tests/unit
+turbo run typecheck
+```
+
+Run `turbo run typecheck` with `TURBO_TOKEN` and `TURBO_TEAM` from the environment. It fills the remote cache for CI. Never write a secret value to a log. Run this sequence again after a rebase or after the base branch moves. Do not push until the sequence completes.
 
 ## Tracker
 
