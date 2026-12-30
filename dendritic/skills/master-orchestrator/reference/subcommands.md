@@ -81,6 +81,22 @@ Ask the user first, every time.
 
 Path: `dendritic/skills/master-orchestrator/SKILL.md`. Spawn a peer on `~/NixConfig` when the edit touches more than two sections.
 
+## Sub-command: max-active-prs
+
+`/skill:master-orchestrator max-active-prs [n]` sets the open pull request limit. It starts no lane and touches no ticket.
+
+No argument reports the value and changes nothing. The default is 10. The value must be a positive integer.
+
+Every unmerged pull request counts, including `agent-wip` and `needs-human-review`. Auto-pickup starts no lane when the open pull request count reaches this limit. Read `### Auto-pickup` in `SKILL.md`.
+
+## Sub-command: max-parallel-lanes
+
+`/skill:master-orchestrator max-parallel-lanes [n]` sets the active lane limit. It starts no lane and touches no ticket.
+
+No argument reports the value and changes nothing. The default is 4. The value must be a positive integer.
+
+A lane counts from spawn until its pull request moves to `needs-human-review` or the lane stops. Auto-pickup starts no lane when the active lane count reaches this limit. Read `### Auto-pickup` in `SKILL.md`.
+
 ## Sub-command: work-mode
 
 `/skill:master-orchestrator work-mode [direct|standard]` sets the `work-mode` flag. It starts no lane and touches no ticket.

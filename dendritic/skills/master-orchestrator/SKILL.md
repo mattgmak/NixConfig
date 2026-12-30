@@ -106,6 +106,16 @@ Set the ticket to In Progress and assign it to the user before the lane starts.
 
 Order the wave by dependency. Record it in a todo list, one entry per ticket.
 
+### Auto-pickup
+
+When no wave list names tickets, pick unblocked ready tickets automatically. Read the tracker and the frontier board. Pick in dependency order.
+
+Read both slot limits with `scripts/state-flag.sh`:
+- `max-active-prs`, default 10: maximum open pull requests in the repo. Every unmerged pull request counts, including `agent-wip` and `needs-human-review`.
+- `max-parallel-lanes`, default 4: maximum lanes in active work or review. A pull request in `needs-human-review` frees its lane slot and keeps its pull request slot.
+
+Before you spawn a lane, count open pull requests and active lanes with `gh pr list --state open` and `tmux list-sessions`. Start no lane when either count reaches its limit. After a lane stops, a pull request moves to `needs-human-review`, or a pull request merges, count again and pick the next unblocked ticket. A lane counts as active from spawn until its pull request moves to `needs-human-review` or the lane stops.
+
 ### Frontier board
 
 The todo list is the frontier board. It shows what runs, what waits, and what blocks.
@@ -762,9 +772,9 @@ Reply terse. Use Simplified Technical English in every reply, comment, document,
 
 ## State flags
 
-Three flags live in one file: `rush`, `code-review`, and `work-mode`. Each project has its
-own file, under `<flag-dir>`. The name is `master-orchestrator-state-flag`, and each line reads
-`name=value`.
+Five flags live in one file: `rush`, `code-review`, `work-mode`, `max-active-prs`, and
+`max-parallel-lanes`. Each project has its own file, under `<flag-dir>`. The name is
+`master-orchestrator-state-flag`, and each line reads `name=value`.
 
 `tcm` reads `/tmp/agent-tmp/tcm/master-orchestrator-state-flag`. `mono` reads
 `/tmp/agent-tmp/mono/master-orchestrator-state-flag`. `twc-mind` reads
@@ -773,14 +783,18 @@ project, so one session holds one flag set.
 
 One wave runs one project. Never mix a tcm ticket and a mono ticket in one wave.
 
-Read the file at session start, before a gate report, and after each wake. A missing file means
-`rush` and `code-review` read off, and `work-mode` reads `standard`.
+Read the file at session start, before a gate report, and after each wake. Missing values read:
+`rush` off, `code-review` off, `work-mode` `standard`, `max-active-prs` 10, and
+`max-parallel-lanes` 4.
 
 Use `scripts/state-flag.sh`. No argument prints every flag. `get <name>` prints one value.
 `set <name> <value>` writes one value. The `MASTER_ORCHESTRATOR_FLAG` variable overrides the path.
 
 `rush` and `code-review` take `on` or `off`. `work-mode` takes `direct` or `standard`. The
 `work-mode` flag picks the flow per change. Read `## Work mode`.
+
+`max-active-prs` and `max-parallel-lanes` take a positive integer. They limit auto-pickup. Read
+`### Auto-pickup`.
 
 The `rush` flag decides the wait at the gate. `on` keeps the wave moving and stacks the next
 branch. `off` stops at the reported pull request.
@@ -876,6 +890,12 @@ default is `off`, by user ruling on 2026-11-12.
 
 `work-mode [direct|standard]` sets the `work-mode` flag. It reads the state with no argument and
 changes nothing. The default is `standard`. Read `## Work mode`.
+
+`max-active-prs [n]` sets the open pull request limit. It reads the value with no argument. The
+default is 10.
+
+`max-parallel-lanes [n]` sets the active lane limit. It reads the value with no argument. The
+default is 4.
 
 `sandbox-dev up` starts the sandbox and a dev server in the tmux session `sandbox-dev`. Read `## Sandbox dev`.
 

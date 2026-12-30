@@ -5,17 +5,18 @@
 #   state-flag.sh get <name>      print one value
 #   state-flag.sh set <name> <v>  write one value
 #
-# The file holds one NAME=value line per flag. A missing file means `rush`
-# and `code-review` read off, and `work-mode` reads standard.
+# The file holds one NAME=value line per flag. A missing value reads:
+# rush off, code-review off, work-mode standard, max-active-prs 10,
+# max-parallel-lanes 4.
 #
 # One file per project: /tmp/agent-tmp/<project>/master-orchestrator-state-flag
-# The project key comes from project-detect.sh (tcm or mono).
+# The project key comes from project-detect.sh (tcm, mono, or twc-mind).
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT=$("$SCRIPT_DIR/project-detect.sh") || exit 1
 FLAG_FILE="${MASTER_ORCHESTRATOR_FLAG:-/tmp/agent-tmp/$PROJECT/master-orchestrator-state-flag}"
-KNOWN="rush code-review work-mode"
+KNOWN="rush code-review work-mode max-active-prs max-parallel-lanes"
 
 usage() {
   echo "usage: state-flag.sh [get <name> | set <name> <value>]" >&2
@@ -25,6 +26,7 @@ usage() {
 allowed_values() {
   case "$1" in
     work-mode) echo "direct or standard" ;;
+    max-active-prs|max-parallel-lanes) echo "positive integer" ;;
     *) echo "on or off" ;;
   esac
 }
@@ -32,6 +34,8 @@ allowed_values() {
 default_value() {
   case "$1" in
     work-mode) echo standard ;;
+    max-active-prs) echo 10 ;;
+    max-parallel-lanes) echo 4 ;;
     *) echo off ;;
   esac
 }
@@ -74,6 +78,9 @@ case "${1:-}" in
     [ $# -eq 3 ] || usage
     case "$2:$3" in
       work-mode:direct|work-mode:standard|rush:on|rush:off|code-review:on|code-review:off) ;;
+      max-active-prs:[1-9]*|max-parallel-lanes:[1-9]*)
+        [[ "$3" =~ ^[1-9][0-9]*$ ]] || { echo "value reads $(allowed_values "$2")" >&2; exit 2; }
+        ;;
       *) echo "value reads $(allowed_values "$2")" >&2; exit 2 ;;
     esac
     write_flag "$2" "$3"
