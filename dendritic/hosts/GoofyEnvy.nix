@@ -21,6 +21,7 @@
         };
         modules = with self.nixosModules; [
           common
+          ncro
           caTrust
           copyparty-client
           GoofyEnvy

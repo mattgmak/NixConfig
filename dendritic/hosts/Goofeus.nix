@@ -27,6 +27,7 @@
           inputs.stylix.nixosModules.stylix
           inputs.agenix.nixosModules.default
           self.nixConfig
+          ncro
           caTrust
           tailscale
           unbound
