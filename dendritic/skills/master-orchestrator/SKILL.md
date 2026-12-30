@@ -108,7 +108,7 @@ Order the wave by dependency. Record it in a todo list, one entry per ticket.
 
 ### Auto-pickup
 
-When no wave list names tickets, pick unblocked ready tickets automatically. Read the tracker and the frontier board. Pick in dependency order.
+When no wave list names tickets, pick unblocked ready tickets automatically. Read the tracker and the frontier board. Apply the tracker pick rule and pick order. Pick only `ready-for-agent` tickets whose blockers are all resolved. Pick Tier 1 before Tier 2 before Tier 3, then the lowest ticket number. A ticket that a human names for priority overrides this order. Record the selection on the frontier board.
 
 Read both slot limits with `scripts/state-flag.sh`:
 - `max-active-prs`, default 10: maximum open pull requests in the repo. Every unmerged pull request counts, including `agent-wip` and `needs-human-review`.

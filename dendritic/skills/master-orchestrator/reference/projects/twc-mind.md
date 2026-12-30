@@ -100,6 +100,10 @@ Hybrid. Read `docs/agents/issue-tracker.md`.
 - The spec owns behaviour. The ticket owns the work: scope, blockers, and requirement ids.
   Do not copy requirement text into a ticket body.
 
+## Auto-pickup
+
+Read `docs/agents/issue-tracker.md` before picking work. Pick only a `ready-for-agent` ticket when every listed blocker is `resolved`. Pick order is Tier 1, then Tier 2, then Tier 3, then lowest ticket number. A ticket that a human names for priority overrides this order at the next open slot. Never pick a blocked, `needs-info` or `ready-for-human` ticket unless a human names it.
+
 ## Spec layer
 
 `openspec/` holds behaviour. Run `pnpm openspec <command>`. The skills live in
