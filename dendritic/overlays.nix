@@ -19,6 +19,29 @@
             node-bin = self.packages.${system}.node-bin;
           };
 
+      # Tailscale 1.106.7 is not indexed yet. Keep the multiverse Go 1.27.5
+      # toolchain and replace only the package source.
+      tailscaleOverlay =
+        _final: prev:
+        prev.lib.optionalAttrs
+          (builtins.elem prev.stdenv.hostPlatform.system [
+            "aarch64-darwin"
+            "aarch64-linux"
+            "x86_64-linux"
+          ])
+          {
+            tailscale = self.legacyPackages.${system}.mv.tailscale.tailscale.overrideAttrs (_old: {
+              version = "1.106.7";
+              __intentionallyOverridingVersion = true;
+              src = prev.fetchFromGitHub {
+                owner = "tailscale";
+                repo = "tailscale";
+                tag = "v1.106.7";
+                hash = "sha256-0fFPkP7hytkOu9AYaIQ+3AgLQ5Bxn+7mk3fOWh9bnlQ=";
+              };
+            });
+          };
+
       # Makes a branch worktree as agent, so hermes can run step 1 of the
       # nixconfig-worktree flow. See dendritic/packages/create-worktree.nix.
       createWorktreeOverlay = _final: _prev: {
@@ -173,6 +196,7 @@
           ghostty = inputs.ghostty.packages.${system}.default;
         })
         nodeBinOverlay
+        tailscaleOverlay
         createWorktreeOverlay
         piLocalOverlay
         hermesUiPlusBridgeOverlay

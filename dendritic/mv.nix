@@ -50,6 +50,9 @@
             # The nixpkgs pin ships lazygit 0.64.1.
             # TODO: drop once the nixpkgs pin ships lazygit 0.68 or newer.
             lazygit = mv.at "2026-12-16";
+            # Tailscale 1.106.7 needs Go 1.27.4; the nixpkgs pin has Go 1.26.10.
+            # TODO: drop once nixpkgs ships tailscale 1.106.7.
+            tailscale = mv.at "2026-12-30";
             # Linux 7.4: kernel perf A/B and gfx1151 pipe1 freeze gate.
             # TODO: drop once the nixpkgs pin ships kernel 7.4 or newer.
             linux = mv.at "08188e72276848880a783b2a36619fe3766f3173";
