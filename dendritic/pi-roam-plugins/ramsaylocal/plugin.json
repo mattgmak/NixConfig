@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "matt.ramsaylocal",
+	"version": "0.1.0",
+	"title": "Ramsay local model",
+	"description": "Pi Roam access to Ramsay's local NemoChonk model over its OpenAI-compatible endpoint."
+}

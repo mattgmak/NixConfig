@@ -56,6 +56,7 @@ in
           self.nixConfig
           caTrust
           tailscale
+          piRoam
           gufo
           inference
           resticRamsay
@@ -761,8 +762,13 @@ in
             https = 443;
             target = "127.0.0.1:7000";
           }
+          {
+            service = "pi-roam";
+            https = 443;
+            target = "127.0.0.1:8799";
+          }
         ];
-        dendritic.tailscaleServe.after = [ "kiln-dash.service" ];
+        dendritic.tailscaleServe.after = [ "kiln-dash.service" "pi-roam.service" ];
 
         # The initrd/stage-2 leaves / and /run mounted ro and nothing remounts
         # them. sudo's timestamp dir (/run/sudo) then fails, and every sudo

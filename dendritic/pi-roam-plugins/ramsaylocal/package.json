@@ -1,0 +1,19 @@
+{
+	"name": "matt.ramsaylocal",
+	"version": "0.1.0",
+	"description": "Pi Roam access to Ramsay's local NemoChonk model over its OpenAI-compatible endpoint.",
+	"keywords": [
+		"pi-roam-plugin"
+	],
+	"license": "MIT",
+	"type": "module",
+	"exports": {
+		"./contract": "./contract.ts"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-roam": "^1.12.0"
+	},
+	"devDependencies": {
+		"@earendil-works/pi-roam": "1.12.0"
+	}
+}
