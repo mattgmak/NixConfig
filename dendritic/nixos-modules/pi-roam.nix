@@ -1,10 +1,11 @@
-{ moduleWithSystem, ... }:
+{ moduleWithSystem, inputs, ... }:
 {
   flake.nixosModules.piRoam = moduleWithSystem (
     { self' }:
     { pkgs, ... }:
     let
       piRoam = self'.packages.piRoam;
+      piRoamPlugin = ./../pi-roam-plugins/ramsaylocal;
       inherit (pkgs) coreutils;
     in
     {
@@ -30,10 +31,16 @@
           RestartSec = 5;
         };
       };
-      home-manager.users.agent.home.file.".config/pi/plugins/matt.ramsaylocal" = {
-        source = ./../pi-roam-plugins/ramsaylocal;
-        recursive = true;
-      };
+      # Pi Roam rejects plugin files symlinked outside its root. Install real copies.
+      home-manager.users.agent.home.activation.piRoamLocalPlugin =
+        inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ]
+          ''
+            plugin_dir="$HOME/.config/pi/plugins/matt.ramsaylocal"
+            rm -rf "$plugin_dir"
+            mkdir -p "$plugin_dir"
+            cp -R ${piRoamPlugin}/. "$plugin_dir/"
+            chmod -R u+w "$plugin_dir"
+          '';
     }
   );
 }
