@@ -95,6 +95,8 @@ Hybrid. Read `docs/agents/issue-tracker.md`.
 - GitHub review labels follow `docs/agents/pr-review-labels.md`. Keep one label on the PR:
   `agent-wip` while lane work runs on the PR (new push, CI fix, review fix, human
   suggestion), `needs-human-review` only when the work stops and CI passes.
+  Switch labels with `gh pr edit <n> --add-label needs-human-review --remove-label agent-wip`.
+  `pr_monitor mark_ready` adds only `needs-human-review`, so remove `agent-wip` in the same turn.
 - On close, comment the commit or PR link on the linked `Linear: TECH-123` issue. Do not
   edit Linear state by hand after promotion.
 - The spec owns behaviour. The ticket owns the work: scope, blockers, and requirement ids.

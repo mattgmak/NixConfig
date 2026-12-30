@@ -262,6 +262,7 @@ The lane runs these rules. A brief that leaves out a row turns it into a guess.
 | Report file | Put the six fields in the file from `scripts/lane-report.sh`. |
 | Body edit | Write the body text to a file, then edit with `gh pr edit <n> --body-file <path>`. |
 | Body readback | Read the body back and count the attachment links. |
+| Ready label | Set the ready label with `gh pr edit <n> --add-label <ready> --remove-label <wip>`. `pr_monitor mark_ready` adds the ready label only, so remove the wip label in the same turn. Keep one review label. |
 | PR body upkeep | Keep the PR body current with the repository template. Update it after each push. Rewrite the facts, pins, test plan, evidence and review label. The master checks the body at each lane report. |
 | Style self-check | Before the first push and after each review fix push, check the full diff against the repo code-style guide. Name the audit result in the report. |
 
