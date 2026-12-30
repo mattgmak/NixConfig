@@ -413,6 +413,7 @@ in
           jq
           # CPU + APU + Strix Halo XDNA NPU TUI: btop has no NPU panel.
           amdtop
+          self.packages.${pkgs.stdenv.hostPlatform.system}.halotop
           croc
         ];
 
