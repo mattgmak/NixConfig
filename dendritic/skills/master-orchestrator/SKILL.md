@@ -227,7 +227,8 @@ The lane runs these rules. A brief that leaves out a row turns it into a guess.
 | Device evidence | A diff that touches an app screen carries evidence before the pull request opens. The lane captures it on a leased simulator and publishes it on the pull request. Read `reference/evidence.md`. |
 | Evidence table | Every pair goes in one Markdown table: `| Screen | Before <base> | After <head> |`, one row per changed screen, a short verdict then the still inside each cell. Read `reference/evidence.md`. |
 | Device ladder | A leased iOS simulator on the mini is the default. The Android emulator on this host is the fallback, and it applies when the fleet does not answer. Name the device in the Evidence block. |
-| Simulator | The lane drives the iOS simulator itself through the manzanas MCP tools. It asks nothing. |
+| Simulator | The lane leases and drives the iOS simulator with the manzanas MCP tools. Use `ssh mattgmak@macmini` for simulator commands and native builds that manzanas does not expose. It asks nothing. |
+| Evidence publishing | Upload with `gh pr edit <n> --attach <file>`. Put only the minted `github.com/user-attachments` URL inside the table cells. Write no local path or `/tmp` path in the PR body or report. |
 | Emulator fallback | The lane asks the user before an emulator fallback, because that device differs from the shipped platform. |
 | No screen | A diff with no screen and no visible value carries no simulator evidence. Say so in the report. |
 | Pro token | A gate that stops on `uniwind: No credentials found` means this host holds no Pro token. The keyring cannot unlock, so the token comes from `UNIWIND_AUTH_TOKEN`. Read `reference/uniwind-auth.md`. |

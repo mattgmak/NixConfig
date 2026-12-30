@@ -8,7 +8,7 @@ Capture it from the real app on a leased simulator, built on the mini. Embed it 
 
 ### Who leases the target
 
-The lane leases it, through the manzanas MCP server. The lane asks no permission, and the orchestrator runs no simulator command.
+The lane leases it through the manzanas MCP server. The lane asks no permission, and the orchestrator runs no simulator command. Use `ssh mattgmak@macmini` for simulator commands and native builds that manzanas does not expose. Check both routes before you report an iOS gap.
 
 | Step | Tool |
 |---|---|
@@ -233,9 +233,9 @@ iOS App Transport Security refuses plain `http` to a tailnet name. The client th
 
 Steps for UI:
 
-1. Ask the user before the first simulator command. The repo forbids an automatic run.
+1. Lease a simulator with the manzanas MCP tools. Use `ssh mattgmak@macmini` for simctl and native build commands. Ask nothing.
 2. Start the sandbox and read the origin rule in `docs/agents/sandbox.md`.
-3. Lease a simulator from the manzanas fleet. Install the dev client. Launch the app.
+3. Install the dev client. Launch the app.
 4. Drive the screens with argent MCP tools on the leased device, then fall back to `adb` only if argent fails. Record the trigger twice: before and after.
 5. Keep a working copy under `/tmp/agent-tmp/<project>/evidence/<ticket>/` while you capture.
 6. Upload every artifact into the pull request body with `gh pr edit --attach`. The repository holds no evidence file.
@@ -262,6 +262,7 @@ Rules:
 - A reviewer reads the proof in the pull request, with no clone. An inline image renders with the body. A release link is banned: the reviewer leaves the review to see it.
 - Each changed screen gets its own artifact. One screenshot of a screen that did not change proves nothing.
 - An evidence file stays out of the repository. One route publishes it: `gh pr edit <pr> --attach <file>`. Never a release asset, a committed file, a raw URL, or an outside image host.
+- Never write a local path, `/tmp` path, or untracked file name in the PR body or report. Write only the minted `github.com/user-attachments` URL. Put every image URL inside the table cells, never in a prose list.
 - Keep each uploaded image small. Shrink a clip with `ffmpeg` before the upload, and keep the value or the dish name readable.
 - A GIF stays under 10 MB at about 420 pixels wide. Confirm the frame count, and confirm one frame shows the action. A frame the eye cannot read is no proof.
 - A person can reach one route that code cannot: the web editor turns a dropped clip into an inline player. `gh pr edit --attach` uploads images and video only, through its own path. A GIF stays the default because it needs no click. Ask the user when a true player is needed.

@@ -105,7 +105,10 @@ Metro takes a port per worktree from `pnpm sandbox:status`. Set no port by hand.
 ## Device evidence
 
 `fleet-lease`. `reference/evidence.md` applies as written. A lane leases its own target
-through manzanas and asks nothing.
+through manzanas and asks nothing. Use `ssh mattgmak@macmini` for simctl and native
+builds that manzanas does not expose. Never report that no iOS build host exists
+without checking both routes. Upload evidence with `gh pr edit --attach`, then put
+only the attached URLs inside the table cells. The PR body holds no local path.
 
 ## Mac build
 
