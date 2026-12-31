@@ -241,7 +241,7 @@ The lane runs these rules. A brief that leaves out a row turns it into a guess.
 | Evidence publishing | Upload with `gh pr edit <n> --attach <file>`. Put only the minted `github.com/user-attachments` URL inside the table cells. Write no local path or `/tmp` path in the PR body or report. |
 | Emulator fallback | The lane asks the user before an emulator fallback, because that device differs from the shipped platform. |
 | No screen | A diff with no screen and no visible value carries no simulator evidence. Say so in the report. |
-| Pro token | A gate that stops on `uniwind: No credentials found` means this host holds no Pro token. The keyring cannot unlock, so the token comes from `UNIWIND_AUTH_TOKEN`. Read `reference/uniwind-auth.md`. |
+| Pro token | A gate that stops on `uniwind: No credentials found` means this host holds no Pro token. Authenticate through the Individual login and token in `reference/uniwind-auth.md`, then provision with `scripts/uniwind-cli-install.mjs`. |
 | Bounding | Run a long command in the foreground: `bash` with `perl -e "alarm 900; exec @ARGV" <command>`. The host policy denies `timeout`. |
 | Waiting | A lane that waits names the blocked step, the elapsed time and the next wake. Never end a turn to wait for anything. |
 | Parallel commands | Several long commands at once need one `worker` subagent per command. `bg_bash` is the master's tool, never a lane tool. |

@@ -1,5 +1,4 @@
-// Provision uniwind-pro through the Individual license (/cli/ path).
-// The postinstall sends UNIWIND_AUTH_TOKEN to /ci/, which needs a CI/CD seat.
+// Provision uniwind-pro through the Individual license.
 // The keyring cannot unlock on this host. Run from a worktree root:
 //   . ~/.config/uniwind/env && node <this script> [worktree-root]
 const root = process.argv[2] ?? process.cwd();
