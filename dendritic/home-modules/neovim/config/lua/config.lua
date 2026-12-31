@@ -490,3 +490,5 @@ vim.schedule(function()
   setup_diff_base_highlights()
   setup_matchup_highlights()
 end)
+
+require('lib.vp').setup()

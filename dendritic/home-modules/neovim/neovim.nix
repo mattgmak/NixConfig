@@ -103,6 +103,7 @@
           lua-language-server
           nixd
           bash-language-server
+          tailwindcss-language-server
           shfmt
           shellcheck
           gcc

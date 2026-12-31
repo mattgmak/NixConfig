@@ -90,6 +90,8 @@ function M.format(opts)
     return
   end
 
+  if opts.range == nil and require('lib.vp').format(bufnr) then return end
+
   vim.lsp.buf.format({
     bufnr = bufnr,
     async = opts.async,

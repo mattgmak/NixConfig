@@ -43,49 +43,40 @@ return {
     })
     vim.lsp.enable('tailwindcss')
 
-    -- Custom tsc/tsgo resolver (local node_modules first, tsc then tsgo).
-    -- Upstream nvim-lspconfig `tsc` does the same with deno/monorepo root logic.
-    --[[
-    local tsc_major_cache = {}
+    -- TS LSP: tsrs (Rust port) first, then native tsc/tsgo. Local node_modules wins.
+    local ts_bin_cache = {}
 
-    vim.lsp.config('tsgo', {
+    local function ts_supports_lsp(bin)
+      if vim.fn.executable(bin) ~= 1 then return false end
+      local res = vim.system({ bin, '--version' }, { text = true }):wait()
+      return res.code == 0 and (tonumber((res.stdout or ''):match('Version (%d+)')) or 0) >= 7
+    end
+
+    local function resolve_ts(root)
+      if ts_bin_cache[root] ~= nil then return ts_bin_cache[root] end
+      ts_bin_cache[root] = false
+      for _, name in ipairs({ 'tsrs', 'tsc', 'tsgo' }) do
+        for _, bin in ipairs({ vim.fs.joinpath(root, 'node_modules/.bin', name), name }) do
+          if ts_supports_lsp(bin) then
+            ts_bin_cache[root] = bin
+            return bin
+          end
+        end
+      end
+      return nil
+    end
+
+    vim.lsp.config('tsc', {
       cmd = function(dispatchers, config)
-        local root = config and config.root_dir
-
-        local function tsc_major_version(cmd)
-          local key = vim.fn.exepath(cmd) or cmd
-          if tsc_major_cache[key] ~= nil then return tsc_major_cache[key] end
-
-          local result = vim.system({ cmd, '--version' }, { text = true }):wait()
-          local major = 0
-          if result.code == 0 then
-            major = tonumber(result.stdout:match('Version (%d+)')) or 0
-          end
-          tsc_major_cache[key] = major
-          return major
+        local root = (config or {}).root_dir or vim.fn.getcwd()
+        local bin = resolve_ts(root)
+        if not bin then
+          vim.notify('TS LSP: no TypeScript 7+ binary (tried tsrs, tsc, tsgo)', vim.log.levels.WARN)
+          return
         end
-
-        local function resolve(name)
-          local cmd = name
-          if root then
-            local local_cmd = vim.fs.joinpath(root, 'node_modules/.bin', name)
-            if vim.fn.executable(local_cmd) == 1 then cmd = local_cmd end
-          end
-          if vim.fn.executable(cmd) ~= 1 then return nil end
-          if name == 'tsc' and tsc_major_version(cmd) < 7 then return nil end
-          return cmd
-        end
-
-        for _, name in ipairs({ 'tsc', 'tsgo' }) do
-          local cmd = resolve(name)
-          if cmd then return vim.lsp.rpc.start({ cmd, '--lsp', '--stdio' }, dispatchers) end
-        end
-
-        vim.notify('No TS 7 LSP binary found (tried tsc, tsgo)', vim.log.levels.ERROR)
+        return vim.lsp.rpc.start({ bin, '--lsp', '--stdio' }, dispatchers)
       end,
     })
-    vim.lsp.enable('tsgo')
-    --]]
     vim.lsp.enable('tsc')
 
     vim.lsp.enable('zls')
