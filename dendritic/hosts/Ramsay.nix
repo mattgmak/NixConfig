@@ -193,6 +193,7 @@ in
         # its tailnet address, so no USB attach and no udev rule is involved.
         home.packages = with pkgs; [
           android-tools
+          self.packages.${pkgs.stdenv.hostPlatform.system}.piRoam
           xclip
           # tui-shot.sh renders the picker headless: Xvfb + kitty + aha.
           xorg-server
