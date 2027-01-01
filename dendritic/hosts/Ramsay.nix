@@ -65,6 +65,7 @@ in
           cpuIdlePower
           ryzenSmu
           hermes
+          fretlark
           copyparty-client
           syncthing
           flakeGc
