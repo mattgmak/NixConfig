@@ -1,0 +1,12 @@
+diff --git a/lib/lessons.mjs b/lib/lessons.mjs
+--- a/lib/lessons.mjs
++++ b/lib/lessons.mjs
+@@ -34,7 +34,7 @@ const parsedSettings = (r) => {
+ };
+ const publicLesson=r=>({format:r.file_name.split('.').pop().toLowerCase(),source_format:r.source_format||'',title:r.title,artist:r.artist,track_count:r.track_count,bar_count:r.bar_count,tempo:r.tempo,updated_at:r.updated_at,student_settings:parsedSettings(r)});
+ const adminLesson=r=>{const {file_key,owner_id,...safe}=r;return {...safe,student_settings:parsedSettings(r)};};
+-function sameOrigin(r){const origin=r.headers.get('origin');if(origin!==new URL(r.url).origin || r.headers.get('sec-fetch-site')==='cross-site')throw new Failure('This action must start in Fretlark.',403);}
++function sameOrigin(r){const url=new URL(r.url);if(url.protocol==='http:'&&r.headers.get('x-forwarded-proto')==='https')url.protocol='https:';const origin=r.headers.get('origin');if(origin!==url.origin || r.headers.get('sec-fetch-site')==='cross-site')throw new Failure('This action must start in Fretlark.',403);}
+ // A view counts only when a song actually opens in the audience player: at most one per
+ // visitor per song per UTC day. Bots, link-preview crawlers and the owner's own account
+ // never count. Never throws: recording must not break playback.
