@@ -32,6 +32,7 @@
         environment = {
           PORT = "8877";
           PERSIST_TO = "/data";
+          STORAGE_LIMIT_MB = "0";
         };
         podman.sdnotify = "conmon";
       };

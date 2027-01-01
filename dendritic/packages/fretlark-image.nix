@@ -9,9 +9,12 @@ _: {
           rev = "8905d0b07ee977b2627b6c59e08c138799d3dff8";
           hash = "sha256-js0enQDv8yJ7NjwZvt121czz39TTTuU8bLFmknyMsDE=";
         };
-        patches = [ ./fretlark-origin.patch ];
+        patches = [
+          ./fretlark-origin.patch
+          ./fretlark-unlimited.patch
+        ];
       };
-      imageTag = "8905d0b-origin1";
+      imageTag = "8905d0b-origin1-unlimited1";
       fullName = "localhost/fretlark:${imageTag}";
       baseImage = "docker.io/library/node@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e";
       buildScript = pkgs.writeShellApplication {

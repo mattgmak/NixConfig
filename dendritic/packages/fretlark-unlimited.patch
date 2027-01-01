@@ -1,0 +1,43 @@
+diff --git a/lib/plans.mjs b/lib/plans.mjs
+index 1591e8e..e9d47d5 100644
+--- a/lib/plans.mjs
++++ b/lib/plans.mjs
+@@ -1,8 +1,10 @@
+-// Cloud storage per account, set with STORAGE_LIMIT_MB (default 500). Songs kept only on a device never count.
++// Cloud storage per account. Set STORAGE_LIMIT_MB=0 for unlimited uploads.
+ export const MB = 1024 * 1024, PLAN_SONGS = 200;
+-export const storageLimit = e => Math.max(1, Number(e?.STORAGE_LIMIT_MB) || 500) * MB;
++const isUnlimited = e => String(e?.STORAGE_LIMIT_MB ?? '') === '0';
++export const storageLimit = e => isUnlimited(e) ? Number.MAX_SAFE_INTEGER : Math.max(1, Number(e?.STORAGE_LIMIT_MB) || 500) * MB;
+
+ export async function planFor(e) {
+- return {plan: 'standard', limit_bytes: storageLimit(e), limit_songs: PLAN_SONGS};
++ const unlimited = isUnlimited(e);
++ return {plan: 'standard', limit_bytes: storageLimit(e), limit_songs: unlimited ? Number.MAX_SAFE_INTEGER : PLAN_SONGS, unlimited};
+ }
+
+diff --git a/public/admin.js b/public/admin.js
+index 6793ae4..dbaa97e 100644
+--- a/public/admin.js
++++ b/public/admin.js
+@@ -937,9 +937,9 @@
+   async function loadStorage() {
+     const usage = await api('admin/storage');
+-    const used = usage.used_bytes / 1024 / 1024, limit = usage.limit_bytes / 1024 / 1024;
+-    $('account-storage').textContent = `${used.toFixed(1)} of ${limit} MB · ${usage.songs} of ${usage.limit_songs} songs`;
+-    $('sidebar-storage-text').textContent = `${used.toFixed(1)} of ${limit} MB`;
++    const used = usage.used_bytes / 1024 / 1024, limit = usage.limit_bytes / 1024 / 1024, unlimited = usage.unlimited === true;
++    $('account-storage').textContent = unlimited ? `${used.toFixed(1)} MB used · ${usage.songs} songs · Unlimited cloud storage` : `${used.toFixed(1)} of ${limit} MB · ${usage.songs} of ${usage.limit_songs} songs`;
++    $('sidebar-storage-text').textContent = unlimited ? `${used.toFixed(1)} MB used · Unlimited` : `${used.toFixed(1)} of ${limit} MB`;
+     $('sidebar-storage').hidden = false;
+-    const width = `${Math.min(100, usage.used_bytes / usage.limit_bytes * 100).toFixed(1)}%`;
++    const width = unlimited ? '0%' : `${Math.min(100, usage.used_bytes / usage.limit_bytes * 100).toFixed(1)}%`;
+     document.querySelectorAll('.storage-meter span').forEach(bar => bar.style.setProperty('width', width));
+     renderPlan(usage);
+@@ -950,5 +950,5 @@
+     if (!usage.plan) return;
+     $('plan-card').hidden = false;
+-    $('plan-detail').textContent = `${Math.round(usage.limit_bytes / 1048576)} MB per account. Songs saved only on this device never count.`;
++    $('plan-detail').textContent = usage.unlimited === true ? 'Unlimited cloud storage. Songs saved only on this device never count.' : `${Math.round(usage.limit_bytes / 1048576)} MB per account. Songs saved only on this device never count.`;
+   }
+   let storageCount = -1;

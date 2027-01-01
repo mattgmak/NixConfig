@@ -30,6 +30,7 @@
           ncro
           caTrust
           tailscale
+          fretlark
           unbound
           pihole
           glance
