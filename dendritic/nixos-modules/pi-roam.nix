@@ -24,6 +24,7 @@
         "agent-ste" = self'.packages."agent-ste-plugin";
         chisle = ./../pi-roam-plugins/chisle;
         "pi-token-speed" = ./../pi-roam-plugins/pi-token-speed;
+        "pi-roam-typography" = ./../pi-roam-plugins/pi-roam-typography;
       };
       mcpConfig = {
         mcpServers = {

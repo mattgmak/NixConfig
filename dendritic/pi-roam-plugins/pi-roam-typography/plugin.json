@@ -1,0 +1,8 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "matt.pi-roam-typography",
+  "version": "0.1.0",
+  "title": "NixConfig typography",
+  "icon": "title",
+  "description": "Use Iosevka Charon for regular text and IosevkaTerm Nerd Font for monospace text."
+}

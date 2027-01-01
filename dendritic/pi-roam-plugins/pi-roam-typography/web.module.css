@@ -1,0 +1,13 @@
+/* Match the fonts installed by NixConfig's style module. */
+:root:root:root:root {
+  --primitive-font-family-serif: "Iosevka Charon", sans-serif;
+  --primitive-font-family-sans-serif: "Iosevka Charon", sans-serif;
+  --primitive-font-family-mono: "IosevkaTerm Nerd Font Propo", "IosevkaTerm Nerd Font", monospace;
+  --semantic-font-family-ui: "Iosevka Charon", sans-serif;
+  --semantic-font-family-prose: "Iosevka Charon", sans-serif;
+  --semantic-font-family-code: "IosevkaTerm Nerd Font Propo", "IosevkaTerm Nerd Font", monospace;
+}
+
+:where(code, pre, kbd, samp) {
+  font-family: var(--semantic-font-family-code);
+}

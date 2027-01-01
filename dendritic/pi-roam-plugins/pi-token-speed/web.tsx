@@ -5,6 +5,7 @@ import { composerPart, type ComposerButtonProps } from "@earendil-works/pi-roam/
 import type { AssistantMessage, EntryRecord } from "@earendil-works/pi-roam/v1/worker";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TokenSpeedMeter, type TokenSnapshot } from "./engine.ts";
+import styles from "./web.module.css";
 
 const NO_READ = [] as const;
 
@@ -98,11 +99,14 @@ function TokenSpeedPart(_props: ComposerButtonProps) {
 	if (params === undefined) return null;
 	return (
 		<span
+			className={styles.figure}
 			data-token-speed=""
+			data-figure="token-speed"
 			title={`${shown.total} output tokens; live 1000 ms sliding window`}
-			style={{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}
 		>
-			{shown.tps.toFixed(1)} tok/s
+			<span data-figure-value="">
+				{shown.tps.toFixed(1)} tok/s
+			</span>
 		</span>
 	);
 }

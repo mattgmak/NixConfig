@@ -1,0 +1,11 @@
+{
+  "name": "matt.pi-roam-typography",
+  "version": "0.1.0",
+  "description": "Use Iosevka Charon for regular text and IosevkaTerm Nerd Font for monospace text.",
+  "keywords": ["pi-roam-plugin"],
+  "license": "MIT",
+  "type": "module",
+  "peerDependencies": { "@earendil-works/pi-roam": "^1.12.0" },
+  "devDependencies": { "@earendil-works/pi-roam": "1.12.0" },
+  "scripts": { "typecheck": "tsc -p tsconfig.json --noEmit" }
+}
