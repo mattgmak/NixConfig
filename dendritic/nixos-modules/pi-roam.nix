@@ -263,7 +263,6 @@
       home-manager.users.agent.home = {
         file = {
           ".config/pi/server/default/mcp.json".text = builtins.toJSON mcpConfig;
-          ".hindsight/coding-agent.json".text = builtins.toJSON mainHindsightConfig;
         };
         activation.piRoamPlugins = inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ] ''
           plugin_root="$HOME/.config/pi/plugins"
@@ -278,6 +277,9 @@
           cp -R ${hindsight}/. "$plugin_root/ubuntu.hindsight/"
           chmod -R u+w "$plugin_root/ubuntu.hindsight"
           ${modernUiInstall}
+          mkdir -p "$HOME/.hindsight"
+          rm -f "$HOME/.hindsight/coding-agent.json"
+          cp ${pkgs.writeText "pi-roam-hindsight-config.json" (builtins.toJSON mainHindsightConfig)} "$HOME/.hindsight/coding-agent.json"
           chmod 0600 "$HOME/.hindsight/coding-agent.json"
         '';
       };
