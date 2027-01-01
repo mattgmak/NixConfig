@@ -3,27 +3,30 @@
    written here replaces that name, so a glyph renders as its own name. Run scripts/sync-stylus.sh
    to refresh stylus-match.json from a Stylus export. */
 
-/* Icon-font matchers. CSS holds no selector variable, so both rules repeat this list. */
+/* Icon-font exclusions. CSS holds no selector variable, so both rules repeat this
+   list. The substring matchers cover any icon library by its name. The exact tokens
+   cover families whose class carries no icon word. */
 *:not(
-  .MaterialIcons,
-  .material-icons,
-  .material-icons-outlined,
-  .material-icons-round,
-  .material-icons-sharp,
-  .material-symbols-outlined,
-  .material-symbols-rounded,
-  .material-symbols-sharp,
-  .google-symbols,
-  .google-material-icons,
-  .codicon,
-  .fa,
-  .fab,
-  .far,
-  .fas,
-  .fal,
-  .fad,
+  [class*="icon" i],
+  [class*="glyph" i],
+  [class*="symbol" i],
+  [class*="emoji" i],
+  [class*="material" i],
   [class*="fa-" i],
-  [class*="emoji" i]
+  [class~="fa"],
+  [class~="fab"],
+  [class~="fas"],
+  [class~="far"],
+  [class~="fal"],
+  [class~="fad"],
+  [class~="bi"],
+  [class~="ion"],
+  [class~="ph"],
+  [class~="ti"],
+  [class~="lni"],
+  [class~="mdi"],
+  [class~="codicon"],
+  [class~="MaterialIcons"]
 ) {
   font-family: "Iosevka Charon", sans-serif !important;
 }
@@ -62,25 +65,26 @@
   a[class*="branch" i] *,
   a[class*="commit" i] *
 ):where(:not(
-  .MaterialIcons,
-  .material-icons,
-  .material-icons-outlined,
-  .material-icons-round,
-  .material-icons-sharp,
-  .material-symbols-outlined,
-  .material-symbols-rounded,
-  .material-symbols-sharp,
-  .google-symbols,
-  .google-material-icons,
-  .codicon,
-  .fa,
-  .fab,
-  .far,
-  .fas,
-  .fal,
-  .fad,
+  [class*="icon" i],
+  [class*="glyph" i],
+  [class*="symbol" i],
+  [class*="emoji" i],
+  [class*="material" i],
   [class*="fa-" i],
-  [class*="emoji" i]
+  [class~="fa"],
+  [class~="fab"],
+  [class~="fas"],
+  [class~="far"],
+  [class~="fal"],
+  [class~="fad"],
+  [class~="bi"],
+  [class~="ion"],
+  [class~="ph"],
+  [class~="ti"],
+  [class~="lni"],
+  [class~="mdi"],
+  [class~="codicon"],
+  [class~="MaterialIcons"]
 )) {
   font-family: "IosevkaTerm Nerd Font", monospace !important;
 }
