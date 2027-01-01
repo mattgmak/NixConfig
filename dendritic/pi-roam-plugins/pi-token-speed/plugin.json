@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "matt.pi-token-speed",
+  "version": "0.1.0",
+  "title": "Live token speed",
+  "icon": "monitoring",
+  "description": "Sliding-window streamed tokens per second under the composer.",
+  "requires": ["pi.transcript"]
+}

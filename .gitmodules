@@ -119,3 +119,9 @@
 [submodule "vendor/d7omdev/stashd"]
 	path = vendor/d7omdev/stashd
 	url = https://github.com/d7omdev/stashd
+[submodule "Diffuzmetall/pi-roam-hindsight"]
+	path = vendor/Diffuzmetall/pi-roam-hindsight
+	url = https://github.com/Diffuzmetall/pi-roam-hindsight.git
+[submodule "zhboner/pi-roam-modern-ui"]
+	path = vendor/zhboner/pi-roam-modern-ui
+	url = https://github.com/zhboner/pi-roam-modern-ui.git

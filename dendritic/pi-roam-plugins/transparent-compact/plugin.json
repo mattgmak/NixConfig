@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "matt.transparent-compact-pi",
+  "version": "0.1.0",
+  "title": "Transparent compact Pi",
+  "icon": "history",
+  "description": "Deterministic Durable compaction with raw transcript recovery tools.",
+  "requires": ["pi.harness"]
+}

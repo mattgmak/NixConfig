@@ -1,0 +1,11 @@
+{
+  "name": "matt.chisle",
+  "version": "0.1.0",
+  "description": "Safe deterministic compression for an explicit allowlist; read, edit and write output is never compressed.",
+  "keywords": ["pi-roam-plugin"],
+  "license": "MIT",
+  "type": "module",
+  "exports": { "./contract": "./contract.ts" },
+  "peerDependencies": { "@earendil-works/pi-roam": "^1.12.0" },
+  "devDependencies": { "@earendil-works/pi-roam": "1.12.0" }
+}

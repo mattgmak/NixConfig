@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "matt.chisle",
+  "version": "0.1.0",
+  "title": "Deterministic output compression",
+  "icon": "compress",
+  "description": "Safe deterministic compression for an explicit allowlist; read, edit and write output is never compressed.",
+  "requires": ["pi.harness"]
+}

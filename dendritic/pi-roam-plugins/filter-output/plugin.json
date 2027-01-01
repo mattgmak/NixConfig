@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "matt.filter-output",
+  "version": "0.1.0",
+  "title": "Sensitive output redaction",
+  "icon": "ink_eraser",
+  "description": "Model-bound redaction for secrets and sensitive files; raw transcript entries remain intact.",
+  "requires": ["pi.harness"]
+}

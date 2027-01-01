@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "matt.pi-codegraph",
+  "version": "0.1.0",
+  "title": "CodeGraph code intelligence",
+  "icon": "code",
+  "description": "Local CodeGraph symbol search, navigation, impact and file tools.",
+  "requires": ["pi.harness"]
+}

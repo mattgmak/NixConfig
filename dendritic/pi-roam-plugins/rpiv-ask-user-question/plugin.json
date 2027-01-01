@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "matt.rpiv-ask-user-question",
+  "version": "0.1.0",
+  "title": "Structured user questions",
+  "icon": "how_to_vote",
+  "description": "Non-blocking multi-question requests with options and custom answers.",
+  "requires": ["pi.things", "pi.harness"]
+}

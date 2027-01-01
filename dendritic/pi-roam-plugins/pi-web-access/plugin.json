@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "matt.pi-web-access",
+  "version": "0.1.0",
+  "title": "Web search and content access",
+  "icon": "public",
+  "description": "Stable web search, fetch and source tools backed by the web_access MCP server.",
+  "requires": ["pi.harness", "pi.mcp"]
+}

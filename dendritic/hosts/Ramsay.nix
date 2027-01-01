@@ -769,8 +769,13 @@ in
             https = 443;
             target = "127.0.0.1:8799";
           }
+          {
+            service = "pi-roam-alt";
+            https = 443;
+            target = "127.0.0.1:8800";
+          }
         ];
-        dendritic.tailscaleServe.after = [ "kiln-dash.service" "pi-roam.service" ];
+        dendritic.tailscaleServe.after = [ "kiln-dash.service" "pi-roam.service" "pi-roam-alt.service" ];
 
         # The initrd/stage-2 leaves / and /run mounted ro and nothing remounts
         # them. sudo's timestamp dir (/run/sudo) then fails, and every sudo

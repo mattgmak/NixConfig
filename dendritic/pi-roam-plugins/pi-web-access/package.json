@@ -1,0 +1,12 @@
+{
+  "name": "matt.pi-web-access",
+  "version": "0.1.0",
+  "description": "Stable web search, fetch and source tools backed by the web_access MCP server.",
+  "keywords": ["pi-roam-plugin"],
+  "license": "MIT",
+  "type": "module",
+  "exports": { "./contract": "./contract.ts" },
+  "peerDependencies": { "@earendil-works/pi-roam": "^1.12.0" },
+  "devDependencies": { "@earendil-works/pi-roam": "1.12.0" },
+  "scripts": { "test": "node --experimental-strip-types --test test/*.test.ts" }
+}

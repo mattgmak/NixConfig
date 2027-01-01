@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "matt.agent-ste",
+  "version": "0.1.0",
+  "title": "Simplified Technical English policy",
+  "icon": "policy",
+  "description": "STE lint and write gates with ordered redaction and safe output compression.",
+  "requires": ["pi.harness"]
+}
